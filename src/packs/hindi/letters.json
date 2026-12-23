@@ -1,0 +1,67 @@
+{
+  "title": "Letters taught",
+  "sections": [
+    { "id": "letters", "label": "Letters", "sets": [
+      { "label": "क to ङ", "tokens": [{ "id": "क" }, { "id": "ख" }, { "id": "ग" }, { "id": "घ" }, { "id": "ङ" }] },
+      { "label": "च to ञ", "tokens": [{ "id": "च" }, { "id": "छ" }, { "id": "ज" }, { "id": "झ" }, { "id": "ञ" }] },
+      { "label": "ट to ण", "tokens": [{ "id": "ट" }, { "id": "ठ" }, { "id": "ड" }, { "id": "ढ" }, { "id": "ण" }] },
+      { "label": "त to न", "tokens": [{ "id": "त" }, { "id": "थ" }, { "id": "द" }, { "id": "ध" }, { "id": "न" }] },
+      { "label": "प to म", "tokens": [{ "id": "प" }, { "id": "फ" }, { "id": "ब" }, { "id": "भ" }, { "id": "म" }] },
+      { "label": "य to श", "tokens": [{ "id": "य" }, { "id": "र" }, { "id": "ल" }, { "id": "व" }, { "id": "श" }] },
+      { "label": "ष to ह", "tokens": [{ "id": "ष" }, { "id": "स" }, { "id": "ह" }] },
+      { "label": "अ to उ", "tokens": [{ "id": "अ" }, { "id": "आ" }, { "id": "इ" }, { "id": "ई" }, { "id": "उ" }] },
+      { "label": "ऊ to औ", "tokens": [{ "id": "ऊ" }, { "id": "ए" }, { "id": "ऐ" }, { "id": "ओ" }, { "id": "औ" }] },
+      { "label": "ऋ", "tokens": [{ "id": "ऋ" }] }
+    ] },
+    { "id": "marks", "label": "Matras and signs", "sets": [
+      { "label": "Matras", "tokens": [{ "id": "ा", "show": "का" }, { "id": "ि", "show": "कि" }, { "id": "ी", "show": "की" }, { "id": "ु", "show": "कु" }, { "id": "ू", "show": "कू" }, { "id": "े", "show": "के" }, { "id": "ै", "show": "कै" }, { "id": "ो", "show": "को" }, { "id": "ौ", "show": "कौ" }, { "id": "ं", "show": "कं" }] },
+      { "label": "Other signs", "tokens": [{ "id": "ँ", "show": "कँ" }, { "id": "ड़" }, { "id": "ढ़" }, { "id": "ृ", "show": "कृ" }, { "id": "ॉ", "show": "कॉ" }] }
+    ] },
+    { "id": "joined", "label": "Joined letters", "sets": [
+      { "label": "Same letter twice", "tokens": [{ "id": "क्क" }, { "id": "च्च" }, { "id": "ज्ज" }, { "id": "ट्ट" }, { "id": "ड्ड" }, { "id": "त्त" }, { "id": "द्द" }, { "id": "न्न" }, { "id": "प्प" }, { "id": "ब्ब" }, { "id": "म्म" }, { "id": "ल्ल" }, { "id": "स्स" }] },
+      { "label": "Two letters joined", "tokens": [{ "id": "क्ख" }, { "id": "च्छ" }, { "id": "ट्ठ" }, { "id": "त्थ" }, { "id": "क्य" }, { "id": "ग्य" }, { "id": "प्य" }, { "id": "न्य" }, { "id": "न्ह" }, { "id": "म्ह" }, { "id": "स्क" }, { "id": "स्त" }] },
+      { "label": "With र, and special shapes", "tokens": [{ "id": "र्", "show": "र्क" }, { "id": "्र", "show": "क्र" }, { "id": "त्र" }, { "id": "क्ष" }, { "id": "ज्ञ" }] },
+      { "label": "More joined letters", "tokens": [{ "id": "द्य" }, { "id": "ध्य" }, { "id": "श्य" }, { "id": "ल्ह" }, { "id": "ल्ट" }, { "id": "ब्ज" }, { "id": "त्य" }, { "id": "द्ध" }, { "id": "ष्ट" }] }
+    ] }
+  ],
+  "lookalikes": ["घध", "भम", "बव", "टठढद", "पषफ", "डङझ", "तन", "रसख", "गम", "थय", "चज", "अआओऔ", "इईड", "उऊ", "एऐ", "लत", "छध", "णष", "शरस", "कफ", "हड", "ञज", "ऋत"],
+  "pictures": [
+    { "letter": "क", "pic": "cup", "hi": "कप", "en": "cup", "notWith": ["च", "प"], "reviewed": false },
+    { "letter": "ख", "pic": "khargosh", "hi": "खरगोश", "en": "rabbit", "reviewed": false },
+    { "letter": "ग", "pic": "gamla", "hi": "गमला", "en": "flower pot", "notWith": ["प"], "reviewed": false },
+    { "letter": "घ", "pic": "ghar", "hi": "घर", "en": "house", "notWith": ["म"], "reviewed": false },
+    { "letter": "च", "pic": "chammach", "hi": "चम्मच", "en": "spoon", "reviewed": false },
+    { "letter": "छ", "pic": "chhatri", "hi": "छतरी", "en": "umbrella", "reviewed": false },
+    { "letter": "ज", "pic": "jahaz", "hi": "जहाज", "en": "ship", "notWith": ["न"], "reviewed": false },
+    { "letter": "झ", "pic": "jhanda", "hi": "झंडा", "en": "flag", "notWith": ["त"], "reviewed": false },
+    { "letter": "ट", "pic": "tamatar", "hi": "टमाटर", "en": "tomato", "reviewed": false },
+    { "letter": "ठ", "pic": "thela", "hi": "ठेला", "en": "hand cart", "notWith": ["ग", "र"], "reviewed": false },
+    { "letter": "ड", "pic": "damru", "hi": "डमरू", "en": "hand drum", "reviewed": false },
+    { "letter": "ढ", "pic": "dhol", "hi": "ढोल", "en": "drum", "reviewed": false },
+    { "letter": "त", "pic": "tarbooz", "hi": "तरबूज", "en": "watermelon", "reviewed": false },
+    { "letter": "थ", "pic": "thali", "hi": "थाली", "en": "plate", "notWith": ["प"], "reviewed": false },
+    { "letter": "द", "pic": "darwaza", "hi": "दरवाजा", "en": "door", "notWith": ["ग"], "reviewed": false },
+    { "letter": "ध", "pic": "dhanush", "hi": "धनुष", "en": "bow", "notWith": ["त"], "reviewed": false },
+    { "letter": "न", "pic": "nal", "hi": "नल", "en": "tap", "notWith": ["ट", "प"], "reviewed": false },
+    { "letter": "प", "pic": "patang", "hi": "पतंग", "en": "kite", "reviewed": false },
+    { "letter": "फ", "pic": "phool", "hi": "फूल", "en": "flower", "reviewed": false },
+    { "letter": "ब", "pic": "bas", "hi": "बस", "en": "bus", "notWith": ["ग", "म"], "reviewed": false },
+    { "letter": "भ", "pic": "bhutta", "hi": "भुट्टा", "en": "corn cob", "notWith": ["म"], "reviewed": false },
+    { "letter": "म", "pic": "machhli", "hi": "मछली", "en": "fish", "reviewed": false },
+    { "letter": "र", "pic": "rassi", "hi": "रस्सी", "en": "rope", "reviewed": false },
+    { "letter": "ल", "pic": "lattu", "hi": "लट्टू", "en": "spinning top", "reviewed": false },
+    { "letter": "श", "pic": "shalgam", "hi": "शलगम", "en": "turnip", "notWith": ["म", "च"], "reviewed": false },
+    { "letter": "स", "pic": "seb", "hi": "सेब", "en": "apple", "reviewed": false },
+    { "letter": "ह", "pic": "haath", "hi": "हाथ", "en": "hand", "notWith": ["प"], "reviewed": false },
+    { "letter": "अ", "pic": "anar", "hi": "अनार", "en": "pomegranate", "reviewed": false },
+    { "letter": "आ", "pic": "aam", "hi": "आम", "en": "mango", "reviewed": false },
+    { "letter": "इ", "pic": "imli", "hi": "इमली", "en": "tamarind", "reviewed": false },
+    { "letter": "ई", "pic": "eekh", "hi": "ईख", "en": "sugarcane", "notWith": ["ग", "ब"], "reviewed": false },
+    { "letter": "उ", "pic": "ullu", "hi": "उल्लू", "en": "owl", "reviewed": false },
+    { "letter": "ऊ", "pic": "oon", "hi": "ऊन", "en": "wool", "notWith": ["ग", "ध"], "reviewed": false },
+    { "letter": "ए", "pic": "edi", "hi": "एड़ी", "en": "heel", "notWith": ["प"], "reviewed": false },
+    { "letter": "ऐ", "pic": "ainak", "hi": "ऐनक", "en": "spectacles", "notWith": ["च"], "reviewed": false },
+    { "letter": "ओ", "pic": "okhli", "hi": "ओखली", "en": "mortar and pestle", "notWith": ["म"], "reviewed": false },
+    { "letter": "औ", "pic": "aurat", "hi": "औरत", "en": "woman", "notWith": ["म", "ल", "द"], "reviewed": false }
+  ]
+}

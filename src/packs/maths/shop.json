@@ -1,0 +1,10 @@
+[
+  {"id": "shop-both", "ask": "both", "text": "एक {x.sg} और एक {y.sg} खरीदने में कुल कितने रुपये लगेंगे?", "steps": ["p+q"], "unit": "रुपये", "reviewed": false},
+  {"id": "shop-many", "ask": "many", "text": "{n} {x} खरीदने में कितने रुपये लगेंगे?", "steps": ["n*p"], "unit": "रुपये", "reviewed": false},
+  {"id": "shop-change", "ask": "change", "text": "{who} ने एक {x.sg} लेकर {note} रुपये दिए। कितने रुपये वापस मिलेंगे?", "steps": ["note-p"], "unit": "रुपये", "reviewed": false},
+  {"id": "shop-gap", "ask": "gap", "text": "एक {x.sg}, एक {y.os} से कितने रुपये {x?महँगा|महँगी} है?", "steps": ["p-q"], "unit": "रुपये", "reviewed": false},
+  {"id": "shop-afford", "ask": "afford", "text": "{money} रुपये में {x?कितने|कितनी} {x} {x?आएँगे|आएँगी}?", "steps": ["money/p"], "unit": "{x}", "reviewed": false},
+  {"id": "shop-mixed", "ask": "mixed", "text": "{n} {x} और एक {y.sg} खरीदने में कुल कितने रुपये लगेंगे?", "steps": ["n*p", "r+q"], "unit": "रुपये", "reviewed": false},
+  {"id": "shop-mixed-change", "ask": "mixed", "text": "{who} ने {n} {x} लेकर {note} रुपये दिए। कितने रुपये वापस मिलेंगे?", "steps": ["n*p", "note-r"], "unit": "रुपये", "reviewed": false},
+  {"id": "shop-mixed-both", "ask": "mixed", "text": "{who} ने एक {x.sg} और एक {y.sg} लेकर {note} रुपये दिए। कितने रुपये वापस मिलेंगे?", "steps": ["p+q", "note-r"], "unit": "रुपये", "reviewed": false}
+]

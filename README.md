@@ -1,0 +1,68 @@
+# Worksheet maker
+
+Makes printable A4 worksheets in Hindi and maths, with answer keys, for volunteers teaching small groups.
+It is a static web app: no server, no login, no AI, and it works offline after the first visit.
+
+## Run it
+
+```
+npm install
+npm run dev        # work on it
+npm test           # maths, Hindi letters, sheet codes
+npm run build      # makes dist/, ready to upload
+```
+
+Upload `dist/` to any free static host (GitHub Pages, Netlify, Cloudflare Pages). It works from any folder. Offline use needs https.
+
+`npm run pdfs` prints every skill to `pdf-out/` and checks for clipped or overlapping content. `npm run pdfs:all` also checks full pages of every question type and 25 random settings per skill. Both need `npx playwright install chromium` once.
+
+## Change the content
+
+Everything a sheet says is JSON in `src/packs/<subject>/`.
+
+| To change | Edit | Then run |
+|---|---|---|
+| Skills, their order, question types, settings and limits | `<subject>/skills.json` | `npm test` |
+| Instructions, and the space each question type takes | `<subject>/kinds.json` | `npm test`, `npm run pdfs:all` |
+| Words, number names, sentences, stories | `hindi/*.json` | `npm run tag`, `npm test` |
+| Opposites, masculine and feminine, one and many | `hindi/pairs.json` | `npm run tag`, `npm test` |
+| Which words have a drawing | `hindi/word-pictures.json`, `src/sheet/drawings.ts` | `npm test` |
+| Word problems, price list questions | `maths/templates.json`, `maths/shop.json` | `npm test` |
+| Nouns with their usual prices, names | `maths/word-parts.json` | `npm test` |
+| Letters to tick, letter pictures | `hindi/letters.json` | `npm test` |
+
+In `skills.json`, `kinds` lists the question types a skill offers, and `settings` lists the rest of its panel: a `range` of numbers, `one` choice or `many`. `easier` and `harder` are only starting values. A range with `follows` (the answers to a sum) is worked out again, by a rule in the pack's `index.ts`, whenever the settings it follows change. All sums and answers are made by code from these settings.
+
+`row` in `kinds.json` is the least height of a question in mm. Sheets fill pages from these heights (`src/core/generate.ts`), so if a question is given too little, `npm run pdfs:all` reports it.
+
+In a word problem, `{a}` is a number, `{thing}` a noun and `{thing?थे|थीं}` picks the form that agrees with it. `nums` gives sensible limits, `things` the nouns that make sense, and `steps` the working, from which the answer is computed (`r` is the result so far, `r1` and `r2` those of earlier steps). `"wide": true` marks a story that multiplies or divides past the tables. `"twist": "extra"` marks one with a number that is not needed: call that number `{d}`, and leave it out of `steps`.
+
+In `pairs.json`, `notWith` lists words that could also pass as an answer, so they are never printed as a wrong choice.
+
+- **Reviewing:** new Hindi starts with `"reviewed": false`, and sheets that use it carry a Draft line. `npm run review-list` writes what is left to `REVIEW.md`. Set `true` once a Hindi reader has approved the entry.
+- **Never put a real child's name or details here.** Names in word problems are made up.
+
+## Keep old sheet codes working
+
+The code on a sheet holds the skill, settings, chosen questions, ticked letters and a content version, and rebuilds the same sheet on any phone. Fixing a spelling is fine: the reprint shows the fix. Otherwise:
+
+- Never delete or reorder entries, letters, question types, settings or skills' `code`. Add new letters at the end of their section.
+- To add entries: raise `contentVersion` in the pack's `index.ts` and give each new entry `"since": <that number>`.
+- To retire one: raise `contentVersion` and give it `"until": <that number>`.
+- `tests/old-codes.json` holds real codes from earlier versions. Never edit it to make a test pass.
+- A new setting needs `"since": <that number>`, so that older codes skip it, and `"like"` if older sheets behaved as if it matched another setting.
+- To change where a setting starts, keep the old values in `"was": {"before": <that number>, ...}`, because codes only hold what differs from the start.
+- Changing how questions are generated also changes old sheets. `npm test` fails if that happens.
+
+## Add a subject
+
+Make `src/packs/english/` with an `index.ts` that exports a `SubjectPack` (see `src/core/types.ts`, and `maths/` for a small example). The app finds it by itself.
+
+## Where things are
+
+- `src/core`: types, random generator, sheet codes, generation. Knows nothing about any subject.
+- `src/packs`: one folder per subject, with its content and question types.
+- `src/sheet`: the printed page and line drawings.
+- `src/app`: the screen.
+
+Fonts (Noto Sans Devanagari, Mukta) are bundled under the SIL Open Font License; see `public/fonts`.
