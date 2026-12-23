@@ -9,6 +9,8 @@ export const MAX_SEED = 2 ** 20 - 1;
 const OLDEST = 2;
 /** From this content version on, codes can hold more than one page of questions. */
 const LONG = 3;
+/** Before this content version, a setting left alone could come back as a copy of the one it is "like". Old codes still do. */
+const EXACT = 6;
 
 const sectionTokens = (pack: SubjectPack) =>
   (pack.taught?.sections ?? []).map((s) => s.sets.flatMap((set) => set.tokens.map((t) => t.id)));
@@ -133,9 +135,12 @@ export function decodeSpec(input: string): SheetSpec | null {
     for (let i = 0; i < length; i++) if (!bitmap || flag()) taught.push(tokens[i]);
   }
   const values: Values = {};
+  const start = fillValues(skill, level, {}, contentVersion);
+  /** Kept exactly as they start, order included. */
+  const untouched: Values = {};
   for (const s of settings) {
     if ((s.since ?? 0) > contentVersion) continue;
-    if (!flag()) continue;
+    if (!flag()) { if (contentVersion >= EXACT) untouched[s.id] = start[s.id]; continue; }
     if (s.type === 'range') values[s.id] = [take(NUMBER(contentVersion)), take(NUMBER(contentVersion))];
     else if (s.type === 'one') values[s.id] = s.options[take(ONE)]?.id as Value;
     else {
@@ -144,5 +149,5 @@ export function decodeSpec(input: string): SheetSpec | null {
     }
   }
   if (count < 1 || contentVersion < OLDEST || contentVersion > pack.contentVersion || new Set(picks).size !== count) return null;
-  return { skill, level, values: fillValues(skill, level, values, contentVersion), picks, seed, devanagariDigits, example, contentVersion, taught };
+  return { skill, level, values: { ...fillValues(skill, level, values, contentVersion), ...untouched }, picks, seed, devanagariDigits, example, contentVersion, taught };
 }

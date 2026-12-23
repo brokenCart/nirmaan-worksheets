@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { decodeSpec, encodeSpec } from '../src/core/code.ts';
 import { generateSheet, withOneMore, withSwap } from '../src/core/generate.ts';
-import { skillCodes } from '../src/core/packs.ts';
+import { change, fillValues, findSkill, skillCodes } from '../src/core/packs.ts';
+import type { SheetSpec, Value } from '../src/core/types.ts';
 import words from '../src/packs/hindi/words.json';
 import { sheetPages } from '../src/sheet/render.ts';
 import oldCodes from './old-codes.json';
-import { everySheet, itemsOf, make, spec } from './helpers.ts';
+import { everySheet, itemsOf, LEVELS, make, spec } from './helpers.ts';
 
 describe('sheet codes', () => {
   test('an untouched maths sheet has a short code', () => {
@@ -47,6 +48,21 @@ describe('sheet codes', () => {
     for (const contentVersion of [4, 5]) for (const code of ['HC04', 'HC06', 'HC15', 'HB04']) for (let seed = 1; seed <= 10; seed++) {
       const s = make(code, { contentVersion, seed, values: { kinds: ['arrange', 'aloud'] }, count: 30, pages: 3 });
       for (const { item } of itemsOf(s)) expect(since.get(item.word), `${s.code} ${item.word}`).toBeLessThanOrEqual(contentVersion);
+    }
+  });
+
+  test('changing any one setting comes back exactly from the code', () => {
+    // Second number once came back as a copy of First number when only the first had been changed.
+    for (const code of skillCodes) for (const level of LEVELS) for (const s of findSkill(code).settings) {
+      const start = fillValues(code, level);
+      const others: Value[] = s.type === 'range'
+        ? [[s.min, s.max], [s.min + 1, s.max], [s.min, s.max - 1]]
+        : s.options.map((o) => (s.type === 'one' ? o.id : [o.id]));
+      for (const value of others) {
+        const values = change(code, level, start, s.id, value);
+        const made: SheetSpec = { ...spec(code, { level, picks: [0] }), values };
+        expect(decodeSpec(encodeSpec(made)), `${code} ${level} ${s.id} ${value}`).toEqual(made);
+      }
     }
   });
 
