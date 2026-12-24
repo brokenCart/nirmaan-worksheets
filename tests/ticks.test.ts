@@ -21,11 +21,11 @@ describe('ticked letters', () => {
   test('following the ladder in order always gives a sheet', () => {
     // Letters first, then each matra in turn, ticking only what has been taught so far.
     const have = [...letters];
-    for (const code of ['HC01', 'HC02', 'HC03', 'HC04', 'HC05']) for (const level of ['easier', 'harder'] as const) expect(make(code, { level, taught: have }).stream.blocked, code).toBeUndefined();
+    for (const code of ['H01', 'H02', 'H03', 'H04', 'H05']) for (const level of ['easier', 'harder'] as const) expect(make(code, { level, taught: have }).stream.blocked, code).toBeUndefined();
     matras.forEach((m, k) => {
       have.push(m);
       for (const level of ['easier', 'harder'] as const) {
-        const s = make(`HC${String(k + 6).padStart(2, '0')}`, { level, taught: have });
+        const s = make(`H${String(k + 6).padStart(2, '0')}`, { level, taught: have });
         expect(s.spec.picks.length, `${s.skill.name.en} ${level}`).toBeGreaterThanOrEqual(5);
         // Enough spare words that "New questions" is worth pressing.
         expect(s.stream.items.length, `${s.skill.name.en} ${level}`).toBeGreaterThanOrEqual(8);
@@ -35,12 +35,12 @@ describe('ticked letters', () => {
 
   test('a matra sheet uses its matra in every word', () => {
     matras.forEach((m, k) => {
-      for (const s of everySheet(`HC${String(k + 6).padStart(2, '0')}`, 10)) for (const { item } of itemsOf(s)) expect(needs(item.word)).toContain(m);
+      for (const s of everySheet(`H${String(k + 6).padStart(2, '0')}`, 10)) for (const { item } of itemsOf(s)) expect(needs(item.word)).toContain(m);
     });
   });
 
   test('the ँ and ृ sheets use their sign in every word, with plenty to choose from', () => {
-    for (const [code, sign] of [['HC16', 'ँ'], ['HC17', 'ृ']]) {
+    for (const [code, sign] of [['H16', 'ँ'], ['H17', 'ृ']]) {
       expect(make(code, { taught: [...letters, ...matras] }).stream.blocked!.tick).toEqual([sign]);
       for (const level of ['easier', 'harder'] as const) expect(make(code, { level }).stream.items.length, `${code} ${level}`).toBeGreaterThanOrEqual(8);
       for (const s of everySheet(code, 20)) for (const { item } of itemsOf(s)) expect(needs(item.word), s.code).toContain(sign);
@@ -48,8 +48,8 @@ describe('ticked letters', () => {
   });
 
   test('words without matras have none', () => {
-    for (const s of [...everySheet('HC04', 20), ...everySheet('HC05', 20)]) for (const { item: i } of itemsOf(s)) {
-      expect(splitAksharas(i.word).length).toBe(s.skill.code === 'HC04' ? 2 : 3);
+    for (const s of [...everySheet('H04', 20), ...everySheet('H05', 20)]) for (const { item: i } of itemsOf(s)) {
+      expect(splitAksharas(i.word).length).toBe(s.skill.code === 'H04' ? 2 : 3);
       expect(i.word).not.toMatch(/[\u093e-\u094d\u0900-\u0903]/);
     }
   });

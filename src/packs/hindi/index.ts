@@ -21,6 +21,7 @@ const pack: SubjectPack = {
   order: 1,
   name: { en: 'Hindi', hi: 'हिंदी' },
   contentVersion: 7,
+  levels: ['Letters', 'First words', 'Matras', 'More words', 'Reading'],
   skills,
   kinds: kinds as Record<string, KindSpec>,
   views,
@@ -28,8 +29,11 @@ const pack: SubjectPack = {
   taught: {
     title: letterData.title,
     sections: letterData.sections,
-    // Group B already reads. Signs and joined letters start unticked, as for everyone.
-    defaults: { B: [...everyLetter, ...everyMatra] },
+    ticks: [
+      { rungs: [1, 2, 3], start: [] },
+      // From here on a child already reads. Signs and joined letters start unticked, as for everyone.
+      { rungs: [4, 5], start: [...everyLetter, ...everyMatra] },
+    ],
   },
 };
 export default pack;

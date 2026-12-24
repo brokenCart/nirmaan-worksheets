@@ -45,7 +45,8 @@ export interface KindView<I extends Item = any> {
 export interface Skill {
   /** Printed at the start of the sheet code. Never reuse or change it. */
   code: string;
-  group: string;
+  /** The level it belongs to, counted from 1 in the pack's "levels". Not to be confused with Level, the easier or harder start. */
+  rung: number;
   name: Bilingual;
   generator: string;
   /** Fixed choices for the generator that a volunteer cannot change. */
@@ -62,6 +63,9 @@ export interface Skill {
 export interface Token { id: string; show?: string }
 export interface TokenSet { label: string; tokens: Token[] }
 export interface TaughtSection { id: string; label: string; sets: TokenSet[] }
+
+/** Levels that share one set of ticks, and what is ticked to begin with. */
+export interface TickSet { rungs: number[]; start: string[] }
 
 export interface Item {
   kind: string;
@@ -120,6 +124,8 @@ export interface SubjectPack {
   order: number;
   name: Bilingual;
   contentVersion: number;
+  /** What each level is about, easiest first. A child can be at different levels in different subjects. */
+  levels: string[];
   skills: Skill[];
   kinds: Record<string, KindSpec>;
   views: Record<string, KindView>;
@@ -127,7 +133,7 @@ export interface SubjectPack {
   /** For settings that follow others: the widest range that can be filled. */
   rules?: Record<string, (values: Values) => [number, number]>;
   /** Leave out if sheets do not depend on what has been taught. */
-  taught?: { title: string; sections: TaughtSection[]; defaults: Record<string, string[]> };
+  taught?: { title: string; sections: TaughtSection[]; ticks: TickSet[] };
 }
 
 export interface SheetSpec {

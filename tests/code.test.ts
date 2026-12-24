@@ -15,21 +15,21 @@ describe('sheet codes', () => {
   });
 
   test('typing variations are accepted', () => {
-    const code = encodeSpec(spec('MB01', { seed: 123456 }));
+    const code = encodeSpec(spec('M15', { seed: 123456 }));
     for (const typed of [code.toLowerCase(), code.replace(/-/g, ' '), code.replace(/-/g, ''), ` ${code} `, code.replace(/0/g, 'O').replace(/1/g, 'l')]) {
       expect(encodeSpec(decodeSpec(typed)!)).toBe(code);
     }
   });
 
   test('any single wrong character is refused', () => {
-    const code = encodeSpec(spec('HC04', { seed: 98765, taught: ['क', 'म', 'ल'] }));
+    const code = encodeSpec(spec('H04', { seed: 98765, taught: ['क', 'म', 'ल'] }));
     [...code].forEach((c, i) => {
       if (c === '-') return;
       const wrong = code.slice(0, i) + (c === '7' ? '8' : '7') + code.slice(i + 1);
       const spec2 = decodeSpec(wrong);
       expect(spec2 && encodeSpec(spec2) === wrong ? 'accepted' : 'refused', wrong).toBe('refused');
     });
-    for (const junk of ['', 'hello', 'MC01', 'MC01-', 'ZZ99-1234-5678', 'MC04-P010-44JH']) expect(decodeSpec(junk)).toBeNull();
+    for (const junk of ['', 'hello', 'M01', 'M01-', 'ZZ99-1234-5678', 'M04-P010-44J3']) expect(decodeSpec(junk)).toBeNull();
   });
 
   test('codes from every earlier version still give the same questions', () => {
@@ -45,7 +45,7 @@ describe('sheet codes', () => {
 
   test('sheets from earlier versions never use words added since', () => {
     const since = new Map(words.map((w) => [w.hi, w.since ?? 1]));
-    for (const contentVersion of [4, 5]) for (const code of ['HC04', 'HC06', 'HC15', 'HB04']) for (let seed = 1; seed <= 10; seed++) {
+    for (const contentVersion of [4, 5]) for (const code of ['H04', 'H06', 'H15', 'H22']) for (let seed = 1; seed <= 10; seed++) {
       const s = make(code, { contentVersion, seed, values: { kinds: ['arrange', 'aloud'] }, count: 30, pages: 3 });
       for (const { item } of itemsOf(s)) expect(since.get(item.word), `${s.code} ${item.word}`).toBeLessThanOrEqual(contentVersion);
     }
@@ -67,7 +67,7 @@ describe('sheet codes', () => {
   });
 
   test('taking a question off a long sheet keeps its code short', () => {
-    const s = make('MC04', { seed: 777777, pages: 9, count: 30 });
+    const s = make('M04', { seed: 777777, pages: 9, count: 30 });
     const without = generateSheet({ ...s.spec, picks: s.spec.picks.filter((_, i) => i !== 4) });
     expect(without.code.length).toBeLessThan(s.code.length + 8);
     expect(decodeSpec(without.code)).toEqual(without.spec);
@@ -76,7 +76,7 @@ describe('sheet codes', () => {
   test('codes already printed still give the same sheet', () => {
     // If this fails, old printed codes have stopped working. Undo the change, or raise contentVersion and gate it.
     const keys = (code: string) => itemsOf(make(code, { seed: 2024 })).map((x) => x.item.key);
-    expect({ words: keys('HC05'), sums: keys('MC04'), story: keys('MB03'), shop: keys('MB11') }).toMatchSnapshot();
+    expect({ words: keys('H05'), sums: keys('M04'), story: keys('M24'), shop: keys('M25') }).toMatchSnapshot();
   });
 });
 

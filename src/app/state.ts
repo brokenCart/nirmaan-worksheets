@@ -1,6 +1,6 @@
 import { decodeSpec, encodeSpec, MAX_SEED } from '../core/code.ts';
 import { firstPicks, generateSheet, MAX_QUESTIONS } from '../core/generate.ts';
-import { change, fillValues, findSkill, packs, sameValue, skillCodes } from '../core/packs.ts';
+import { change, fillValues, findSkill, sameValue, skillCodes } from '../core/packs.ts';
 import type { Level, SheetSpec, SubjectPack, Value, Values } from '../core/types.ts';
 
 /** What a volunteer has chosen for one skill. Kept, so coming back to a sheet finds it as it was left. */
@@ -27,9 +27,9 @@ export interface State {
   devanagariDigits: boolean;
   example: boolean;
   withKey: boolean;
-  /** The skill last used for each subject and group, so switching back returns to it. */
+  /** The skill last used in each subject, e.g. "hindi", and in each of its levels, e.g. "hindi:3", so switching back returns to it. */
   last: Record<string, string>;
-  /** Ticks per subject and group, e.g. "hindi:C". Never anything about a child. */
+  /** Ticks by subject and the first of the levels that share them, e.g. "hindi:4". Never anything about a child. */
   taught: Record<string, string[]>;
   /** Set while showing a sheet opened from its code. */
   pinned?: SheetSpec;
@@ -40,12 +40,13 @@ export const newSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
 
 export function loadState(): State {
   const fresh: State = {
-    skill: 'MC01', setups: {}, seed: newSeed(), devanagariDigits: false, example: true, withKey: true, last: {}, taught: {}, kept: {},
+    skill: 'M01', setups: {}, seed: newSeed(), devanagariDigits: false, example: true, withKey: true, last: {}, taught: {}, kept: {},
   };
   try {
     const { code, ...stored } = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     const saved: State = { ...fresh, ...stored, pinned: (typeof code === 'string' && decodeSpec(code)) || undefined };
-    if (!skillCodes.includes(saved.skill)) return fresh;
+    // A sheet that no longer exists: start at the first one, but keep the ticks.
+    if (!skillCodes.includes(saved.skill)) Object.assign(saved, { skill: fresh.skill, seed: fresh.seed, picks: undefined, version: undefined });
     // Damaged data must never stop the app from opening, so anything that makes no sense is dropped.
     const isMap = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
     const keep = <T>(map: Record<string, T>, ok: (value: T, id: string) => boolean): Record<string, T> =>
@@ -56,6 +57,9 @@ export function loadState(): State {
     saved.setups = keep(saved.setups, (x, id) => skillCodes.includes(id) && isMap(x) && isMap(x.values) && ['easier', 'harder'].includes(x.level) && x.count > 0 && x.pages > 0);
     saved.last = keep(saved.last, (x) => skillCodes.includes(x));
     saved.taught = keep(saved.taught, (x) => Array.isArray(x));
+    fromGroups(saved);
+    // A skill may have moved to another level since.
+    saved.last = keep(saved.last, (code, id) => { const { pack, skill } = findSkill(code); return id === pack.id || id === key(pack, skill.rung); });
     saved.kept = keep(saved.kept, (x, id) => skillCodes.includes(id) && isMap(x) && isSeed(x.seed) && isPicks(x.picks) && isVersion(x.version, id));
     if (!isSeed(saved.seed)) saved.seed = newSeed();
     if (!isPicks(saved.picks) || !isVersion(saved.version, saved.skill)) saved.picks = saved.version = undefined;
@@ -65,21 +69,42 @@ export function loadState(): State {
   }
 }
 
+/** Phones used before there were levels kept ticks for Group B and Group C. */
+function fromGroups(s: State) {
+  for (const [group, rung] of [['C', 1], ['B', 4]] as const) {
+    const ticks = s.taught[`hindi:${group}`];
+    if (ticks) s.taught[`hindi:${rung}`] ??= ticks;
+    delete s.taught[`hindi:${group}`];
+  }
+}
+
 export function saveState(s: State) {
   try {
     localStorage.setItem(STORE, JSON.stringify({ ...s, pinned: undefined, code: s.pinned && encodeSpec(s.pinned) }));
   } catch { /* Private browsing: the app still works, it just forgets. */ }
 }
 
-const key = (pack: SubjectPack, group: string) => `${pack.id}:${group}`;
-export const taughtFor = (s: State, pack: SubjectPack, group: string): string[] =>
-  pack.taught ? s.taught[key(pack, group)] ?? pack.taught.defaults[group] ?? [] : [];
+const key = (pack: SubjectPack, rung: number) => `${pack.id}:${rung}`;
+/** Notes the skill as the one to return to, in its subject and in its level. */
+export function remember(s: State, code: string) {
+  const { pack, skill } = findSkill(code);
+  s.last[pack.id] = s.last[key(pack, skill.rung)] = code;
+}
 
-export function setTaught(s: State, pack: SubjectPack, group: string, tokens: Iterable<string>) {
-  s.taught[key(pack, group)] = [...new Set(tokens)];
+/** The ticks a level uses, which it may share with others. */
+export const ticksOf = (pack: SubjectPack, rung: number) => pack.taught!.ticks.find((t) => t.rungs.includes(rung))!;
+export function taughtFor(s: State, pack: SubjectPack, rung: number): string[] {
+  if (!pack.taught) return [];
+  const { rungs, start } = ticksOf(pack, rung);
+  return s.taught[key(pack, rungs[0])] ?? start;
+}
+
+export function setTaught(s: State, pack: SubjectPack, rung: number, tokens: Iterable<string>) {
+  const { rungs } = ticksOf(pack, rung);
+  s.taught[key(pack, rungs[0])] = [...new Set(tokens)];
   s.picks = undefined;
   // Other ticks line up other questions, so places kept in the old line mean nothing now.
-  for (const k of pack.skills) if (k.group === group) delete s.kept[k.code];
+  for (const k of pack.skills) if (rungs.includes(k.rung)) delete s.kept[k.code];
 }
 
 export function startFrom(skill: string, level: Level): Setup {
@@ -116,7 +141,7 @@ export function specFor(s: State): SheetSpec {
   const { level, count, pages, full, values } = setupFor(s);
   const spec: SheetSpec = {
     skill: s.skill, level, values, picks: [0], seed: s.seed, devanagariDigits: s.devanagariDigits, example: s.example,
-    contentVersion: (s.picks && s.version) || pack.contentVersion, taught: taughtFor(s, pack, skill.group),
+    contentVersion: (s.picks && s.version) || pack.contentVersion, taught: taughtFor(s, pack, skill.rung),
   };
   const picks = s.picks ?? firstPicks(spec, full ? MAX_QUESTIONS : count, pages);
   return { ...spec, picks: picks.length ? picks : [0] };
@@ -128,10 +153,9 @@ export function unpin(s: State) {
   if (!p) return;
   const { pack, skill } = findSkill(p.skill);
   s.setups[p.skill] = { level: p.level, count: p.picks.length, pages: generateSheet(p).pages.length || 1, full: false, values: p.values };
-  if (pack.taught) setTaught(s, pack, skill.group, p.taught);
-  s.last[key(pack, skill.group)] = p.skill;
+  if (pack.taught) setTaught(s, pack, skill.rung, p.taught);
+  remember(s, p.skill);
   Object.assign(s, { skill: p.skill, picks: p.picks, version: p.contentVersion, seed: p.seed, devanagariDigits: p.devanagariDigits, example: p.example, pinned: undefined });
 }
 
-export const skillsFor = (packId: string, group: string) =>
-  packs.find((p) => p.id === packId)!.skills.filter((k) => k.group === group);
+export const skillsFor = (pack: SubjectPack, rung: number) => pack.skills.filter((k) => k.rung === rung);

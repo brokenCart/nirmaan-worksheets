@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { ticksOf } from '../src/app/state.ts';
 import { needsOf, normalise, splitAksharas } from '../src/packs/hindi/akshara.ts';
 import { bigName } from '../src/packs/hindi/generators.ts';
 import letterData from '../src/packs/hindi/letters.json';
@@ -72,7 +73,7 @@ describe('longer passages', () => {
   });
   test('a new sheet has a page of reading and a page of questions, with every kind that was asked for', () => {
     for (const p of longPassages) for (const level of ['easier', 'harder'] as const) {
-      const s = make('HB07', { level, values: { story: p.title } });
+      const s = make('H28', { level, values: { story: p.title } });
       expect(s.pages.length, p.title).toBeLessThanOrEqual(2);
       expect(s.pages[0].intro).toBe(true);
       expect(new Set(itemsOf(s).map((x) => x.kind))).toEqual(new Set(s.spec.values.kinds as string[]));
@@ -80,16 +81,16 @@ describe('longer passages', () => {
     }
   });
   test('when letters are missing, one tap makes a sheet possible', () => {
-    const s = make('HB07', { taught: hindi.taught!.defaults.B });
+    const s = make('H28', { taught: ticksOf(hindi, 5).start });
     const tick = (s.stream.blocked ?? s.stream.notice)!.tick!;
     expect(tick.length).toBeGreaterThan(0);
-    expect(make('HB07', { taught: [...hindi.taught!.defaults.B, ...tick] }).stream.blocked).toBeUndefined();
+    expect(make('H28', { taught: [...ticksOf(hindi, 5).start, ...tick] }).stream.blocked).toBeUndefined();
   });
 });
 
 test('number names into the thousands', () => {
   expect([100, 305, 3564, 12000, 99999].map(bigName)).toEqual(['एक सौ', 'तीन सौ पाँच', 'तीन हजार पाँच सौ चौंसठ', 'बारह हजार', 'निन्यानवे हजार नौ सौ निन्यानवे']);
-  for (const s of everySheet('HB08', 30)) for (const { item: i } of itemsOf(s)) {
+  for (const s of everySheet('H21', 30)) for (const { item: i } of itemsOf(s)) {
     const [lo, hi] = s.spec.values.num as [number, number];
     expect(i.n >= lo && i.n <= hi).toBe(true);
     expect(i.name).toBe(bigName(i.n));
@@ -106,7 +107,7 @@ test('questions never repeat on a sheet', () => {
 });
 
 test('letter choices have one right answer and no picture that could be named another way', () => {
-  for (const s of everySheet('HC03', 40)) for (const { item: i } of itemsOf(s)) {
+  for (const s of everySheet('H03', 40)) for (const { item: i } of itemsOf(s)) {
     expect(i.row.filter((c: string) => c === i.letter).length).toBe(1);
     const p = letterData.pictures.find((x) => x.pic === i.pic) as { notWith?: string[] };
     for (const c of p.notWith ?? []) expect(i.row).not.toContain(c);
@@ -143,11 +144,11 @@ describe('word questions', () => {
 });
 
 test('jumbled sentences use every word of the sentence', () => {
-  for (const s of everySheet('HB05', 40)) for (const { item: i, kind } of itemsOf(s)) {
+  for (const s of everySheet('H26', 40)) for (const { item: i, kind } of itemsOf(s)) {
     if (kind === 'jumble') expect([...i.words].sort()).toEqual(i.full.replace(/[।,]/g, '').split(' ').sort());
   }
 });
 
 test('a story can be chosen by name', () => {
-  for (const p of passages) expect(make('HB06', { values: { story: p.title } }).stream.intro!.html({ n: String })).toContain(p.title);
+  for (const p of passages) expect(make('H27', { values: { story: p.title } }).stream.intro!.html({ n: String })).toContain(p.title);
 });

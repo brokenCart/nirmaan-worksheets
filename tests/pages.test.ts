@@ -38,9 +38,9 @@ describe('sheets with several pages', () => {
   });
 
   test('a price list is on every page, a story only on the first', () => {
-    const shop = make('MB11', { count: 60, pages: 3 });
+    const shop = make('M25', { count: 60, pages: 3 });
     expect(shop.pages.map((p) => p.intro)).toEqual([true, true, true]);
-    const story = make('HB06', { count: 60, pages: 3 });
+    const story = make('H27', { count: 60, pages: 3 });
     expect(story.pages.length).toBeGreaterThan(1);
     expect(story.pages.map((p) => p.intro).slice(0, 2)).toEqual([true, false]);
   });

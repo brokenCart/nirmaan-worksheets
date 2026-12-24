@@ -130,7 +130,7 @@ describe('settings are obeyed', () => {
   });
   test('long multiplication: both numbers from their ranges, and the two rows add up to the answer', () => {
     let rows = 0;
-    for (const s of sheets) if (s.skill.code === 'MB12') for (const { item, view, kind } of itemsOf(s)) {
+    for (const s of sheets) if (s.skill.code === 'M20') for (const { item, view, kind } of itemsOf(s)) {
       const { num, two } = s.spec.values as any;
       const [a, b] = item.fact.nums;
       expect(inside(a, num) && inside(b, two), settingsOf(s)).toBe(true);
@@ -144,7 +144,7 @@ describe('settings are obeyed', () => {
   });
   test('long division: both numbers from their ranges, and every step of the working is right', () => {
     let [worked, over, exact, zeros] = [0, 0, 0, 0];
-    for (const s of [...sheets, ...everySheet('MB13', 40, { contentVersion: 6 })]) if (s.skill.code === 'MB13') for (const { item, view, kind } of itemsOf(s)) {
+    for (const s of [...sheets, ...everySheet('M21', 40, { contentVersion: 6 })]) if (s.skill.code === 'M21') for (const { item, view, kind } of itemsOf(s)) {
       const { num, by, rem } = s.spec.values as any;
       const [a, b] = item.fact.nums;
       expect(inside(a, num) && inside(b, by) && b >= 2, settingsOf(s)).toBe(true);
@@ -178,15 +178,15 @@ describe('settings are obeyed', () => {
     expect(Math.min(worked / 5, over, exact, zeros)).toBeGreaterThan(50);
   });
   test('ordinary long divisions have answers of two digits or more', () => {
-    for (const s of everySheet('MB13', 30, {}, false)) for (const { item } of itemsOf(s)) expect(item.fact.r, s.code).toBeGreaterThan(9);
+    for (const s of everySheet('M21', 30, {}, false)) for (const { item } of itemsOf(s)) expect(item.fact.r, s.code).toBeGreaterThan(9);
   });
   test('impossible long divisions are explained, and one kind is never left without sums', () => {
-    expect(make('MB13', { values: { num: [10, 20], by: [90, 99] } }).stream.blocked?.text).toContain('Change the numbers');
-    for (const kinds of [['check'], ['result'], ['longDiv']]) for (const rem of ['no', 'mix', 'yes']) expect(make('MB13', { level: 'harder', values: { kinds, rem } }).spec.picks.length).toBeGreaterThan(5);
+    expect(make('M21', { values: { num: [10, 20], by: [90, 99] } }).stream.blocked?.text).toContain('Change the numbers');
+    for (const kinds of [['check'], ['result'], ['longDiv']]) for (const rem of ['no', 'mix', 'yes']) expect(make('M21', { level: 'harder', values: { kinds, rem } }).spec.picks.length).toBeGreaterThan(5);
   });
   test('hundreds, tens and ones: numbers from the range, zeros included, and the parts add up', () => {
     let zeros = 0;
-    for (const s of sheets) if (s.skill.code === 'MB14') for (const { item, view, kind } of itemsOf(s)) {
+    for (const s of sheets) if (s.skill.code === 'M12') for (const { item, view, kind } of itemsOf(s)) {
       const [n] = item.row;
       expect(inside(n, s.spec.values.num), settingsOf(s)).toBe(true);
       const [lo, hi] = s.spec.values.num as [number, number];
@@ -201,15 +201,15 @@ describe('settings are obeyed', () => {
     expect(zeros).toBeGreaterThan(20);
   });
   test('word problems reach the size of number asked for', () => {
-    for (const code of ['MB01', 'MB03']) for (const max of [1000, 5000, 10000, 50000, 99999]) for (let seed = 1; seed <= 6; seed++) {
-      const s = make(code, { seed, level: 'easier', values: { max: String(max), ...(code === 'MB01' && { twist: ['plain', 'compare', 'missing'] }) }, count: 8, pages: 4 });
+    for (const code of ['M15', 'M24']) for (const max of [1000, 5000, 10000, 50000, 99999]) for (let seed = 1; seed <= 6; seed++) {
+      const s = make(code, { seed, level: 'easier', values: { max: String(max), ...(code === 'M15' && { twist: ['plain', 'compare', 'missing'] }) }, count: 8, pages: 4 });
       const top = itemsOf(s).map((x) => Math.max(...x.item.steps.flatMap((q: any) => [q.x, q.r])));
       expect(Math.max(...top), settingsOf(s)).toBeGreaterThan(max * 0.3);
       expect(Math.max(...top)).toBeLessThanOrEqual(max);
     }
   });
   test('× and ÷ in stories stay in the tables, or go past them, as chosen', () => {
-    for (const wide of ['no', 'yes']) for (const code of ['MB01', 'MB03', 'MB07']) for (let seed = 1; seed <= 10; seed++) {
+    for (const wide of ['no', 'yes']) for (const code of ['M15', 'M24', 'M22']) for (let seed = 1; seed <= 10; seed++) {
       const s = make(code, { seed, values: { wide, max: '10000', ops: ['*', '/'] }, count: 8, pages: 4 });
       for (const { item } of itemsOf(s)) {
         const t = templates.find((x) => x.id === item.key.split(':')[0])!;
@@ -228,30 +228,30 @@ describe('settings are obeyed', () => {
     }
   });
   test('answers follow the numbers, and any size of sum can be asked for', () => {
-    const start = fillValues('MB08', 'easier');
-    let v = change('MB08', 'easier', start, 'num', [9999, 9999]);
+    const start = fillValues('M13', 'easier');
+    let v = change('M13', 'easier', start, 'num', [9999, 9999]);
     expect(v.sum).toEqual([10009, 10098]);
-    v = change('MB08', 'easier', v, 'two', [10, 10]);
+    v = change('M13', 'easier', v, 'two', [10, 10]);
     expect(v.sum).toEqual([10009, 10009]);
-    const one = make('MB08', { values: v });
+    const one = make('M13', { values: v });
     expect(itemsOf(one).map((x) => x.item.fact.nums)).toEqual([[9999, 10]]);
-    v = change('MB08', 'easier', change('MB08', 'easier', start, 'num', [10, 99999]), 'two', [10, 99999]);
+    v = change('M13', 'easier', change('M13', 'easier', start, 'num', [10, 99999]), 'two', [10, 99999]);
     expect(v.sum).toEqual([20, 199998]);
-    const lengths = new Set(itemsOf(make('MB08', { values: v, count: 40, pages: 9 })).flatMap((x) => x.item.fact.nums.map((n: number) => String(n).length)));
+    const lengths = new Set(itemsOf(make('M13', { values: v, count: 40, pages: 9 })).flatMap((x) => x.item.fact.nums.map((n: number) => String(n).length)));
     expect([...lengths].sort()).toEqual([2, 3, 4, 5]);
     // Narrowed by hand, it holds until the numbers change, and never leaves what is possible.
-    v = change('MB08', 'easier', v, 'sum', [5000, 5010]);
+    v = change('M13', 'easier', v, 'sum', [5000, 5010]);
     expect(v.sum).toEqual([5000, 5010]);
-    expect(make('MB08', { values: v }).spec.picks.length).toBeGreaterThan(5);
-    v = change('MB08', 'easier', v, 'terms', '3');
+    expect(make('M13', { values: v }).spec.picks.length).toBeGreaterThan(5);
+    v = change('M13', 'easier', v, 'terms', '3');
     expect(v.sum).toEqual([30, 299997]);
   });
   test('turning on more kinds puts more kinds on the sheet', () => {
-    const s = make('MC04', { values: { kinds: ['result', 'missing', 'bond', 'check'] }, count: 12 });
+    const s = make('M04', { values: { kinds: ['result', 'missing', 'bond', 'check'] }, count: 12 });
     expect(new Set(itemsOf(s).map((x) => x.kind)).size).toBe(4);
   });
   test('impossible settings are explained, not printed', () => {
-    const s = make('MC04', { values: { num: [1, 2], sum: [15, 20] } });
+    const s = make('M04', { values: { num: [1, 2], sum: [15, 20] } });
     expect(s.stream.blocked?.text).toContain('Change the numbers');
   });
 });
@@ -264,7 +264,7 @@ test('questions never repeat on a sheet', () => {
 });
 
 test('ordinary sheets avoid sums that need no thought', () => {
-  for (const s of everySheet('MB', 20, {}, false)) for (const { item: { fact } } of itemsOf(s)) if (fact) expect(Math.min(...fact.nums), s.code).toBeGreaterThan(1);
+  for (const s of everySheet('M', 20, {}, false)) if (s.skill.rung >= 3) for (const { item: { fact } } of itemsOf(s)) if (fact) expect(Math.min(...fact.nums), s.code).toBeGreaterThan(1);
 });
 
 describe('word problems', () => {
@@ -290,7 +290,7 @@ describe('word problems', () => {
   });
   test('people pay with the smallest note that covers it', () => {
     let seen = 0;
-    for (const s of [...sheets, ...everySheet('MB03', 60, {}, false)]) for (const { item } of itemsOf(s)) {
+    for (const s of [...sheets, ...everySheet('M24', 60, {}, false)]) for (const { item } of itemsOf(s)) {
       const m = (item.text as string | undefined)?.match(/(\d+) रुपये दिए। कितने रुपये वापस/);
       if (!m) continue;
       seen++;
@@ -328,7 +328,7 @@ describe('word problems with an extra number', () => {
   });
   test('the number crossed out is in the story once and nowhere in the working', () => {
     let seen = 0;
-    for (const s of sheets) if (s.skill.code === 'MB15') for (const { item, view, kind } of itemsOf(s)) {
+    for (const s of sheets) if (s.skill.code === 'M23') for (const { item, view, kind } of itemsOf(s)) {
       const i = item as StoryItem;
       expect(isExtra(i.key), i.key).toBe(true);
       expect((i.text.match(/\d+/g) ?? []).filter((n) => Number(n) === i.spare).length, i.text).toBe(1);
@@ -342,10 +342,10 @@ describe('word problems with an extra number', () => {
     expect(seen).toBeGreaterThan(50);
   });
   test('they stay in their own skill', () => {
-    for (const s of sheets) if (s.skill.code !== 'MB15') for (const { item } of itemsOf(s)) if (item.text) expect(isExtra(item.key), `${s.code} ${item.key}`).toBe(false);
+    for (const s of sheets) if (s.skill.code !== 'M23') for (const { item } of itemsOf(s)) if (item.text) expect(isExtra(item.key), `${s.code} ${item.key}`).toBe(false);
   });
   test('ordinary sheets do not reuse a story', () => {
-    for (const s of everySheet('MB15', 60, {}, false)) {
+    for (const s of everySheet('M23', 60, {}, false)) {
       const used = itemsOf(s).map((x) => idOf(x.item.key));
       expect(new Set(used).size, `${s.code} ${used}`).toBe(used.length);
       expect(s.spec.picks.length, s.code).toBe(4);
@@ -355,7 +355,7 @@ describe('word problems with an extra number', () => {
 
 test('price list questions can be answered from the list on the page', () => {
   for (const s of sheets) {
-    if (s.skill.code !== 'MB11') continue;
+    if (s.skill.code !== 'M25') continue;
     const list = [...s.stream.intro!.html(s.fmt).matchAll(/<span>(.*?)<\/span><b>(\d+) /g)].map(([, name, price]) => [name, Number(price)] as const);
     expect(new Set(list.map(([, p]) => p)).size).toBe(6);
     for (const { item } of itemsOf(s)) {

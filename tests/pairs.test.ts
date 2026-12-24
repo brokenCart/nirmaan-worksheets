@@ -7,7 +7,7 @@ import { allTokens, everySheet, hindi, itemsOf, LEVELS, make } from './helpers.t
 
 const entries = pairData as any[];
 const of = (set: string) => entries.filter((e) => e.set === set);
-const CODES = ['HB09', 'HB10', 'HB11'];
+const CODES = ['H23', 'H24', 'H25'];
 const sheets = CODES.flatMap((c) => [...everySheet(c, 40)]).filter((s) => !s.stream.blocked);
 const items = sheets.flatMap((s) => itemsOf(s).map((x) => ({ s, set: s.skill.params!.set as string, kind: x.kind, view: x.view, item: x.item as PairItem })));
 /** The entry a word belongs to. */
@@ -115,8 +115,8 @@ describe('word pair questions', () => {
 });
 
 describe('a new sheet', () => {
-  const taught = hindi.taught!.defaults.B;
-  test('is full with only the letters Group B starts with, and repeats no pair', () => {
+  const taught = hindi.taught!.ticks.find((t) => t.rungs.includes(4))!.start;
+  test('is full with only the letters Level 4 starts with, and repeats no pair', () => {
     for (const code of CODES) for (const level of LEVELS) for (let seed = 1; seed <= 25; seed++) {
       const s = make(code, { level, taught, seed });
       expect(s.spec.picks.length, `${code} ${level}`).toBeGreaterThanOrEqual(Math.min(make(code, { level, seed }).spec.picks.length, s.skill.count[level]) - 1);
@@ -126,11 +126,11 @@ describe('a new sheet', () => {
     }
   });
   test('says what to tick when words run short', () => {
-    const s = make('HB11', { taught, values: { endings: ['yan'] } });
+    const s = make('H25', { taught, values: { endings: ['yan'] } });
     expect(s.stream.blocked?.tick).toContain('ँ');
-    expect(make('HB11', { taught: [...taught, ...s.stream.blocked!.tick!] }).stream.blocked).toBeUndefined();
+    expect(make('H25', { taught: [...taught, ...s.stream.blocked!.tick!] }).stream.blocked).toBeUndefined();
   });
   test('explains when words that never change leave nothing to choose', () => {
-    expect(make('HB11', { values: { endings: ['same'], kinds: ['manyPick'] } }).stream.blocked?.text).toContain('घर');
+    expect(make('H25', { values: { endings: ['same'], kinds: ['manyPick'] } }).stream.blocked?.text).toContain('घर');
   });
 });

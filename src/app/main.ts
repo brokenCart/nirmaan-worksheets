@@ -1,13 +1,12 @@
 import './app.css';
 import '../sheet/sheet.css';
-import groups from '../groups.json';
 import { decodeSpec } from '../core/code.ts';
 import { generateSheet, MAX_QUESTIONS, mostPages, withCount, withOneMore, withPages, withSwap, type Sheet } from '../core/generate.ts';
 import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
-import type { Notice, Setting, Value } from '../core/types.ts';
+import type { Notice, Setting, SubjectPack, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
-import { loadState, newSeed, presetOf, saveState, setTaught, setupFor, skillsFor, specFor, startFrom, taughtFor, unpin } from './state.ts';
+import { loadState, newSeed, presetOf, remember, saveState, setTaught, setupFor, skillsFor, specFor, startFrom, taughtFor, ticksOf, unpin } from './state.ts';
 
 const state = loadState();
 let showKey = false;
@@ -22,8 +21,6 @@ let toTop = true;
 let tooFar: { id: string; text: string } | undefined;
 /** Set when a link held a code that cannot be read. */
 let linkError = false;
-/** Set while a group that has no worksheets is selected. */
-let emptyGroup = '';
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const PAGE_W = 210 * 96 / 25.4;
@@ -46,6 +43,13 @@ const button = (act: string, value: string | number, label: string, on?: boolean
   `<button type="button" data-act="${act}" data-v="${value}"${on === undefined ? '' : ` aria-pressed="${on}"`} ${extra}>${label}</button>`;
 const choice = (label: string, buttons: string, hint = '') =>
   `<div class="choice" role="group" aria-label="${label}"><span>${label}${hint && `<small>${hint}</small>`}</span><div>${buttons}</div></div>`;
+/** "Level 3: Matras" */
+const levelName = (pack: SubjectPack, rung: number) => `Level ${rung}: ${pack.levels[rung - 1]}`;
+/** The levels that share their ticks with this one, e.g. "Levels 1 to 3". */
+function sharing(pack: SubjectPack, rung: number) {
+  const { rungs } = ticksOf(pack, rung);
+  return rungs.length > 1 ? `Levels ${rungs[0]} to ${rungs[rungs.length - 1]}` : `Level ${rung}`;
+}
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 let sheet: Sheet;
@@ -60,7 +64,7 @@ function render() {
 
   sheet = generateSheet(specFor(state));
   const { blocked, notice: hint } = sheet.stream;
-  const ready = !blocked && !emptyGroup;
+  const ready = !blocked;
   if (!state.withKey) showKey = false;
   if (selected !== undefined && selected >= sheet.spec.picks.length) selected = undefined;
 
@@ -69,15 +73,13 @@ function render() {
 
   renderBoard();
   $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', 'New questions')}` : '';
-  $('.notices').innerHTML = emptyGroup ? '' : [
+  $('.notices').innerHTML = [
     linkError && '<p>That link does not match any sheet. Ask for it again, or type the code from the printed page.</p>',
-    state.pinned && `<p>Opened from code ${sheet.code}. Changing anything makes a new sheet${ticksDiffer() ? `, and sets Group ${sheet.skill.group}’s letters to the ones on this sheet` : ''}.</p>`,
+    state.pinned && `<p>Opened from code ${sheet.code}. Changing anything makes a new sheet${ticksDiffer() ? `, and sets the letters taught for ${sharing(current().pack, sheet.skill.rung)} to the ones on this sheet` : ''}.</p>`,
     ready && hint && notice(hint),
   ].filter(Boolean).map((n) => `<div>${n}</div>`).join('');
   $('.stage').classList.toggle('note', !ready);
-  $('.stage').innerHTML = emptyGroup
-    ? `<div class="paper blank"><p>${groups.find((g) => g.id === emptyGroup)!.note}</p></div>`
-    : blocked
+  $('.stage').innerHTML = blocked
     ? `<div class="paper blank"><div>${notice(blocked, true)}</div></div>`
     : (showKey ? keyPages(sheet) : sheetPages(sheet)).map((html) => `<div class="paper">${html}</div>`).join('');
   $('.corner').innerHTML = !ready ? '' : `${button('zoom', '', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>', undefined, 'class="enlarge" aria-label="Enlarge, or change one question"')}`;
@@ -100,10 +102,10 @@ function render() {
   }
 }
 
-/** True if changing a sheet opened from a code would change what is ticked for its group. */
+/** True if changing a sheet opened from a code would change what is ticked for its level. */
 function ticksDiffer() {
   const { pack, skill } = current();
-  return [...taughtFor(state, pack, skill.group)].sort().join() !== [...sheet.spec.taught].sort().join();
+  return [...taughtFor(state, pack, skill.rung)].sort().join() !== [...sheet.spec.taught].sort().join();
 }
 
 function notice(n: Notice, blocked = false) {
@@ -149,9 +151,7 @@ function renderControls() {
   const count = blocked ? setupFor(state).count : spec.picks.length;
   const full = !blocked && !withOneMore(sheet);
   const pages = blocked ? setupFor(state).pages : sheet.pages.length;
-  $('#app').classList.toggle('choosing', optionsOpen && !emptyGroup);
-  $('#app').classList.toggle('empty', Boolean(emptyGroup));
-  if (emptyGroup) { $('.dado').innerHTML = ''; return; }
+  $('#app').classList.toggle('choosing', optionsOpen);
   const scroll = $('.dado .options')?.scrollTop ?? 0;
   const preset = presetOf(skill.code, spec.values);
   $('.dado').innerHTML = `
@@ -191,7 +191,7 @@ function makeTappable(root: HTMLElement) {
 /** The bar for changing one question, wherever the sheet is being looked at. */
 function renderFix() {
   document.querySelectorAll('.fix').forEach((el) => el.remove());
-  if (showKey || emptyGroup || sheet.stream.blocked) return;
+  if (showKey || sheet.stream.blocked) return;
   const number = inOrder(sheet).findIndex((x) => x.slot === selected) + 1;
   const bar = `<div class="fix${number ? '' : ' hint'}">${number
     ? `<b>Question ${number}</b>${button('swap', '', 'Swap', undefined, withSwap(sheet, selected!) ? '' : 'disabled title="No other question of this type"')}${button('remove', '', 'Remove', undefined, sheet.spec.picks.length < 2 ? 'disabled' : '')}${button('select', '', 'Done')}`
@@ -227,35 +227,28 @@ function tally(taught: Set<string>) {
   return `${plural(count(0), 'letter')}${rest ? `<span class="roomy">, ${plural(rest, 'sign')}</span>` : ''}`;
 }
 
-const picked = () => {
-  const { pack, skill } = current();
-  return { pack: pack.id, group: emptyGroup || skill.group };
-};
-
-/** Every sheet for the chosen group and subject, in teaching order. */
+/** Every sheet at the chosen level of the subject, in teaching order. */
 function skillList() {
-  const { pack, group } = picked();
-  const { skill } = current();
-  return `<ol>${skillsFor(pack, group).map((k) =>
+  const { pack, skill } = current();
+  return `<ol>${skillsFor(pack, skill.rung).map((k) =>
     `<li>${button('skill', k.code, `<b>${k.name.en}</b><span lang="hi">${k.name.hi}</span>`, k.code === skill.code)}</li>`).join('')}</ol>`;
 }
 
 const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
 
 function renderBoard() {
-  const { pack, group } = picked();
-  const { skill } = current();
+  const { pack, skill } = current();
   const list = $('.board .list');
   const scroll = list?.scrollTop ?? -1;
   $('.board').innerHTML = `
     <div class="who">
-      <span class="label">Group</span><span class="label">Subject</span>
-      <div class="groups" role="group" aria-label="Group">${groups.map((g) => button('group', g.id, `<b><i>Group </i>${g.id}</b><span>${g.about}</span>`, g.id === group, `aria-label="${g.name}"`)).join('')}</div>
-      <div class="subjects" role="group" aria-label="Subject">${packs.map((p) => button('pack', p.id, p.name.en, !emptyGroup && p.id === pack, emptyGroup ? 'disabled' : '')).join('')}</div>
+      <div><span class="label">Subject</span>
+        <div class="subjects" role="group" aria-label="Subject">${packs.map((p) => button('pack', p.id, p.name.en, p.id === pack.id)).join('')}</div></div>
+      <div><span class="label about">Level: ${pack.levels[skill.rung - 1]}</span>
+        <div class="levels" role="group" aria-label="Level">${pack.levels.map((_, i) => button('rung', i + 1, String(i + 1), i + 1 === skill.rung, `aria-label="${levelName(pack, i + 1)}" title="${levelName(pack, i + 1)}"`)).join('')}</div></div>
     </div>
-    ${emptyGroup ? '' : `
-      <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span><span lang="hi">${skill.name.hi}</span><b>${skill.name.en}</b></span><em>All sheets ${chevron}</em></button>
-      <div class="list">${skillList()}</div>`}
+    <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span><span lang="hi">${skill.name.hi}</span><b>${skill.name.en}</b></span><em>All sheets ${chevron}</em></button>
+    <div class="list">${skillList()}</div>
     ${button('code', '', 'Reprint from a sheet code')}`;
   const fresh = $('.board .list');
   if (!fresh) return;
@@ -266,24 +259,23 @@ function renderBoard() {
 }
 
 function renderPicker() {
-  const { pack, group } = picked();
+  const { pack, skill } = current();
   $('.picker').setAttribute('aria-label', pickerMode === 'list' ? 'All sheets' : 'Reprint a sheet');
   $('.picker').innerHTML = pickerMode === 'list'
-    ? `<div class="sheetboard"><header><h2>Group ${group}, ${packs.find((p) => p.id === pack)!.name.en}</h2>${button('close', '', 'Close')}</header>
+    ? `<div class="sheetboard"><header><h2>${pack.name.en}, ${levelName(pack, skill.rung)}</h2>${button('close', '', 'Close')}</header>
         ${skillList()}${button('code', '', 'Reprint from a sheet code')}</div>`
     : `<div class="sheetboard"><header><h2>Reprint a sheet</h2>${button('close', '', 'Close')}</header>
         <form class="codeform"><label for="code">Type the code from the bottom left of the printed page</label>
-          <div><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MC01-…" /><button>Open sheet</button></div>
+          <div><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="M01-…" /><button>Open sheet</button></div>
           <p role="alert">${codeError}</p></form></div>`;
 }
 
 function renderLetters() {
   const { pack, skill } = current();
   const taught = new Set(sheet.spec.taught);
-  const group = groups.find((g) => g.id === skill.group)!;
   $('.letters').innerHTML = `<div>
-    <header><h2>${pack.taught!.title}, ${group.name}</h2>${button('close', '', 'Done')}</header>
-    <p>Tick what this group has learnt. Sheets will only use these.</p>
+    <header><h2>${pack.taught!.title}, ${sharing(pack, skill.rung)}</h2>${button('close', '', 'Done')}</header>
+    <p>Tick what has been learnt so far. Sheets at ${ticksOf(pack, skill.rung).rungs.length > 1 ? 'these levels' : 'this level'} will only use these.</p>
     ${pack.taught!.sections.map((s) => `<section><h3>${s.label}</h3>${s.sets.map((set, i) => {
       const all = set.tokens.every((t) => taught.has(t.id));
       return `<div class="set"><button type="button" class="all" data-act="set" data-v="${s.id}:${i}" aria-pressed="${all}"><span>${set.label}</span><u>${all ? 'Clear' : 'Tick all'}</u></button>
@@ -313,7 +305,7 @@ function fit(at = $('.stage').scrollTop / $('.stage').scrollHeight) {
 new ResizeObserver(() => fit()).observe($('.stage'));
 
 function print() {
-  if (emptyGroup || sheet.stream.blocked) return;
+  if (sheet.stream.blocked) return;
   const title = document.title;
   // Browsers use the title as the file name for "Save as PDF".
   document.title = `${sheet.code} ${sheet.skill.name.en}`;
@@ -342,11 +334,9 @@ function reseed() {
 }
 
 function useSkill(code: string) {
-  const { pack, skill } = findSkill(code);
   if (state.pinned) { selected = undefined; showKey = false; toTop = true; }
   state.pinned = undefined;
-  emptyGroup = '';
-  state.last[`${pack.id}:${skill.group}`] = code;
+  remember(state, code);
   if (code === state.skill) return;
   // Questions swapped or chosen by hand are kept for when this sheet is opened again.
   if (state.picks) state.kept[state.skill] = { picks: state.picks, version: state.version, seed: state.seed };
@@ -355,11 +345,6 @@ function useSkill(code: string) {
   state.skill = code;
   reseed();
   if (kept) Object.assign(state, kept);
-}
-
-/** Switches group or subject straight to the sheet last used there, or the first one. */
-function goTo(packId: string, group: string) {
-  useSkill(state.last[`${packId}:${group}`] ?? skillsFor(packId, group)[0].code);
 }
 
 const edit = (change: () => void) => { unpin(state); change(); };
@@ -411,11 +396,12 @@ const actions: Record<string, (v: string) => void> = {
     $('.picker').querySelector('li [aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
   },
   code() { pickerMode = 'code'; codeError = ''; openDialog('picker'); },
-  group(v) {
-    if (groups.find((g) => g.id === v)!.note) { emptyGroup = v; return; }
-    goTo(current().pack.id, v);
+  // A level or subject opens at the sheet last used there, or its first one.
+  rung(v) {
+    const { pack } = current();
+    useSkill(state.last[`${pack.id}:${v}`] ?? skillsFor(pack, Number(v))[0].code);
   },
-  pack: (v) => goTo(v, picked().group),
+  pack: (v) => useSkill(state.last[v] ?? packs.find((p) => p.id === v)!.skills[0].code),
   skill(v) { useSkill(v); $<HTMLDialogElement>('.picker').close(); },
   close: () => document.querySelectorAll('dialog').forEach((d) => d.close()),
   page: (v) => { showKey = Boolean(v); selected = undefined; toTop = true; },
@@ -497,9 +483,9 @@ function changeTaught(change: (set: Set<string>) => void) {
   unpin(state);
   selected = undefined;
   const { pack, skill } = current();
-  const set = new Set(taughtFor(state, pack, skill.group));
+  const set = new Set(taughtFor(state, pack, skill.rung));
   change(set);
-  setTaught(state, pack, skill.group, set);
+  setTaught(state, pack, skill.rung, set);
 }
 
 document.addEventListener('click', (e) => {
@@ -574,7 +560,6 @@ function openCode(text: string): boolean {
   const spec = decodeSpec(text);
   if (!spec) return false;
   state.pinned = spec;
-  emptyGroup = '';
   selected = undefined;
   showKey = false;
   toTop = true;
