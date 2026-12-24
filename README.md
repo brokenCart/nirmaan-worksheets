@@ -3,6 +3,8 @@
 Makes printable A4 worksheets in Hindi and maths, with answer keys, for volunteers teaching small groups.
 It is a static web app: no server, no login, no AI, and it works offline after the first visit.
 
+**Use it: https://brokencart.github.io/nirmaan-worksheets/**
+
 ## Run it
 
 ```
@@ -12,7 +14,7 @@ npm test           # maths, Hindi letters, sheet codes
 npm run build      # makes dist/, ready to upload
 ```
 
-Upload `dist/` to any free static host (GitHub Pages, Netlify, Cloudflare Pages). It works from any folder. Offline use needs https.
+Every push to `main` is tested and, if it passes, published to GitHub Pages (`.github/workflows/pages.yml`). To host it elsewhere, upload `dist/` to any free static host (Netlify, Cloudflare Pages). It works from any folder. Offline use needs https.
 
 `npm run pdfs` prints every skill to `pdf-out/` and checks for clipped or overlapping content. `npm run pdfs:all` also checks full pages of every question type and 25 random settings per skill. Both need `npx playwright install chromium` once.
 
