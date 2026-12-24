@@ -16,8 +16,8 @@ interface Step {
 }
 
 const wide = () => matchMedia('(min-width: 1080px)').matches;
-/** The button that starts the run again. A phone has one beside the sheet. */
-const again = () => (wide() ? '“How to use this app”' : 'the ? beside the sheet');
+/** The button that starts the run again. A phone has one at the top. */
+const again = () => (wide() ? '“How to use this app”' : 'the ? at the top');
 const row = (n: number) => `.letters section:first-of-type .set:nth-of-type(${n})`;
 const ticked = (n: number) => () => document.querySelector(`${row(n)} .all`)?.getAttribute('aria-pressed') === 'true';
 
@@ -25,13 +25,13 @@ const PARTS = 6;
 const steps: Step[] = [
   { part: 1, at: '[data-act="pack"][data-v="hindi"]', done: ['pack'], title: 'Tap Hindi',
     text: 'This is a practice sheet. Anything you made before comes back at the end.' },
-  { part: 1, at: '.levels', title: 'Each subject has five levels',
+  { part: 2, at: '.now', done: ['pick'], optional: true, title: 'Tap the sheet’s name',
+    text: 'It opens the list of all sheets.' },
+  { part: 2, at: '.levels', title: 'Each subject has five levels',
     text: 'Level 1 is the easiest. A child can be at Level 4 in Hindi and Level 2 in maths.' },
-  { part: 2, at: '.now', done: ['pick'], optional: true, title: 'Tap All sheets',
-    text: 'It lists the sheets at this level.' },
   { part: 2, at: '.picker ol, .board .list ol', done: ['skill'], title: 'Choose a sheet',
     text: 'They are in teaching order. Pick any one for now.' },
-  { part: 3, at: '.dado [data-act="letters"]', done: ['letters'], title: 'Tap Letters taught',
+  { part: 3, at: '.dado [data-act="letters"]', done: ['letters'], title: 'Tap Letters',
     text: 'The sheet is empty because no letters are ticked yet. Hindi sheets only use letters you have taught.' },
   { part: 3, at: row(1), done: ticked(1), title: 'Tap Tick all',
     text: 'This ticks the whole row. You can also tap letters one by one, or slide across them.' },
@@ -43,7 +43,7 @@ const steps: Step[] = [
     text: 'Here you change what is on the sheet.' },
   { part: 4, at: '.options .choice[aria-label="Questions"]', done: ['count'], title: 'Change the number of questions',
     text: 'Tap + or −. You can also set the pages, the question types, and an easier or harder start.' },
-  { part: 4, at: '.summary[aria-expanded="true"]', done: ['options'], optional: true, title: 'Tap Close settings',
+  { part: 4, at: '.summary[aria-expanded="true"]', done: ['options'], optional: true, title: 'Tap Done',
     text: 'This takes you back to the sheet.' },
   { part: 5, at: '[data-act="reseed"]', done: ['reseed'], title: 'Tap New questions',
     text: 'The settings stay the same and the questions change. Use it for another day or another child.' },
@@ -52,9 +52,9 @@ const steps: Step[] = [
   { part: 5, at: '.fix:not(.hint)', done: ['swap', 'remove'], title: 'Tap Swap',
     text: 'You get another question of the same type. Remove takes it off the sheet.' },
   { part: 5, at: '.zoom [data-act="close"], .fix:not(.hint) [data-act="select"]', done: ['close', 'select'], optional: true,
-    title: 'That question is changed', text: () => `Tap ${wide() ? 'Done' : 'Close'} to go on.` },
+    title: 'That question is changed', text: () => `Tap ${openDialog() ? 'Close' : 'Done'} to go on.` },
   { part: 6, at: '.stage .code', title: 'Every page has a code',
-    text: () => `To print this same sheet again, tap “Reprint from a sheet code”${wide() ? '' : ' under “All sheets”'} and type it in.` },
+    text: () => `To print this same sheet again, tap ${wide() ? '' : 'the sheet’s name, then '}“Reprint from a sheet code” and type it in.` },
   { part: 6, at: '.print', title: 'Print when it looks right',
     text: () => `The answers print on a separate page. That is everything. To practise again, tap ${again()}.` },
 ];

@@ -36,7 +36,7 @@ $('#app').innerHTML = `
   <main class="wall">
     <div class="wallbar"></div>
     <div class="notices" role="status"></div>
-    <div class="easel"><div class="stage"></div><div class="corner"></div></div>
+    <div class="stage"></div>
   </main>
   <section class="dado" aria-label="Sheet settings"></section>
   <dialog class="picker" aria-label="All sheets"></dialog>
@@ -55,6 +55,13 @@ function sharing(pack: SubjectPack, rung: number) {
   const { rungs } = ticksOf(pack, rung);
   return rungs.length > 1 ? `Levels ${rungs[0]} to ${rungs[rungs.length - 1]}` : `Level ${rung}`;
 }
+const line = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+const icon = {
+  down: line('M5 9l7 7 7-7'),
+  close: line('M5 5l14 14M19 5L5 19'),
+  enlarge: line('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'),
+  again: line('M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5'),
+};
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 let sheet: Sheet;
@@ -77,7 +84,7 @@ function render() {
   toTop = false;
 
   renderBoard();
-  $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', 'New questions')}` : '';
+  $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('zoom', '', icon.enlarge, undefined, 'class="icon" aria-label="Enlarge the sheet"')}${button('reseed', '', `${icon.again}New questions`)}` : '';
   $('.notices').innerHTML = [
     linkError && '<p>That link does not match any sheet. Ask for it again, or type the code from the printed page.</p>',
     state.pinned && `<p>Opened from code ${sheet.code}. Changing anything makes a new sheet${ticksDiffer() ? `, and sets the letters taught for ${sharing(current().pack, sheet.skill.rung)} to the ones on this sheet` : ''}.</p>`,
@@ -87,7 +94,6 @@ function render() {
   $('.stage').innerHTML = blocked
     ? `<div class="paper blank"><div>${notice(blocked, true)}</div></div>`
     : (showKey ? keyPages(sheet) : sheetPages(sheet)).map((html) => `<div class="paper">${html}</div>`).join('');
-  $('.corner').innerHTML = button('tour', 'start', '?', undefined, 'class="help" aria-label="How to use this app"') + (!ready ? '' : `${button('zoom', '', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>', undefined, 'class="enlarge" aria-label="Enlarge, or change one question"')}`);
   $('#print').innerHTML = ready ? [...sheetPages(sheet), ...(state.withKey ? keyPages(sheet) : [])].join('') : '';
   makeTappable($('.stage'));
 
@@ -159,14 +165,15 @@ function renderControls() {
   const pages = blocked ? setupFor(state).pages : sheet.pages.length;
   $('#app').classList.toggle('choosing', optionsOpen);
   const scroll = $('.dado .options')?.scrollTop ?? 0;
+  const draft = !blocked && !sheet.reviewed;
   const preset = presetOf(skill.code, spec.values);
   $('.dado').innerHTML = `
     <div class="lines${pack.taught ? '' : ' solo'}">
-      ${pack.taught ? button('letters', '', `<span>Letters taught<small>${tally(taught)}</small></span>${chevron}`) : ''}
-      <button type="button" class="summary" data-act="options" data-v="" aria-expanded="${optionsOpen}">${optionsOpen ? '<span>Close settings</span>' : `<span>Settings<small>${plural(count, 'question')}${pages > 1 ? `, ${pages} pages` : ''}</small></span>`}${chevron}</button>
+      ${pack.taught ? button('letters', '', `<span>Letters<span class="roomy"> taught</span><small>${tally(taught)}</small></span>${icon.down}`) : ''}
+      <button type="button" class="summary" data-act="options" data-v="" aria-expanded="${optionsOpen}">${optionsOpen ? '<span>Settings</span><em>Done</em>' : `<span>Settings<small>${plural(count, 'question')}</small></span>`}</button>
     </div>
     <div class="options${optionsOpen ? ' open' : ''}">
-      ${stream.choose && !blocked ? `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(count, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${chevron}`)}</div>` : ''}
+      ${stream.choose && !blocked ? `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(count, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${icon.down}`)}</div>` : ''}
       <div class="choice" role="group" aria-label="Questions"><span>Questions${full && count < MAX_QUESTIONS ? '<small>No more to add</small>' : ''}</span><div>${stepper('count', '', count, 1, MAX_QUESTIONS, 'Questions', full, blocked)}</div></div>
       <div class="choice" role="group" aria-label="Pages"><span>Pages</span><div>${stepper('pages', '', pages, 1, blocked ? pages : mostPages(sheet), 'Pages', false, blocked)}</div></div>
       ${choice('Start from', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you')}
@@ -177,7 +184,9 @@ function renderControls() {
     </div>
     <div class="finish">
       ${blocked && optionsOpen ? `<p class="why" role="status">${stream.blocked!.text}</p>` : ''}
-      <button type="button" class="print" data-act="print" data-v="" ${blocked ? 'disabled' : ''}>Print ${pages > 1 ? `${pages} pages` : 'sheet'}${state.withKey ? ' and answers' : ''}${!blocked && !sheet.reviewed ? '<small>Draft: Hindi not reviewed yet</small>' : ''}</button>
+      <button type="button" class="print" data-act="print" data-v="" ${blocked ? 'disabled' : ''}>
+        <span class="roomy">Print ${pages > 1 ? `${pages} pages` : 'sheet'}${state.withKey ? ' and answers' : ''}${draft ? '<small>Draft: Hindi not reviewed yet</small>' : ''}</span>
+        <span class="brief">Print${draft ? ' draft' : ''}<small>${pages > 1 ? `${pages} pages` : 'Sheet'}${state.withKey ? ' and answers' : ' only'}</small></span></button>
     </div>`;
   $('.dado .options').scrollTop = scroll;
 }
@@ -230,7 +239,7 @@ function tally(taught: Set<string>) {
   const sections = current().pack.taught!.sections;
   const count = (i: number) => sections[i].sets.flatMap((s) => s.tokens).filter((t) => taught.has(t.id)).length;
   const rest = sections.slice(1).reduce((sum, _, i) => sum + count(i + 1), 0);
-  return `${plural(count(0), 'letter')}${rest ? `<span class="roomy">, ${plural(rest, 'sign')}</span>` : ''}`;
+  return `<span class="roomy">${plural(count(0), 'letter')}${rest ? `, ${plural(rest, 'sign')}` : ''}</span><span class="brief">${count(0) + rest} ticked</span>`;
 }
 
 /** Every sheet at the chosen level of the subject, in teaching order. */
@@ -240,9 +249,11 @@ function skillList() {
     `<li>${button('skill', k.code, `<b>${k.name.en}</b><span lang="hi">${k.name.hi}</span>`, k.code === skill.code)}</li>`).join('')}</ol>`;
 }
 
-const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+const levels = (pack: SubjectPack, rung: number) => `<div class="levels" role="group" aria-label="Level">${pack.levels.map((_, i) =>
+  button('rung', i + 1, String(i + 1), i + 1 === rung, `aria-label="${levelName(pack, i + 1)}" title="${levelName(pack, i + 1)}"`)).join('')}</div>`;
 
 const howTo = button('tour', 'start', 'How to use this app');
+const contribute = '<p class="credit">Want to contribute? <a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener">See the project on GitHub</a></p>';
 
 function renderBoard() {
   const { pack, skill } = current();
@@ -252,12 +263,13 @@ function renderBoard() {
     <div class="who">
       <div><span class="label">Subject</span>
         <div class="subjects" role="group" aria-label="Subject">${packs.map((p) => button('pack', p.id, p.name.en, p.id === pack.id)).join('')}</div></div>
-      <div><span class="label about">Level: ${pack.levels[skill.rung - 1]}</span>
-        <div class="levels" role="group" aria-label="Level">${pack.levels.map((_, i) => button('rung', i + 1, String(i + 1), i + 1 === skill.rung, `aria-label="${levelName(pack, i + 1)}" title="${levelName(pack, i + 1)}"`)).join('')}</div></div>
+      ${button('tour', 'start', '?', undefined, 'class="help" aria-label="How to use this app"')}
+      <div class="where"><span class="label about">Level: ${pack.levels[skill.rung - 1]}</span>
+        ${levels(pack, skill.rung)}</div>
     </div>
-    <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span><span lang="hi">${skill.name.hi}</span><b>${skill.name.en}</b></span><em>All sheets ${chevron}</em></button>
+    <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span class="rung">Level<b>${skill.rung}</b></span><span class="name"><b>${skill.name.en}</b><span lang="hi">${skill.name.hi}</span></span>${icon.down}</button>
     <div class="list">${skillList()}</div>
-    ${button('code', '', 'Reprint from a sheet code')}${howTo}`;
+    ${button('code', '', 'Reprint from a sheet code')}${howTo}${contribute}`;
   const fresh = $('.board .list');
   if (!fresh) return;
   if (scroll >= 0) fresh.scrollTop = scroll;
@@ -266,13 +278,16 @@ function renderBoard() {
   if (row && (row.offsetTop < fresh.scrollTop || row.offsetTop + row.offsetHeight > fresh.scrollTop + fresh.clientHeight)) fresh.scrollTop = row.offsetTop - 60;
 }
 
+const shut = button('close', '', icon.close, undefined, 'class="icon" aria-label="Close"');
+
 function renderPicker() {
   const { pack, skill } = current();
   $('.picker').setAttribute('aria-label', pickerMode === 'list' ? 'All sheets' : 'Reprint a sheet');
   $('.picker').innerHTML = pickerMode === 'list'
-    ? `<div class="sheetboard"><header><h2>${pack.name.en}, ${levelName(pack, skill.rung)}</h2>${button('close', '', 'Close')}</header>
-        ${skillList()}${button('code', '', 'Reprint from a sheet code')}${howTo}</div>`
-    : `<div class="sheetboard"><header><h2>Reprint a sheet</h2>${button('close', '', 'Close')}</header>
+    ? `<div class="sheetboard"><header><h2>${pack.name.en} sheets</h2>${shut}</header>
+        ${levels(pack, skill.rung)}<h3>${levelName(pack, skill.rung)}</h3>
+        ${skillList()}${button('code', '', 'Reprint from a sheet code')}${contribute}</div>`
+    : `<div class="sheetboard"><header><h2>Reprint a sheet</h2>${shut}</header>
         <form class="codeform"><label for="code">Type the code from the bottom left of the printed page</label>
           <div><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="M01-…" /><button>Open sheet</button></div>
           <p role="alert">${codeError}</p></form></div>`;
@@ -304,7 +319,8 @@ function fit(at = $('.stage').scrollTop / $('.stage').scrollHeight) {
   const style = getComputedStyle(stage);
   const w = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   // With more than one page, the top of the next one shows, so it is clear there is more to see.
-  const h = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - (papers.length > 1 ? 24 : 0);
+  // Beside the settings on a phone, the page fills the width and scrolls, so the questions can still be read.
+  const h = style.getPropertyValue('--fit') === 'width' ? Infinity : stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - (papers.length > 1 ? 24 : 0);
   const scale = Math.max(0.1, Math.min(w / PAGE_W, h / PAGE_H, 1.1));
   papers.forEach((paper) => {
     paper.style.width = `${PAGE_W * scale}px`;
@@ -426,7 +442,7 @@ const actions: Record<string, (v: string) => void> = {
     pickerMode = 'list';
     openDialog('picker');
     renderPicker();
-    $('.picker').querySelector('li [aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+    $('.picker').querySelector('li [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   },
   code() { pickerMode = 'code'; codeError = ''; openDialog('picker'); },
   // A level or subject opens at the sheet last used there, or its first one.
@@ -604,8 +620,8 @@ document.addEventListener('click', (e) => {
   finishTyping();
   tooFar = undefined;
   linkError = false;
-  // On a phone the preview is too small to pick a question from, so that happens in the enlarged sheet.
-  if (act === 'select' && hit.closest('.stage') && matchMedia('(max-width: 1079.9px)').matches) {
+  // Where the preview is too small to pick the right question from, that happens in the enlarged sheet.
+  if (act === 'select' && hit.closest('.stage') && hit.getBoundingClientRect().height < 24 && matchMedia('(max-width: 1079.9px)').matches) {
     actions.zoom('');
     selected = Number(v);
     tour.did(act);
