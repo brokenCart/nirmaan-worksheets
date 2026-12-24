@@ -74,6 +74,7 @@ The steps are the list at the top of `src/app/tour.ts`. Each one points at a rea
 - `src/packs`: one folder per subject, with its content and question types.
 - `src/sheet`: the printed page and line drawings.
 - `src/app`: the screen.
+- `AGENTS.md`: rules for AI coding agents, and a short guide to the code for anyone new to it.
 
 ## Licence
 
