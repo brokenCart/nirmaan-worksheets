@@ -85,7 +85,7 @@ function render() {
   $('.stage').innerHTML = blocked
     ? `<div class="paper blank"><div>${notice(blocked, true)}</div></div>`
     : (showKey ? keyPages(sheet) : sheetPages(sheet)).map((html) => `<div class="paper">${html}</div>`).join('');
-  $('.corner').innerHTML = !ready ? '' : `${button('zoom', '', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>', undefined, 'class="enlarge" aria-label="Enlarge, or change one question"')}`;
+  $('.corner').innerHTML = button('tour', 'start', '?', undefined, 'class="help" aria-label="How to use this app"') + (!ready ? '' : `${button('zoom', '', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>', undefined, 'class="enlarge" aria-label="Enlarge, or change one question"')}`);
   $('#print').innerHTML = ready ? [...sheetPages(sheet), ...(state.withKey ? keyPages(sheet) : [])].join('') : '';
   makeTappable($('.stage'));
 

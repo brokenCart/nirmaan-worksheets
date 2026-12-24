@@ -62,7 +62,7 @@ Make `src/packs/english/` with an `index.ts` that exports a `SubjectPack` (see `
 
 ## The practice run
 
-On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end. A shared link opens its sheet without the offer.
+On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" (the ? beside the sheet on a phone) starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end. A shared link opens its sheet without the offer.
 
 The steps are the list at the top of `src/app/tour.ts`. Each one points at a real control by its selector and waits for it to be used, so after renaming or moving a control, go through the run once on a phone-sized screen and once on a wide one.
 

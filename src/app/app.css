@@ -85,7 +85,9 @@ li [aria-pressed='true'] b, li [aria-pressed='true'] span { font-weight: 700; co
 li[data-act='select'] { cursor: pointer; }
 li[data-act='select']:hover { box-shadow: 0 0 0 .5mm var(--edge); }
 li[data-act='select'][aria-pressed='true'] { box-shadow: 0 0 0 1mm var(--green); }
-.enlarge { position: absolute; right: 18px; bottom: 12px; width: 48px; height: 48px; display: grid; place-items: center; background: var(--white); border: 2px solid var(--ink); }
+.enlarge, .corner .help { position: absolute; right: 18px; bottom: 12px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; background: var(--white); border: 2px solid var(--ink); }
+/* Above the other one, as the code on the sheet is at the bottom left. */
+.corner .help { bottom: 68px; font-size: 1.625rem; line-height: 1; font-weight: 700; }
 .enlarge svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
 .stage.note { grid-template-columns: minmax(0, 40rem); place-content: start center; }
 .paper.blank { display: grid; padding: 20px; font-size: 1.1875rem; }
@@ -207,7 +209,7 @@ dialog > header button, dialog > div > header button { min-height: 50px; padding
   #app { grid-template: minmax(0, 1fr) / minmax(330px, 25vw) minmax(0, 1fr) minmax(350px, 25vw); min-height: 600px; }
   .board { display: flex; flex-direction: column; min-height: 0; padding: 18px 18px 16px; border-bottom: 0; border-right: 2px solid var(--edge); }
   .who { grid-template-columns: 1fr; gap: 0; flex: none; }
-  .label, .now, .why { display: none; }
+  .label, .now, .why, .corner .help { display: none; }
   .roomy { display: inline; }
   .label.about { display: block; margin: 12px 0 4px; font-size: 1.125rem; }
   .board .list { display: block; position: relative; flex: 1; min-height: 0; margin: 12px 0; overflow-y: auto; border-top: 1px solid var(--rule); }

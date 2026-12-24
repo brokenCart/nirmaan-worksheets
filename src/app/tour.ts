@@ -16,6 +16,8 @@ interface Step {
 }
 
 const wide = () => matchMedia('(min-width: 1080px)').matches;
+/** The button that starts the run again. A phone has one beside the sheet. */
+const again = () => (wide() ? '“How to use this app”' : 'the ? beside the sheet');
 const row = (n: number) => `.letters section:first-of-type .set:nth-of-type(${n})`;
 const ticked = (n: number) => () => document.querySelector(`${row(n)} .all`)?.getAttribute('aria-pressed') === 'true';
 
@@ -54,7 +56,7 @@ const steps: Step[] = [
   { part: 6, at: '.stage .code', title: 'Every page has a code',
     text: () => `To print this same sheet again, tap “Reprint from a sheet code”${wide() ? '' : ' under “All sheets”'} and type it in.` },
   { part: 6, at: '.print', title: 'Print when it looks right',
-    text: () => `The answers print on a separate page. That is everything. To practise again, tap “How to use this app”${wide() ? '' : ' under “All sheets”'}.` },
+    text: () => `The answers print on a separate page. That is everything. To practise again, tap ${again()}.` },
 ];
 
 const SEEN = 'nirmaan-worksheets-tour';
@@ -134,7 +136,7 @@ export function place() {
   const step = now === 'welcome' ? undefined : steps[now];
   const html = !step
     ? `<h2 id="tour-title">Learn by making a sheet</h2>
-      <p id="tour-text">Make one practice sheet, step by step. Nothing is printed or kept. You can also do this later: tap “How to use this app”${wide() ? '' : ' under “All sheets”'}.</p>
+      <p id="tour-text">Make one practice sheet, step by step. Nothing is printed or kept. You can also do this later: tap ${again()}.</p>
       <div class="tour-acts">${act('stop', 'Not now')}${act('start', 'Show me how', true)}</div>`
     : `<p class="tour-part">Step ${step.part} of ${PARTS}</p>
       <h2 id="tour-title">${step.title}</h2>
