@@ -1,4 +1,4 @@
-import type { KindSpec, SubjectPack, Values } from '../../core/types.ts';
+import type { Ctx, KindSpec, Stream, SubjectPack, Values } from '../../core/types.ts';
 import { factStream } from './facts.ts';
 import kinds from './kinds.json';
 import { compare, count, numbers, share, tens } from './numbers.ts';
@@ -6,11 +6,20 @@ import skills from './skills.json';
 import { shop, stories } from './stories.ts';
 import { views } from './views.ts';
 
+/** Says so when a question type that was asked for has nothing that fits. */
+const telling = (make: (ctx: Ctx) => Stream) => (ctx: Ctx): Stream => {
+  const stream = make(ctx);
+  const got = new Set([...stream.items, ...stream.examples].map((i) => i.kind));
+  const none = ctx.kinds.filter((k) => !got.has(k)).map((k) => `“${(kinds as Record<string, KindSpec>)[k].label}”`);
+  if (!stream.items.length || !none.length) return stream;
+  return { ...stream, notice: { text: `Left out, because nothing fits these settings: ${none.join(', ')}.` } };
+};
+
 const pack: SubjectPack = {
   id: 'maths',
   order: 2,
   name: { en: 'Maths', hi: 'गणित' },
-  contentVersion: 6,
+  contentVersion: 7,
   skills: skills as unknown as SubjectPack['skills'],
   kinds: kinds as Record<string, KindSpec>,
   views,
@@ -21,6 +30,6 @@ const pack: SubjectPack = {
       return [a[0] + more * b[0], a[1] + more * b[1]];
     },
   },
-  generators: { count, numbers, tens, compare, share, add: factStream('+'), sub: factStream('-'), mul: factStream('*'), div: factStream('/'), stories, shop },
+  generators: { count, numbers: telling(numbers), tens, compare: telling(compare), share, add: telling(factStream('+')), sub: telling(factStream('-')), mul: telling(factStream('*')), div: telling(factStream('/')), stories, shop },
 };
 export default pack;

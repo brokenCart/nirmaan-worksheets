@@ -3,7 +3,7 @@ import '../sheet/sheet.css';
 import groups from '../groups.json';
 import { decodeSpec } from '../core/code.ts';
 import { generateSheet, MAX_QUESTIONS, mostPages, withCount, withOneMore, withPages, withSwap, type Sheet } from '../core/generate.ts';
-import { change, findSkill, packs, widest } from '../core/packs.ts';
+import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
 import type { Notice, Setting, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
@@ -20,6 +20,8 @@ let selected: number | undefined;
 let toTop = true;
 /** Set when a number that was typed is outside what a setting allows. */
 let tooFar: { id: string; text: string } | undefined;
+/** Set when a link held a code that cannot be read. */
+let linkError = false;
 /** Set while a group that has no worksheets is selected. */
 let emptyGroup = '';
 
@@ -52,7 +54,9 @@ const current = () => findSkill(state.pinned?.skill ?? state.skill);
 
 function render() {
   const active = document.activeElement as HTMLElement | null;
-  const refocus = active?.dataset.act ? `[data-act="${active.dataset.act}"][data-v="${active.dataset.v}"]` : '';
+  const refocus = active && ['act', 'num', 'set'].filter((k) => active.dataset[k]).map((k) => `[data-${k}="${active.dataset[k]}"]${k === 'set' ? '' : `[data-v="${active.dataset.v}"]`}`)[0];
+  // Once a linked sheet has been left, reloading must not bring it back over newer work.
+  if (!state.pinned && location.hash) history.replaceState(null, '', location.pathname + location.search);
 
   sheet = generateSheet(specFor(state));
   const { blocked, notice: hint } = sheet.stream;
@@ -66,9 +70,11 @@ function render() {
   renderBoard();
   $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', 'New questions')}` : '';
   $('.notices').innerHTML = emptyGroup ? '' : [
-    state.pinned && `<p>Opened from code ${sheet.code}. Changing anything makes a new sheet.</p>`,
+    linkError && '<p>That link does not match any sheet. Ask for it again, or type the code from the printed page.</p>',
+    state.pinned && `<p>Opened from code ${sheet.code}. Changing anything makes a new sheet${ticksDiffer() ? `, and sets Group ${sheet.skill.group}’s letters to the ones on this sheet` : ''}.</p>`,
     ready && hint && notice(hint),
-  ].filter(Boolean).join('');
+  ].filter(Boolean).map((n) => `<div>${n}</div>`).join('');
+  $('.stage').classList.toggle('note', !ready);
   $('.stage').innerHTML = emptyGroup
     ? `<div class="paper blank"><p>${groups.find((g) => g.id === emptyGroup)!.note}</p></div>`
     : blocked
@@ -86,7 +92,18 @@ function render() {
   renderFix();
   fit(at);
   saveState(state);
-  if (refocus) [...document.querySelectorAll<HTMLElement>(refocus)].find((el) => el.offsetParent)?.focus({ preventScroll: true });
+  if (refocus) {
+    // With a dialog open, only what is inside it can hold the focus.
+    const again = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll<HTMLElement>(refocus)].find((el) => el.offsetParent);
+    const off = again?.matches(':disabled') && again.closest('.stepper')?.querySelector<HTMLElement>('button:enabled');
+    (off || again)?.focus({ preventScroll: true });
+  }
+}
+
+/** True if changing a sheet opened from a code would change what is ticked for its group. */
+function ticksDiffer() {
+  const { pack, skill } = current();
+  return [...taughtFor(state, pack, skill.group)].sort().join() !== [...sheet.spec.taught].sort().join();
 }
 
 function notice(n: Notice, blocked = false) {
@@ -96,8 +113,8 @@ function notice(n: Notice, blocked = false) {
   return `<p>${n.text}</p>${quick || (blocked && pack.taught) ? `<div class="acts">${quick}${blocked && pack.taught ? button('letters', '', 'Choose letters') : ''}</div>` : ''}`;
 }
 
-const stepper = (act: string, id: string, value: number, min: number, max: number, label: string, stop = false) =>
-  `<span class="stepper">${button(act, `${id}:-1`, '−', undefined, `aria-label="${label}, less" ${value <= min ? 'disabled' : ''}`)}<input data-num="${act}" data-v="${id}" inputmode="numeric" autocomplete="off" aria-label="${label}" value="${value}" />${button(act, `${id}:1`, '+', undefined, `aria-label="${label}, more" ${value >= max || stop ? 'disabled' : ''}`)}</span>`;
+const stepper = (act: string, id: string, value: number, min: number, max: number, label: string, stop = false, off = false) =>
+  `<span class="stepper">${button(act, `${id}:-1`, '−', undefined, `aria-label="${label}, less" ${off || value <= min ? 'disabled' : ''}`)}<input data-num="${act}" data-v="${id}" inputmode="numeric" autocomplete="off" aria-label="${label}" value="${value}" ${off ? 'disabled' : ''} />${button(act, `${id}:1`, '+', undefined, `aria-label="${label}, more" ${off || value >= max || stop ? 'disabled' : ''}`)}</span>`;
 
 /** The right control for each type of setting. */
 function control(s: Setting, value: Value): string {
@@ -133,6 +150,7 @@ function renderControls() {
   const full = !blocked && !withOneMore(sheet);
   const pages = blocked ? setupFor(state).pages : sheet.pages.length;
   $('#app').classList.toggle('choosing', optionsOpen && !emptyGroup);
+  $('#app').classList.toggle('empty', Boolean(emptyGroup));
   if (emptyGroup) { $('.dado').innerHTML = ''; return; }
   const scroll = $('.dado .options')?.scrollTop ?? 0;
   const preset = presetOf(skill.code, spec.values);
@@ -143,15 +161,16 @@ function renderControls() {
     </div>
     <div class="options${optionsOpen ? ' open' : ''}">
       ${stream.choose && !blocked ? `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(count, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${chevron}`)}</div>` : ''}
-      <div class="choice" role="group" aria-label="Questions"><span>Questions${full && count < MAX_QUESTIONS ? '<small>No more to add</small>' : ''}</span><div>${stepper('count', '', count, 1, MAX_QUESTIONS, 'Questions', full)}</div></div>
-      <div class="choice" role="group" aria-label="Pages"><span>Pages</span><div>${stepper('pages', '', pages, 1, blocked ? pages : mostPages(sheet), 'Pages')}</div></div>
+      <div class="choice" role="group" aria-label="Questions"><span>Questions${full && count < MAX_QUESTIONS ? '<small>No more to add</small>' : ''}</span><div>${stepper('count', '', count, 1, MAX_QUESTIONS, 'Questions', full, blocked)}</div></div>
+      <div class="choice" role="group" aria-label="Pages"><span>Pages</span><div>${stepper('pages', '', pages, 1, blocked ? pages : mostPages(sheet), 'Pages', false, blocked)}</div></div>
       ${choice('Start from', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you')}
-      ${inPanelOrder(settings).filter((s) => !s.when || s.when.is.some((v) => spec.values[s.when!.id].includes(v as never))).map((s) => control(s, spec.values[s.id])).join('')}
+      ${inPanelOrder(settings).filter((s) => [s.when ?? []].flat().every((w) => w.is.some((v) => spec.values[w.id].includes(v as never)))).map((s) => control(s, spec.values[s.id])).join('')}
       ${choice('Solved example', button('example', '1', 'Yes', spec.example) + button('example', '', 'No', !spec.example))}
       ${choice('Print numbers as', button('digits', '', '1 2 3', !spec.devanagariDigits) + button('digits', '1', '१ २ ३', spec.devanagariDigits))}
       ${choice('Answer key', button('key', '1', 'Yes', state.withKey) + button('key', '', 'No', !state.withKey))}
     </div>
     <div class="finish">
+      ${blocked && optionsOpen ? `<p class="why" role="status">${stream.blocked!.text}</p>` : ''}
       <button type="button" class="print" data-act="print" data-v="" ${blocked ? 'disabled' : ''}>Print ${pages > 1 ? `${pages} pages` : 'sheet'}${state.withKey ? ' and answers' : ''}${!blocked && !sheet.reviewed ? '<small>Draft: Hindi not reviewed yet</small>' : ''}</button>
     </div>`;
   $('.dado .options').scrollTop = scroll;
@@ -175,7 +194,7 @@ function renderFix() {
   if (showKey || emptyGroup || sheet.stream.blocked) return;
   const number = inOrder(sheet).findIndex((x) => x.slot === selected) + 1;
   const bar = `<div class="fix${number ? '' : ' hint'}">${number
-    ? `<b>Question ${number}</b>${button('swap', '', 'Swap')}${button('remove', '', 'Remove', undefined, sheet.spec.picks.length < 2 ? 'disabled' : '')}${button('select', '', 'Done')}`
+    ? `<b>Question ${number}</b>${button('swap', '', 'Swap', undefined, withSwap(sheet, selected!) ? '' : 'disabled title="No other question of this type"')}${button('remove', '', 'Remove', undefined, sheet.spec.picks.length < 2 ? 'disabled' : '')}${button('select', '', 'Done')}`
     : '<span>Tap any question to swap or remove it</span>'}</div>`;
   $($<HTMLDialogElement>('.zoom').open ? '.zoom' : '.wall').insertAdjacentHTML('beforeend', bar);
 }
@@ -196,7 +215,7 @@ function renderChooser() {
   const long = Math.max(...list.map((x) => x.label.length)) > 14;
   $('.chooser').innerHTML = `<div class="sheetboard">
     <header><h2>Choose the ${stream.choose}</h2>${button('close', '', 'Done')}</header>
-    <p>${plural(spec.picks.length, 'question')} on the sheet.${full ? ' That is the most a sheet can hold: take one off to add another.' : ' Tap to add or take off.'}</p>
+    <p>${plural(spec.picks.length, 'question')} on the sheet.${on.size === list.length ? ' That is all of them.' : full ? ' That is the most a sheet can hold: take one off to add another.' : ' Tap to add or take off.'}</p>
     ${button('clear', '', 'Clear all but the first')}
     <div class="keys${long ? ' longkeys' : ' wordkeys'}" lang="hi">${list.sort((a, b) => a.label.localeCompare(b.label, 'hi', { numeric: true })).map(({ i, label }) => button('item', i, label, on.has(i), !on.has(i) && full ? 'disabled' : '')).join('')}</div></div>`;
 }
@@ -248,6 +267,7 @@ function renderBoard() {
 
 function renderPicker() {
   const { pack, group } = picked();
+  $('.picker').setAttribute('aria-label', pickerMode === 'list' ? 'All sheets' : 'Reprint a sheet');
   $('.picker').innerHTML = pickerMode === 'list'
     ? `<div class="sheetboard"><header><h2>Group ${group}, ${packs.find((p) => p.id === pack)!.name.en}</h2>${button('close', '', 'Close')}</header>
         ${skillList()}${button('code', '', 'Reprint from a sheet code')}</div>`
@@ -259,7 +279,7 @@ function renderPicker() {
 
 function renderLetters() {
   const { pack, skill } = current();
-  const taught = new Set(taughtFor(state, pack, skill.group));
+  const taught = new Set(sheet.spec.taught);
   const group = groups.find((g) => g.id === skill.group)!;
   $('.letters').innerHTML = `<div>
     <header><h2>${pack.taught!.title}, ${group.name}</h2>${button('close', '', 'Done')}</header>
@@ -274,7 +294,8 @@ function renderLetters() {
 /** Scales the A4 page to the space on the wall. */
 function fit(at = $('.stage').scrollTop / $('.stage').scrollHeight) {
   const stage = $('.stage');
-  const papers = document.querySelectorAll<HTMLElement>('.paper');
+  if (!stage.clientHeight) return;
+  const papers = document.querySelectorAll<HTMLElement>('.paper:not(.blank)');
   if (!papers.length) return;
   const style = getComputedStyle(stage);
   const w = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -292,6 +313,7 @@ function fit(at = $('.stage').scrollTop / $('.stage').scrollHeight) {
 new ResizeObserver(() => fit()).observe($('.stage'));
 
 function print() {
+  if (emptyGroup || sheet.stream.blocked) return;
   const title = document.title;
   // Browsers use the title as the file name for "Save as PDF".
   document.title = `${sheet.code} ${sheet.skill.name.en}`;
@@ -299,9 +321,15 @@ function print() {
   window.print();
 }
 
+/** The button that opened the dialog, so the focus can go back to it. */
+let opener = '';
 function openDialog(name: string) {
   const d = $<HTMLDialogElement>(`dialog.${name}`);
-  if (!d.open) d.showModal();
+  if (!d.open) {
+    const from = document.activeElement as HTMLElement | null;
+    opener = from?.dataset.act ? `[data-act="${from.dataset.act}"][data-v="${from.dataset.v}"]` : '';
+    d.showModal();
+  }
   d.scrollTop = 0;
 }
 
@@ -315,10 +343,18 @@ function reseed() {
 
 function useSkill(code: string) {
   const { pack, skill } = findSkill(code);
+  if (state.pinned) { selected = undefined; showKey = false; toTop = true; }
   state.pinned = undefined;
   emptyGroup = '';
   state.last[`${pack.id}:${skill.group}`] = code;
-  if (code !== state.skill) { state.skill = code; reseed(); }
+  if (code === state.skill) return;
+  // Questions swapped or chosen by hand are kept for when this sheet is opened again.
+  if (state.picks) state.kept[state.skill] = { picks: state.picks, version: state.version, seed: state.seed };
+  const kept = state.kept[code];
+  delete state.kept[code];
+  state.skill = code;
+  reseed();
+  if (kept) Object.assign(state, kept);
 }
 
 /** Switches group or subject straight to the sheet last used there, or the first one. */
@@ -330,6 +366,7 @@ const edit = (change: () => void) => { unpin(state); change(); };
 
 /** Changes a setting. The questions are made again, so any chosen by hand are let go. */
 function put(id: string, value: Value) {
+  if (sameValue(sheet.spec.values[id], value)) return;
   edit(() => {
     const setup = setupFor(state);
     state.setups[state.skill] = { ...setup, values: change(state.skill, setup.level, setup.values, id, value) };
@@ -338,10 +375,13 @@ function put(id: string, value: Value) {
   });
 }
 function putPicks(picks: number[] | null, full = false) {
-  if (!picks?.length) return;
+  if (!picks?.length || sheet.stream.blocked) return;
   edit(() => {
-    state.setups[state.skill] = { ...setupFor(state), count: picks.length, pages: generateSheet({ ...sheet.spec, picks }).pages.length, full };
+    // The oldest codes had no room for this many questions, so a sheet that grows past that moves to today's questions.
+    const contentVersion = sheet.spec.contentVersion < 3 && picks.length > 31 ? current().pack.contentVersion : sheet.spec.contentVersion;
+    state.setups[state.skill] = { ...setupFor(state), count: picks.length, pages: generateSheet({ ...sheet.spec, contentVersion, picks }).pages.length, full };
     state.picks = picks;
+    state.version = contentVersion;
   });
 }
 const setCount = (n: number) => putPicks(withCount(sheet, n));
@@ -364,7 +404,12 @@ function setNumber(act: string, id: string, n: number) {
 }
 
 const actions: Record<string, (v: string) => void> = {
-  pick() { pickerMode = 'list'; openDialog('picker'); },
+  pick() {
+    pickerMode = 'list';
+    openDialog('picker');
+    renderPicker();
+    $('.picker').querySelector('li [aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+  },
   code() { pickerMode = 'code'; codeError = ''; openDialog('picker'); },
   group(v) {
     if (groups.find((g) => g.id === v)!.note) { emptyGroup = v; return; }
@@ -400,7 +445,7 @@ const actions: Record<string, (v: string) => void> = {
     put(id, now.includes(value) ? now.filter((x) => x !== value) : [...now, value]);
   },
   select(v) { selected = v === '' || Number(v) === selected ? undefined : Number(v); },
-  swap() { if (selected !== undefined) putPicks(withSwap(sheet, selected)); },
+  swap() { if (selected !== undefined) putPicks(withSwap(sheet, selected), setupFor(state).full); },
   remove() {
     const { picks } = sheet.spec;
     if (selected === undefined || picks.length < 2) return;
@@ -416,11 +461,15 @@ const actions: Record<string, (v: string) => void> = {
     if (next.length <= MAX_QUESTIONS) putPicks(next);
   },
   clear: () => putPicks(sheet.spec.picks.slice(0, 1)),
-  example: (v) => edit(() => { state.example = Boolean(v); state.picks = state.picks && [...state.picks]; }),
+  example: (v) => edit(() => { 
+    state.example = Boolean(v);
+    // Questions not chosen by hand are fitted to the pages again, as the example takes or frees some room.
+    if (state.picks?.every((p, i) => p === i) && (state.version ?? 0) >= current().pack.contentVersion) state.picks = undefined;
+  }),
   digits: (v) => edit(() => { state.devanagariDigits = Boolean(v); }),
   key: (v) => { state.withKey = Boolean(v); },
-  letters() { edit(() => {}); openDialog('letters'); renderLetters(); },
-  tick: (v) => edit(() => changeTaught((set) => v.split(' ').forEach((t) => set.add(t)))),
+  letters() { openDialog('letters'); renderLetters(); },
+  tick: (v) => changeTaught((set) => v.split(' ').forEach((t) => set.add(t))),
   token: (v) => changeTaught((set) => { if (!set.delete(v)) set.add(v); }),
   set(v) {
     const [id, i] = v.split(':');
@@ -445,6 +494,8 @@ const actions: Record<string, (v: string) => void> = {
 const split = (v: string): [string, string] => [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
 
 function changeTaught(change: (set: Set<string>) => void) {
+  unpin(state);
+  selected = undefined;
   const { pack, skill } = current();
   const set = new Set(taughtFor(state, pack, skill.group));
   change(set);
@@ -453,30 +504,70 @@ function changeTaught(change: (set: Set<string>) => void) {
 
 document.addEventListener('click', (e) => {
   const target = e.target as HTMLElement;
-  if (target instanceof HTMLDialogElement) { target.close(); return; }
+  if (target instanceof HTMLDialogElement) {
+    // Only outside the dialog's own edges, not on an empty part of it.
+    const r = target.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) target.close();
+    return;
+  }
   const hit = target.closest<HTMLElement>('[data-act]');
   if (!hit) return;
   const { act, v = '' } = hit.dataset;
+  finishTyping();
   tooFar = undefined;
+  linkError = false;
+  // On a phone the preview is too small to pick a question from, so that happens in the enlarged sheet.
+  if (act === 'select' && hit.closest('.stage') && matchMedia('(max-width: 1079.9px)').matches) {
+    actions.zoom('');
+    selected = Number(v);
+    render();
+    document.querySelector(`.zoom li[data-slot="${v}"]`)?.scrollIntoView({ block: 'center' });
+    return;
+  }
   actions[act!](v);
   if (act !== 'print') render();
 });
 
 $('.zoom').addEventListener('close', () => { selected = undefined; render(); });
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
+  const active = document.activeElement;
+  const elsewhere = active && active !== document.body && !active.closest('dialog');
+  if (!opener || elsewhere || document.querySelector('dialog[open]')) return;
+  [...document.querySelectorAll<HTMLElement>(opener)].find((el) => el.offsetParent)?.focus({ preventScroll: true });
+}));
 
 document.addEventListener('keydown', (e) => {
   const target = e.target as HTMLElement;
   if (target.matches('li[data-act]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); target.click(); }
-  if (target.matches('input[data-num]') && e.key === 'Enter') target.blur();
+  if (target.matches('input[data-num]') && e.key === 'Enter') {
+    // Leaving the box puts a phone's keyboard away. With a real keyboard, stay to type again.
+    if (matchMedia('(pointer: coarse)').matches) target.blur();
+    else if ((target as HTMLInputElement).value !== (target as HTMLInputElement).defaultValue) target.dispatchEvent(new Event('change', { bubbles: true }));
+  }
 });
+
+/**
+ * Tapping a button straight after typing a number first ends the typing. Drawing the page again at that moment
+ * would take the button away before the tap lands, so it waits until the tap is over.
+ */
+let typed = false;
+let pressing = false;
+function finishTyping() {
+  if (!typed) return;
+  typed = false;
+  render();
+}
+addEventListener('mousedown', () => { pressing = true; }, true);
+addEventListener('mouseup', () => { pressing = false; setTimeout(finishTyping); }, true);
 
 document.addEventListener('change', (e) => {
   const target = e.target as HTMLInputElement;
   tooFar = undefined;
-  if (target.dataset.num) setNumber(target.dataset.num, target.dataset.v!, parseInt(target.value.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)), 10));
+  if (target.dataset.num) setNumber(target.dataset.num, target.dataset.v!, parseInt(target.value.replace(/[,\s]/g, '').replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)), 10));
   else if (target.dataset.set) put(target.dataset.set, target.value);
   else return;
-  render();
+  typed = true;
+  if (!pressing) setTimeout(finishTyping);
 });
 
 function openCode(text: string): boolean {
@@ -487,6 +578,7 @@ function openCode(text: string): boolean {
   selected = undefined;
   showKey = false;
   toTop = true;
+  linkError = false;
   return true;
 }
 
@@ -495,6 +587,7 @@ document.addEventListener('submit', (e) => {
   const typed = $<HTMLInputElement>('#code').value;
   if (openCode(typed)) {
     codeError = '';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     $<HTMLDialogElement>('.picker').close();
     render();
     return;
@@ -506,10 +599,23 @@ document.addEventListener('submit', (e) => {
 });
 
 // A link ending in #CODE opens that sheet, so codes can be shared in a message.
-const fromLink = () => { if (location.hash.length > 1 && openCode(decodeURIComponent(location.hash.slice(1)))) render(); };
-addEventListener('hashchange', fromLink);
+function fromLink() {
+  if (location.hash.length < 2) return;
+  let text = '';
+  try { text = decodeURIComponent(location.hash.slice(1)); } catch { /* Cut short on its way here. */ }
+  if (openCode(text)) document.querySelectorAll('dialog').forEach((d) => d.close());
+  else linkError = true;
+}
+addEventListener('hashchange', () => {
+  // Going back from a link returns to the sheet from before it.
+  if (location.hash.length < 2 && state.pinned) { state.pinned = undefined; selected = undefined; showKey = false; toTop = true; }
+  fromLink();
+  render();
+});
 
-render();
 fromLink();
+render();
+// The answer key and the sheet use different letters. Fetch them all, so nothing prints blank.
+for (const weight of [400, 600]) document.fonts?.load(`${weight} 16px Sheet`, 'Aक');
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

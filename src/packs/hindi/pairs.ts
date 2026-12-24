@@ -51,10 +51,11 @@ export function pairs(ctx: Ctx): Stream {
 
   let left = [...known.list];
   const usedBy = new Map<string, Set<Pair>>();
-  /** The next pair in line. Once all have been used they may come back, but never in the same kind of question. */
+  const once = ctx.live({ since: 7 });
+  /** The next pair in line. In older sheets, pairs could come back in another kind of question once all had been used. */
   const take = (kind: string, ok: (p: Pair) => boolean): Pair | undefined => {
     const used = usedBy.get(kind) ?? new Set();
-    const found = left.find(ok) ?? known.list.find((p) => !left.includes(p) && !used.has(p) && ok(p));
+    const found = left.find(ok) ?? (once ? undefined : known.list.find((p) => !left.includes(p) && !used.has(p) && ok(p)));
     if (!found) return undefined;
     left = left.filter((p) => p !== found);
     usedBy.set(kind, used.add(found));

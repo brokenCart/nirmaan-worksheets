@@ -181,7 +181,7 @@ describe('settings are obeyed', () => {
     for (const s of everySheet('MB13', 30, {}, false)) for (const { item } of itemsOf(s)) expect(item.fact.r, s.code).toBeGreaterThan(9);
   });
   test('impossible long divisions are explained, and one kind is never left without sums', () => {
-    expect(make('MB13', { values: { num: [10, 20], by: [90, 99] } }).stream.blocked?.text).toContain('Widen');
+    expect(make('MB13', { values: { num: [10, 20], by: [90, 99] } }).stream.blocked?.text).toContain('Change the numbers');
     for (const kinds of [['check'], ['result'], ['longDiv']]) for (const rem of ['no', 'mix', 'yes']) expect(make('MB13', { level: 'harder', values: { kinds, rem } }).spec.picks.length).toBeGreaterThan(5);
   });
   test('hundreds, tens and ones: numbers from the range, zeros included, and the parts add up', () => {
@@ -252,7 +252,7 @@ describe('settings are obeyed', () => {
   });
   test('impossible settings are explained, not printed', () => {
     const s = make('MC04', { values: { num: [1, 2], sum: [15, 20] } });
-    expect(s.stream.blocked?.text).toContain('Widen');
+    expect(s.stream.blocked?.text).toContain('Change the numbers');
   });
 });
 

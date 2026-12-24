@@ -33,7 +33,10 @@ function suggest(ctx: Ctx, pool: Entry[]): string[] {
     const gaps = e.needs.filter((n) => !ctx.taught.has(n));
     if (gaps.length === 1) gain.set(gaps[0], (gain.get(gaps[0]) ?? 0) + 1);
   }
-  return [...gain].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
+  if (gain.size) return [...gain].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
+  // Everything needs two or more: tick what the closest few need.
+  const near = pool.map((e) => missing(ctx, [e])).filter((m) => m.length).sort((a, b) => a.length - b.length).slice(0, LEAST);
+  return [...new Set(near.flat())];
 }
 
 /**
@@ -74,7 +77,7 @@ export function choose<T extends Entry>(ctx: Ctx, pool: T[], noun: string, label
   const live = pool.filter((e) => ctx.live(e));
   const usable = live.filter((e) => known(ctx, e));
   const text = usable.length < LEAST
-    ? `${usable.length ? `Only ${usable.length} ${noun} use` : `No ${noun} yet use`} just the letters you ticked. Tick more letters you have taught.`
+    ? `${usable.length ? `Only ${usable.length} of these ${noun} can be read` : `None of these ${noun} can be read yet`} with just what you ticked. Tick more letters, matras or signs you have taught.`
     : `Only ${usable.length} ${noun} use just the ticked letters.`;
   return { list: ctx.rng(label).shuffle(usable), short: usable.length < 12 && usable.length < live.length ? { text, tick: suggest(ctx, live) } : undefined };
 }
@@ -100,11 +103,16 @@ function wordPool(ctx: Ctx): Word[] {
 
 export interface WordItem extends Item { word: string; en: string; parts: string[]; choices: string[]; right: string[]; pic?: string; large: boolean }
 
-const sorted = (w: Word) => [...splitAksharas(w.hi)].sort().join('|');
+const sorted = (w: Word) => lettersOf(w.hi);
 /** Letters that spell more than one word, among the words a sheet's version knows. */
 const anagramsOf = (list: Word[]) => { const [once, twice] = [new Set<string>(), new Set<string>()]; for (const s of list.map(sorted)) (once.has(s) ? twice : once).add(s); return twice; };
+/** Everyday words that are not on the list, but can be made from the letters of one that is. From version 7 on. */
+const ALSO_WORDS = ['पक', 'गम', 'गज', 'नम', 'नर', 'कह', 'सर', 'मना', 'जरा', 'ताप', 'हरा', 'रहा', 'दीन', 'रखी', 'बसे', 'बजे'];
+const lettersOf = (word: string) => [...splitAksharas(word)].sort().join('|');
+/** Words that would name the same drawing just as well, so they are never offered as a wrong choice. From version 7 on. */
+const SAME_PICTURE: Record<string, string[]> = { ढोल: ['ढोलक'], पत्ता: ['पत्ती', 'पत्र'] };
 /** Newest first: the word lists that content versions knew. A list never changes once sheets have been printed from it. */
-const ANAGRAMS = [6, 5, 1].map((since) => ({ since, set: anagramsOf((wordData as Word[]).filter((w) => (w.since ?? 1) <= since)) }));
+const ANAGRAMS = [7, 6, 5, 1].map((since) => ({ since, set: new Set([...anagramsOf((wordData as Word[]).filter((w) => (w.since ?? 1) <= since)), ...(since === 7 ? ALSO_WORDS.map(lettersOf) : [])]) }));
 
 const SPLIT = new Map(WORDS.map(({ w }) => [w.hi, splitAksharas(w.hi)]));
 const partsOf = (word: string) => SPLIT.get(word)!;
@@ -174,7 +182,8 @@ export function words(ctx: Ctx): Stream {
     if (kind === 'picWord' || kind === 'picWrite') {
       if (!pictures[w.hi]) return undefined;
       item.pic = pictures[w.hi];
-      if (kind === 'picWord') offer([w, ...near(w, 2)]);
+      const same = ctx.live({ since: 7 }) ? SAME_PICTURE[w.hi] ?? [] : [];
+      if (kind === 'picWord') offer([w, ...near(w, 2 + same.length).filter((x) => !same.includes(x.hi)).slice(0, 2)]);
     }
     if (kind === 'arrange') {
       // Skip words with repeated letters, or whose letters also spell another word on the list.
@@ -204,6 +213,9 @@ export function words(ctx: Ctx): Stream {
   };
   const { items, examples, without: none } = deal(ctx, list, make);
   const noPictures = none.some((k) => k.startsWith('pic')) || (ctx.kinds.some((k) => k.startsWith('pic')) && items.filter((i) => i.kind.startsWith('pic')).length < 2);
+  if (!items.length) return { items, examples, blocked: noPictures && ctx.kinds.every((k) => k.startsWith('pic'))
+    ? { text: 'Too few of these words have a drawing. Turn on another question type.' }
+    : short ?? { text: 'Too few words fit these settings. Turn on another question type.' } };
   const notice = short ?? (noPictures ? { text: 'Few of these words can be drawn, so the sheet uses other questions instead.' } : undefined);
   return { items, examples, notice, choose: 'words' };
 }
@@ -245,10 +257,13 @@ export function letters(ctx: Ctx): Stream {
       return { ...base(letter), reads: [letter, ...row], row };
     });
   }
-  const example = items.length > 3 ? items.pop()! : items[items.length - 1];
+  const usable = items.length;
+  const example = usable > 3 ? items.pop()! : items[usable - 1];
   return {
-    items, examples: [example], choose: 'letters',
-    notice: items.length < 5 ? { text: `Only ${items.length + 1} ticked letters can be used here. Tick more to make longer sheets.` } : undefined,
+    items, choose: 'letters',
+    // With so few, the example would give away one of the answers.
+    examples: usable > 3 || !ctx.live({ since: 7 }) ? [example] : [],
+    notice: items.length < 5 ? { text: `Only ${usable} ticked letters can be used here. Tick more to make longer sheets.` } : undefined,
   };
 }
 
@@ -263,7 +278,9 @@ export function numberNames(ctx: Ctx): Stream {
   const leftOut = out.length ? { text: `Left out: ${out.length > 8 ? `${out.length} numbers` : out.map((e) => e.n).join(', ')}. ${out.length > 1 ? 'They need' : 'It needs'} ${names(gaps)}.`, tick: gaps } : undefined;
   if (list.length < 2) return { items: [], examples: [], blocked: leftOut ?? { text: 'Choose a wider range of numbers.' } };
   const make = (kind: string, e: typeof pool[number]): NumberItem => ({ kind, key: String(e.n), label: String(e.n), reads: [e.hi], reviewed: e.reviewed, n: e.n, name: e.hi });
-  return { ...deal(ctx, list, make), notice: leftOut, choose: 'numbers' };
+  const dealt = deal(ctx, list, make);
+  if (!dealt.items.length) return { ...dealt, blocked: leftOut ?? { text: 'Choose a wider range of numbers.' } };
+  return { ...dealt, notice: leftOut, choose: 'numbers' };
 }
 
 const nameOf = new Map((numberData as { n: number; hi: string }[]).map((e) => [e.n, e.hi]));
@@ -300,12 +317,13 @@ export function bigNames(ctx: Ctx): Stream {
   return { ...stream, notice: tick.length ? { text: `Numbers whose names need ${names(tick)} are left out.`, tick } : undefined };
 }
 
+interface Sentence extends Entry { level: string; text: string; answer: string; wrong: string[] }
 export interface SentenceItem extends Item { text: string; full: string; answer: string; options: string[]; words: string[] }
 
 export function sentences(ctx: Ctx): Stream {
   const rng = ctx.rng('sentences');
   const long = ctx.many('long');
-  const { list, short } = choose(ctx, sentenceData.filter((s) => long.includes(s.level)), 'sentences');
+  const { list, short } = choose(ctx, (sentenceData as Sentence[]).filter((s) => long.includes(s.level)), 'sentences');
   if (list.length < LEAST) return { items: [], examples: [], blocked: short };
   const make = (kind: string, s: typeof list[number]): SentenceItem | undefined => {
     const full = s.text.replace('___', s.answer);

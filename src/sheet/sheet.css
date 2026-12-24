@@ -85,6 +85,7 @@
 .page .picwrite .pic { width: 27mm; height: 27mm; flex: none; }
 .page .sentence p { font-size: 7.2mm; line-height: 1.6; }
 .page .sentence .write { font-size: 10mm; margin-top: 1.5mm; }
+.page .sentence .longline .write { font-size: 8mm; }
 .page .gap { display: inline-block; min-width: 34mm; border-bottom: .4mm solid; text-align: center; line-height: 1.35; }
 .page .sentence .wordchoice { display: flex; gap: 6mm; font-size: 6.8mm; }
 .page .wordchoice .pickme { height: 11mm; min-width: 0; padding: 0 4mm; }
@@ -152,6 +153,12 @@
 .page .tracenums .box, .page .seq .box { width: 21mm; height: 21mm; font-size: 14mm; }
 .page [data-kind='around'] .seq { justify-content: flex-start; }
 .page .seq.long .box { font-size: 9.5mm; }
+.page .seq.longer .box { font-size: 8mm; }
+.page .seq.stepped { align-items: center; gap: 1mm; }
+.page .seq.stepped .box { width: 19mm; }
+.page .seq.stepped.longer .box { font-size: 7.4mm; }
+.page .seq.stepped small { flex: none; font-size: 4.6mm; }
+.page .order.long, .page .order.long .box { font-size: 7.6mm; }
 .page .seq .box:not(.gapbox) { border-color: transparent; }
 .page .tracenum { width: 100%; height: 1.36em; overflow: visible; }
 .page .order { display: flex; justify-content: space-between; align-items: center; font-size: 10.5mm; line-height: 1; }

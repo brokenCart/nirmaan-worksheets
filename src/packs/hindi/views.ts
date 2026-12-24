@@ -16,6 +16,9 @@ const wordRow = (layout: string, body: (i: WordItem) => string) => view<WordItem
 const circleRow = (cls: string, lead: (i: WordItem) => string, answer: (i: WordItem) => string) =>
   view<WordItem>((i, solved) => `<div class="${cls}">${lead(i)}${i.choices.map((c) => ring(c, solved && i.right.includes(c))).join('')}</div>`, answer);
 
+/** A whole sentence written out. A long one is written smaller, so it stays on its line. */
+const writeFull = (text: string) => (text.length > 44 ? `<div class="longline">${writeLine(text)}</div>` : writeLine(text));
+
 export const views: Record<string, KindView> = {
   ...pairViews,
   find: view<LetterItem>((i, s) => `<div class="findrow">${box(i.letter, 'model')}${i.row.map((l) => ring(l, s && l === i.letter)).join('')}</div>`,
@@ -43,8 +46,8 @@ export const views: Record<string, KindView> = {
   aloud: view<WordItem>((i) => `<span class="word aloud${i.large ? ' large' : ''}">${i.word}</span>`, wordAnswer),
 
   gapWord: view<SentenceItem>((i, s) => `<div class="sentence"><p>${i.text.replace('___', `<span class="gap">${s ? i.answer : ''}</span>`)}</p><p class="wordchoice">${i.options.map((o) => ring(o, s && o === i.answer)).join('')}</p></div>`, (i: SentenceItem) => i.answer),
-  jumble: view<SentenceItem>((i, s) => `<div class="sentence"><p class="chips">${i.words.map((w) => `<span>${w}</span>`).join('')}</p>${writeLine(s ? i.full : '')}</div>`, (i: SentenceItem) => i.full),
-  copyLine: view<SentenceItem>((i, s) => `<div class="sentence"><p>${i.full}</p>${writeLine(s ? i.full : '')}</div>`, (i: SentenceItem) => i.full),
+  jumble: view<SentenceItem>((i, s) => `<div class="sentence"><p class="chips">${i.words.map((w) => `<span>${w}</span>`).join('')}</p>${writeFull(s ? i.full : '')}</div>`, (i: SentenceItem) => i.full),
+  copyLine: view<SentenceItem>((i, s) => `<div class="sentence"><p>${i.full}</p>${writeFull(s ? i.full : '')}</div>`, (i: SentenceItem) => i.full),
 
   answer: view<PassageItem>((i, s) => `<div class="readq"><p>${i.q}</p>${s && (i.lines ?? 1) > 1 ? `<p class="done">${i.a}</p>` : writeLine(s ? i.a : '').repeat(i.lines ?? 1)}</div>`, (i: PassageItem) => i.a),
   mcq: view<PassageItem>((i, s) => `<div class="mcq"><p>${i.q}</p><div>${i.options!.map((o) => ring(o, s && o === i.a)).join('')}</div></div>`, (i: PassageItem) => `${i.a} <small>${i.q}</small>`),

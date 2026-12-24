@@ -148,8 +148,9 @@ export function stories(ctx: Ctx): Stream {
 
   const signs = (['+', '-', '*', '/'] as Op[]).filter((o) => ops.includes(o) || (ops.length < 3 && o !== '/'));
 
+  const once = ctx.live({ since: 7 });
   const make = (kind: string): StoryItem | undefined => {
-    for (let round = 0; round < 40; round++) {
+    for (let round = 0; round < (once ? 200 : 40); round++) {
       if (!turns.length) turns = rng.shuffle(ops);
       const op = turns.pop()!;
       const leaves = op === '/' && (rem === 'yes' || (rem === 'mix' && divided++ % 2 === 0));
@@ -158,7 +159,8 @@ export function stories(ctx: Ctx): Stream {
       // The next story in line, on a new topic if there is one.
       const at = queue.slice(0, Math.ceil(queue.length / 2)).findIndex((x) => x.topic !== topic);
       const [t] = queue.splice(Math.max(0, at), 1);
-      queue.push(t);
+      // Each story is told once, however many questions are asked for. Older sheets told them again with new numbers.
+      if (!once) queue.push(t);
       for (let tries = 0; tries < 300; tries++) {
         const cast: Cast = { who: people[n % people.length], who2: people[(n + 1) % people.length], giver: rng.one(givers) };
         const [one, two] = rng.shuffle(t.things ?? []);
@@ -193,14 +195,24 @@ export function stories(ctx: Ctx): Stream {
         return {
           kind, key: `${t.id}:${Object.values(nums)}`, text, reads: [], steps, op: op as Op, signs, lines, commas: sized, ...(extra && { spare: nums.d }),
           unit: fill(t.unit, cast, nums), reviewed: t.reviewed && used.every(([, p]) => p.reviewed),
-          tall: textLines(text) * 10.5 + 4 + (kind === 'story' || kind === 'spare' ? 0 : 14) + (lines && kind !== 'sign' ? steps.length * 11 + 2 : 0),
+          tall: textLines(text) * 10.5 + 4 + (kind === 'story' || kind === 'spare' ? 0 : 14) + (lines && kind !== 'sign' ? steps.length * 11 + 2 : 0)
+            // What is left over is written on a line of its own when the numbers are long.
+            + (lines && kind !== 'sign' && t.wide && steps.some((s) => s.rem) && ctx.live({ since: 7 }) ? 11 : 0),
         };
       }
     }
     return undefined;
   };
-  return lineUp(ctx, make);
+  const stream = lineUp(ctx, make);
+  const made = stream.items as StoryItem[];
+  if (!made.length) return { ...stream, blocked: { text: 'No stories fit these settings. Choose more topics, or change the numbers.' } };
+  const missing = ops.filter((op) => op !== '2' && !made.some((i) => i.op === op)).map((op) => SIGNS[op]);
+  const text = missing.length ? `No ${missing.join(' or ')} stories fit these settings. Try a higher limit, or more topics.`
+    : rem !== 'no' && !made.some((i) => i.steps.some((s) => s.rem)) ? 'No stories with something left over fit these settings. Choose more topics.'
+    : made.length < 5 ? `Only ${made.length} different ${made.length === 1 ? 'story fits' : 'stories fit'} these settings. Choose more topics.` : '';
+  return text ? { ...stream, notice: { text } } : stream;
 }
+const SIGNS: Record<string, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
 
 /** A price list with pictures, and questions that can only be answered by reading it. */
 export function shop(ctx: Ctx): Stream {
@@ -239,7 +251,7 @@ export function shop(ctx: Ctx): Stream {
       const cast: Cast = { x: x.thing, y: y.thing, who: people[n % people.length] };
       const text = fill(ask.text, cast, nums);
       return {
-        kind, key: `${ask.id}:${x.id}:${/\{y/.test(ask.text) ? y.id : ''}:${nums.n}:${nums.money}`, text, reads: [], steps, lines,
+        kind, key: ctx.live({ since: 7 }) ? `${ask.id}:${(/\{y/.test(ask.text) ? ask.ask === 'both' ? [x.id, y.id].sort() : [x.id, y.id] : [x.id]).join(':')}` : `${ask.id}:${x.id}:${/\{y/.test(ask.text) ? y.id : ''}:${nums.n}:${nums.money}`, text, reads: [], steps, lines,
         op: steps[steps.length - 1].op, signs: [], unit: fill(ask.unit, cast, nums),
         reviewed: ask.reviewed && [x.thing, y.thing].every((t) => t.reviewed),
         tall: textLines(text) * 10.5 + 4 + (lines ? steps.length * 11 + 2 : 0),

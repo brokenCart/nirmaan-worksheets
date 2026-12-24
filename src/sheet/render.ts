@@ -37,6 +37,13 @@ export function sheetPages(s: Sheet): string[] {
 /** The answer key, on pages of its own. */
 export function keyPages(s: Sheet): string[] {
   const answers = inOrder(s).map((x) => x.view.answer(x.item, s.fmt));
+  let last = 0;
+  /** Which questions each instruction is for, e.g. 4–6. */
+  const spans = s.groups.map((g) => {
+    const first = last + 1;
+    last += g.parts.reduce((n, p) => n + p.slots.length, 0);
+    return s.fmt.n(first) + (last > first ? `–${s.fmt.n(last)}` : '');
+  });
   const lengths = answers.map((a) => a.replace(/<[^>]+>/g, '').length);
   const long = Math.max(...lengths) > 30;
   // Lines that fit under the title and instructions, at about 10 mm each, in one column or two.
@@ -52,7 +59,7 @@ export function keyPages(s: Sheet): string[] {
   return pages.map((page, at) => `<article class="page key" lang="en">
     <h1>Answer key</h1>
     <p class="for">${esc(s.skill.name.en)}, <span lang="hi">${s.skill.name.hi}</span></p>
-    ${s.groups.map((g) => `<p class="do">${esc(g.instruction.en)}</p>`).join('')}
+    ${s.groups.map((g, i) => `<p class="do">${s.groups.length > 1 ? `<b>${spans[i]}:</b> ` : ''}${esc(g.instruction.en)}</p>`).join('')}
     <ol class="${long ? 'long' : ''}" lang="hi">${page.map((i) => `<li><b>${s.fmt.n(i + 1)}.</b> <span>${answers[i]}</span></li>`).join('')}</ol>
     <footer>${s.reviewed ? '' : `<p class="draft">${DRAFT}</p>`}<p><b class="code">${s.code}</b>${leaf(at, pages.length)}</p></footer>
   </article>`);

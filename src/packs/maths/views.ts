@@ -28,7 +28,9 @@ const sumLine = (i: FactItem, f: Fmt, solved: boolean) => {
 /** A wider box for a bigger answer, by hundreds only, so its size gives nothing away. */
 const size = (n: number) => (n >= 10000 ? 'giant' : n >= 1000 ? 'huge' : n >= 100 ? 'wide' : '');
 const factAnswer = (i: FactItem, f: Fmt) => {
-  if (i.gap === i.fact.nums.length) return written(i.fact, f);
+  // The sheet has a box for what is left over, so the key fills it in even when that is 0.
+  const none = i.fact.rem === 0 && ['result', 'longDiv'].includes(i.kind) ? `, ${LEFT} ${f.n(0)}` : '';
+  if (i.gap === i.fact.nums.length) return written(i.fact, f) + none;
   return `<b>${f.n(i.fact.nums[i.gap])}</b> <small>${written(i.fact, f)}</small>`;
 };
 
@@ -166,7 +168,15 @@ const hundredsAnswer = ({ row: [n] }: RowItem, f: Fmt) => { const [h, t, o] = pl
 const worth = (n: number) => place3(n).map((d, k) => d * [100, 10, 1][k]);
 
 const rowBoxes = (i: RowItem, f: Fmt, solved: boolean) =>
-  `<div class="seq${Math.max(...i.row) > 99 ? ' long' : ''}">${i.row.map((n, at) => (i.gaps.includes(at) ? box(solved ? f.n(n) : '', 'gapbox') : box(f.n(n)))).join('')}</div>`;
+  `<div class="seq${Math.max(...i.row) > 999 ? ' long longer' : Math.max(...i.row) > 99 ? ' long' : ''}">${i.row.map((n, at) => (i.gaps.includes(at) ? box(solved ? f.n(n) : '', 'gapbox') : box(f.n(n)))).join('')}</div>`;
+/** Before and after. When counting in 2s, 5s or 10s, the step is printed, or nobody could tell. */
+const around = (i: RowItem, f: Fmt, solved: boolean) => {
+  const step = i.row[1] - i.row[0];
+  if (step < 2) return rowBoxes(i, f, solved);
+  const [a, n, b] = i.row;
+  const end = (x: number) => box(solved ? f.n(x) : '', 'gapbox');
+  return `<div class="seq stepped${b > 999 ? ' long longer' : b > 99 ? ' long' : ''}">${end(a)}<small>−${f.n(step)}</small>${box(f.n(n))}<small>+${f.n(step)}</small>${end(b)}</div>`;
+};
 const gapAnswer = (i: RowItem, f: Fmt) => i.gaps.map((g) => f.n(i.row[g])).join(', ');
 
 const compareMark = ([a, b]: [number[], number[]]) => {
@@ -207,10 +217,10 @@ export const views: Record<string, KindView> = {
 
   trace: view<RowItem>(({ row: [n] }, f, s) => `<div class="tracenums">${box(f.n(n), 'model')}${(s ? box(f.n(n)) : traceBox(f.n(n))).repeat(3)}${box(s ? f.n(n) : '').repeat(2)}</div>`, (i, f) => f.n(i.row[0])),
   gaps: view(rowBoxes, gapAnswer),
-  around: view(rowBoxes, gapAnswer),
+  around: view(around, gapAnswer),
   order: view<RowItem>((i, f, s) => {
     const right = [...i.row].sort((a, b) => a - b);
-    return `<div class="order"><span>${i.row.map((n) => `<b>${f.n(n)}</b>`).join('')}</span><span>${right.map((n) => box(s ? f.n(n) : '')).join('')}</span></div>`;
+    return `<div class="order${Math.max(...i.row) > 99 ? ' long' : ''}"><span>${i.row.map((n) => `<b>${f.n(n)}</b>`).join('')}</span><span>${right.map((n) => box(s ? f.n(n) : '')).join('')}</span></div>`;
   }, (i, f) => [...i.row].sort((a, b) => a - b).map((n) => f.n(n)).join(', ')),
   biggest: view<RowItem>((i, f, s) => `<div class="biggest">${i.row.map((n) => ring(f.n(n), s && n === Math.max(...i.row))).join('')}</div>`, (i, f) => f.n(Math.max(...i.row))),
   compare: view(compareRow, (i, f) => i.sides.map((s) => s.map((n) => f.n(n)).join(' + ')).join(` ${compareMark(i.sides)} `)),
@@ -226,8 +236,8 @@ export const views: Record<string, KindView> = {
   pics: view(addPics, factAnswer),
   longDiv: view(longDiv, factAnswer),
   check: view<FactItem>(check, (i, f) => (i.claim === i.fact.r ? 'सही' : `गलत <small>${written(i.fact, f)}</small>`)),
-  grid: view<GridItem>(grid, (i, f) => i.down.map((r) => i.across.map((c) => f.n(work[i.op](r, c))).join(', ')).join(' / ')),
-  skip: view(skip, factAnswer),
+  grid: view<GridItem>(grid, (i, f) => i.down.map((r) => `<b>${f.n(r)}:</b> ${i.across.map((c) => f.n(work[i.op](r, c))).join(', ')}`).join(' / ')),
+  skip: view<FactItem>(skip, (i, f) => `${factAnswer(i, f)} <small>(${range(1, i.fact.nums[1]).map((k) => f.n(i.fact.nums[0] * k)).join(', ')})</small>`),
   array: view(array, factAnswer),
   helper: view(helper, factAnswer),
 

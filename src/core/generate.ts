@@ -139,15 +139,29 @@ function trim(spec: SheetSpec, picks: number[], pages: number, stream: Stream): 
   return fit;
 }
 
-/** The first questions in the line: as many as were asked for, or as many as exist and fit on so many pages. */
+/** Like trim, but passes over a question too tall for the space left and tries the ones after it. */
+function fill(spec: SheetSpec, wanted: number[], count: number, pages: number, stream: Stream): number[] {
+  const picks = trim(spec, wanted, pages, stream);
+  if (picks.length === wanted.length || pagesFor(spec, picks, stream) > pages) return picks;
+  const used = new Set(wanted);
+  const later = [...wanted.slice(picks.length + 1), ...stream.items.map((_, i) => i).filter((i) => !used.has(i))];
+  for (const at of later) {
+    if (picks.length >= Math.min(count, MAX_QUESTIONS)) break;
+    if (pagesFor(spec, [...picks, at], stream) <= pages) picks.push(at);
+  }
+  return picks;
+}
+
+/** The first questions in the line: as many as were asked for, or as many as exist and fit on so many pages. One too tall for the space left is passed over. */
 export function firstPicks(spec: SheetSpec, count: number, pages = 1): number[] {
   const stream = streamFor(spec, count + SPARE);
-  return trim(spec, grow([], count, stream), pages, stream);
+  return fill(spec, grow([], count, stream), count, pages, stream);
 }
 
 /** The same questions, with some added or taken off the end to make "count". */
 export function withCount(sheet: Sheet, count: number): number[] {
   const { spec } = sheet;
+  count = Math.min(count, MAX_QUESTIONS);
   if (count <= spec.picks.length) return spec.picks.slice(0, Math.max(1, count));
   return grow(spec.picks, count, streamFor(spec, Math.max(lined(spec.picks), count + spec.picks.length)));
 }
@@ -156,7 +170,7 @@ export function withCount(sheet: Sheet, count: number): number[] {
 export function withPages(sheet: Sheet, pages: number): number[] {
   const { spec } = sheet;
   const stream = streamFor(spec, lined(spec.picks) + MAX_QUESTIONS);
-  return trim(spec, grow(spec.picks, MAX_QUESTIONS, stream), pages, stream);
+  return fill(spec, grow(spec.picks, MAX_QUESTIONS, stream), MAX_QUESTIONS, pages, stream);
 }
 
 /** The most pages this sheet could grow to. */
@@ -188,7 +202,7 @@ export function generateSheet(spec: SheetSpec): Sheet {
   const { pack, skill } = findSkill(spec.skill);
   let stream = streamFor(spec, lined(spec.picks));
   if (!stream.blocked && !spec.picks.some((p) => stream.items[p])) {
-    stream = { ...stream, blocked: stream.notice ?? { text: 'No questions fit these settings. Widen the numbers or turn on more question types.' } };
+    stream = { ...stream, blocked: stream.notice ?? { text: 'No questions fit these settings. Change the numbers or turn on more question types.' } };
   }
   const groups = stream.blocked ? [] : group(spec, stream, spec.picks);
   const shown = groups.flatMap((g) => g.parts.flatMap((p) => [...p.slots.map((s) => s.item), ...(p.example ? [p.example] : [])]));

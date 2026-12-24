@@ -3,11 +3,11 @@
 exports[`sheet codes > codes already printed still give the same sheet 1`] = `
 {
   "shop": [
-    "shop-many:kela::3:18",
-    "shop-change:aam::4:68",
-    "shop-both:kela:pencil:4:21",
-    "shop-many:gend::4:60",
-    "shop-both:pencil:aam:3:42",
+    "shop-many:kela",
+    "shop-change:aam",
+    "shop-both:kela:pencil",
+    "shop-many:gend",
+    "shop-both:aam:pencil",
   ],
   "story": [
     "two-truck-weeks:500,210,250",

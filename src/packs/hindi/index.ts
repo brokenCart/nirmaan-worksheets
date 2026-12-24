@@ -20,7 +20,7 @@ const pack: SubjectPack = {
   id: 'hindi',
   order: 1,
   name: { en: 'Hindi', hi: 'हिंदी' },
-  contentVersion: 6,
+  contentVersion: 7,
   skills,
   kinds: kinds as Record<string, KindSpec>,
   views,

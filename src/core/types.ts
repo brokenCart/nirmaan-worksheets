@@ -9,7 +9,7 @@ export type Setting = {
   id: string;
   label: string;
   /** Only matters, and is only shown, while another setting has one of these values. */
-  when?: { id: string; is: string[] };
+  when?: Condition | Condition[];
   /** The content version that added this setting. Sheets from before it take the value of the setting it is "like". */
   since?: number;
   like?: string;
@@ -20,6 +20,7 @@ export type Setting = {
   | { type: 'range'; follows?: { rule: string; of: string[] }; min: number; max: number; easier: [number, number]; harder: [number, number] }
   | { type: 'one'; options: Option[]; easier: string; harder: string }
   | { type: 'many'; options: Option[]; easier: string[]; harder: string[] });
+export interface Condition { id: string; is: string[] }
 export interface Option { id: string; label: string }
 export type Value = [number, number] | string | string[];
 export type Values = Record<string, Value>;
