@@ -35,7 +35,7 @@ export interface State {
   pinned?: SheetSpec;
 }
 
-const STORE = 'worksheet-maker';
+const STORE = 'nirmaan-worksheets';
 export const newSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
 
 export function loadState(): State {
