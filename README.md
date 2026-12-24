@@ -10,7 +10,7 @@ It is a static web app: no server, no login, no AI, and it works offline after t
 ```
 npm install
 npm run dev        # work on it
-npm test           # maths, Hindi letters, sheet codes
+npm test           # maths, Hindi letters, page layout
 npm run build      # makes dist/, ready to upload
 ```
 
@@ -46,17 +46,21 @@ In `pairs.json`, `notWith` lists words that could also pass as an answer, so the
 - **Reviewing:** new Hindi starts with `"reviewed": false`, and sheets that use it carry a Draft line. `npm run review-list` writes what is left to `REVIEW.md`. Set `true` once a Hindi reader has approved the entry.
 - **Never put a real child's name or details here.** Names in word problems are made up.
 
-## Keep old sheet codes working
+## Sheets with several topics
 
-The code on a sheet holds the skill, settings, chosen questions, ticked letters and a content version, and rebuilds the same sheet on any phone. Fixing a spelling is fine: the reprint shows the fix. Otherwise:
+"Several topics", above the list of sheets (on a phone, tap the sheet's name first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
 
-- Never delete or reorder entries, letters, question types, settings or skills' `code`. Add new letters at the end of their section.
-- To add entries: raise `contentVersion` in the pack's `index.ts` and give each new entry `"since": <that number>`.
-- To retire one: raise `contentVersion` and give it `"until": <that number>`.
-- `tests/old-codes.json` holds real codes from earlier versions. Never edit it to make a test pass.
-- A new setting needs `"since": <that number>`, so that older codes skip it, and `"like"` if older sheets behaved as if it matched another setting.
-- To change where a setting starts, keep the old values in `"was": {"before": <that number>, ...}`, because codes only hold what differs from the start.
-- Changing how questions are generated also changes old sheets. `npm test` fails if that happens.
+- Questions with the same instruction share one heading, so adding and subtracting can sit under one. A story or price list keeps its own questions below it.
+- A topic starts with only the first question type in its `easier` or `harder` list, because every type takes a heading and an example. `"together": true` in a skill's `kinds` keeps them all, as for questions about one story.
+- The sheet starts with the fewest pages that give each topic about three questions, and shares the room equally.
+
+## What can be changed freely
+
+Words, sentences, stories, letters, question types and settings can be added, reordered or deleted at any time. A sheet cannot be made again after it has been printed: to keep one, save it as a PDF.
+
+- Phones remember the sheet that is open and what was chosen, so an update can change its questions. Nothing breaks: anything that no longer exists is dropped.
+- That is saved under each skill's `code` and the `id` of its settings and options, so do not give an old one a new meaning.
+- The label on a sheet, such as `K7P2`, is only for matching it to its answer key.
 
 ## Add a subject
 
@@ -64,13 +68,13 @@ Make `src/packs/english/` with an `index.ts` that exports a `SubjectPack` (see `
 
 ## The practice run
 
-On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" (the ? at the top on a phone) starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end. A shared link opens its sheet without the offer.
+On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" (the ? at the top on a phone) starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end.
 
 The steps are the list at the top of `src/app/tour.ts`. Each one points at a real control by its selector and waits for it to be used, so after renaming or moving a control, go through the run once on a phone-sized screen and once on a wide one.
 
 ## Where things are
 
-- `src/core`: types, random generator, sheet codes, generation. Knows nothing about any subject.
+- `src/core`: types, random generator, generation. Knows nothing about any subject.
 - `src/packs`: one folder per subject, with its content and question types.
 - `src/sheet`: the printed page and line drawings.
 - `src/app`: the screen.

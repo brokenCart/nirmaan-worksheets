@@ -30,11 +30,11 @@ input, select { font-size: max(16px, 1em); }
 #app { height: 100vh; height: 100dvh; min-height: 540px; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 
 /* Buttons where one of several is on */
-.subjects, .levels { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; overflow: hidden; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
-.subjects button, .levels button { min-height: calc(var(--tap) - 2 * var(--rim)); text-align: center; font-weight: 700; font-size: 1.125rem; line-height: 1.2; }
-.subjects button + button, .levels button + button { border-left: var(--rim) solid var(--edge); }
-.subjects :focus-visible, .levels :focus-visible { outline-offset: -4px; }
-.subjects [aria-pressed='true'], .levels [aria-pressed='true'], .choice [aria-pressed='true'], .keys [aria-pressed='true'] { background: var(--green); color: var(--white); }
+.subjects, .levels, .modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; overflow: hidden; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
+.subjects button, .levels button, .modes button { min-height: calc(var(--tap) - 2 * var(--rim)); text-align: center; font-weight: 700; font-size: 1.125rem; line-height: 1.2; }
+.subjects button + button, .levels button + button, .modes button + button { border-left: var(--rim) solid var(--edge); }
+.subjects :focus-visible, .levels :focus-visible, .modes :focus-visible { outline-offset: -4px; }
+.subjects [aria-pressed='true'], .levels [aria-pressed='true'], .modes [aria-pressed='true'], .choice [aria-pressed='true'], .keys [aria-pressed='true'] { background: var(--green); color: var(--white); }
 
 .board { min-width: 0; padding: 8px 12px; background: var(--white); border-bottom: 1px solid var(--rule); }
 .who { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -49,9 +49,11 @@ input, select { font-size: max(16px, 1em); }
 .now .name { flex: 1; min-width: 0; padding: 5px 0; display: grid; line-height: 1.25; }
 .now .name b { font-size: 1.1875rem; }
 .now .name span { font-size: 1.0625rem; }
+/* Names of several topics stay on one line each. */
+.now .joint > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .icon { display: grid; place-items: center; }
-.board .list, .board > [data-act='code'], .board > [data-act='tour'], .board > .credit { display: none; }
+.board > .howmany, .board .list, .board > [data-act='tour'], .board > .credit { display: none; }
 .credit { margin: 10px 0 0; text-align: center; font-size: 1rem; line-height: 1.3; color: var(--soft); }
 .credit a { display: inline-block; padding: 8px 0; font-weight: 600; color: var(--green); text-underline-offset: 3px; }
 
@@ -63,7 +65,16 @@ li [data-act='skill'] b { font-weight: 600; font-size: 1.125rem; line-height: 1.
 li [data-act='skill'] span { font-size: 1.0625rem; line-height: 1.4; color: var(--soft); }
 li [data-act='skill'][aria-pressed='true'] { background: var(--yellow); color: var(--ink); border-radius: var(--round); }
 li [aria-pressed='true'] b, li [aria-pressed='true'] span { font-weight: 700; color: var(--ink); }
-[data-act='code'], [data-act='tour']:not(.help) { min-height: 44px; padding: 0 14px; border-radius: var(--round); font-weight: 600; border: var(--rim) solid var(--edge); background: var(--white); }
+/* While several can be chosen, each has a tick box in place of its number. */
+.several [data-act='skill']::before { content: ''; width: 18px; height: 18px; top: 10px; border: 2px solid currentColor; border-radius: 3px; }
+.several [data-act='skill'][aria-pressed='true']::before { background: linear-gradient(currentColor, currentColor) center / 60% 60% no-repeat; }
+.several [data-act='skill']:disabled:not([aria-pressed='true']) { color: var(--soft); }
+/* How many chosen topics a level or subject has. */
+.levels sup, .subjects sup { margin-left: 5px; font-size: .8em; line-height: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.howmany p { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: var(--tap); margin: 4px 0 0; line-height: 1.25; }
+.howmany p button { min-height: var(--tap); font-weight: 600; white-space: nowrap; }
+.howmany u { text-underline-offset: 4px; }
+[data-act='tour']:not(.help) { min-height: 44px; padding: 0 14px; border-radius: var(--round); font-weight: 600; border: var(--rim) solid var(--edge); background: var(--white); }
 
 /* The wall. */
 .wall { min-height: 0; display: flex; flex-direction: column; position: relative; background: var(--wall); }
@@ -75,10 +86,10 @@ li [aria-pressed='true'] b, li [aria-pressed='true'] span { font-weight: 700; co
 .wallbar > button { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
 .wallbar .icon { width: var(--tap); padding: 0; }
 .notices { flex: none; max-height: 30vh; overflow-y: auto; margin: 8px 12px 0; padding: 4px 4px 4px 10px; line-height: 1.3; font-size: 1.0625rem; background: var(--white); border: var(--rim) solid var(--edge); border-radius: var(--round); }
-.notices > div { display: flex; align-items: center; gap: 10px; }
+.notices > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .notices > div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--rule); }
 .notices:empty { display: none; }
-.notices p { margin: 0; flex: 1; }
+.notices p { margin: 0; flex: 1 1 15rem; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .acts button { min-height: 44px; border-radius: var(--round); padding: 4px 16px; font-weight: 600; background: var(--green); color: var(--white); }
 .blank .acts button + button { background: var(--white); color: var(--ink); border: var(--rim) solid var(--edge); }
@@ -101,6 +112,7 @@ li[data-act='select']:hover { box-shadow: 0 0 0 .5mm var(--edge); }
 li[data-act='select'][aria-pressed='true'] { box-shadow: 0 0 0 1mm var(--green); background: var(--wall); }
 .stage.note { grid-template-columns: minmax(0, 40rem); place-content: start center; }
 .paper.blank { display: grid; padding: 18px; font-size: 1.125rem; border-radius: var(--round); }
+.paper.blank > div + div { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .paper.blank p { margin: 0; max-width: 28em; }
 
 .dado { min-height: var(--bar); position: relative; z-index: 1; display: flex; gap: 8px; padding: 8px 12px; background: var(--white); border-top: 1px solid var(--rule); }
@@ -138,6 +150,7 @@ select { min-height: var(--tap); padding: 0 8px; font: inherit; font-weight: 400
 .choice button { min-width: var(--tap); min-height: var(--tap); padding: 0 12px; text-align: center; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); white-space: nowrap; }
 .choice [aria-pressed='true'] { border-color: var(--green); font-weight: 700; }
 .options { display: none; }
+.options h2 { margin: 18px 0 2px; font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
 .options.open { display: block; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--rule); }
 .lines.pick { padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .lines.pick svg { transform: rotate(-90deg); }
@@ -201,16 +214,8 @@ dialog h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 700;
 dialog > header button, dialog > div > header button { min-height: var(--tap); padding: 0 16px; font-weight: 700; background: var(--green); color: var(--white); border-radius: var(--round); }
 dialog > div > header .icon { flex: none; width: var(--tap); padding: 0; background: var(--wall); color: var(--ink); border-radius: 50%; }
 .picker h3 { margin: 14px 0 4px; font-size: 1.125rem; line-height: 1.3; font-weight: 700; }
+.picker .howmany, .picker .subjects { margin-bottom: 10px; }
 .sheetboard, .letters > div { padding: 0 16px 24px; }
-.sheetboard > [data-act='code'], .sheetboard > [data-act='tour'] { margin-top: 16px; width: 100%; text-align: center; }
-.sheetboard > [data-act='tour'] { margin-top: 10px; }
-.codeform { margin-top: 6px; }
-.codeform label { font-weight: 600; }
-.codeform div { display: flex; gap: 8px; margin-top: 8px; }
-.codeform input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); text-transform: uppercase; }
-.codeform input::placeholder { color: var(--soft); text-transform: none; }
-.codeform button { border-radius: var(--round); padding: 0 16px; font-weight: 700; background: var(--green); color: var(--white); white-space: nowrap; }
-.codeform p { margin: 10px 0 0; font-weight: 600; }
 
 .letters p { margin: 0; }
 .letters h3 { margin: 0 auto 0 0; font-size: 1.3125rem; }
@@ -270,10 +275,10 @@ dialog > div > header .icon { flex: none; width: var(--tap); padding: 0; backgro
   /* A green band runs along the bottom of the wall. No text ever sits on it. */
   .wall { background: linear-gradient(transparent 74%, var(--green) 74%) var(--wall); }
   .label.about { display: block; margin: 12px 0 4px; font-size: 1.125rem; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board > .howmany { display: block; flex: none; margin-top: 12px; }
   .board .list { display: block; position: relative; flex: 1; min-height: 0; margin: 12px 0; overflow-y: auto; border-top: 1px solid var(--rule); }
-  .board > [data-act='code'], .board > [data-act='tour'] { display: block; flex: none; text-align: center; }
-  .board > [data-act='code'] { margin-top: auto; }
-  .board > [data-act='tour'] { margin-top: 8px; }
+  .board > [data-act='tour'] { display: block; flex: none; text-align: center; }
+  .board > [data-act='tour'] { margin-top: auto; }
   .board > .credit { display: block; flex: none; margin-top: 6px; }
   .credit a { padding: 2px 0; }
   .wallbar { padding: 14px 20px 0; justify-content: center; gap: 12px; font-size: 1.0625rem; }

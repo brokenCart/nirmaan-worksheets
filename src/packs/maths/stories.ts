@@ -14,19 +14,18 @@ type NumberSpec = [number, number, number?] | string;
 export interface Template {
   /** price names the number that is what one thing costs. */
   id: string; op: string; topic: string; twist: string; text: string; steps: string[]; unit: string; reviewed: boolean;
-  nums: Record<string, NumberSpec>; things?: string[]; price?: string; since?: number; until?: number;
+  nums: Record<string, NumberSpec>; things?: string[]; price?: string;
   /** Multiplies or divides by numbers past the tables, such as 24 × 135. */
   wide?: boolean;
 }
 export interface Step { x: number; op: Op; y: number; r: number; rem?: number }
 export interface StoryItem extends Item { text: string; steps: Step[]; unit: string; op: Op; signs: Op[]; lines: boolean; commas?: boolean; /** The number in the text that the working does not need. */ spare?: number }
-export interface Thing { sg: string; pl: string; ob: string; os: string; g: string; en: string; price?: number[]; pic?: string; since?: number; reviewed: boolean }
+export interface Thing { sg: string; pl: string; ob: string; os: string; g: string; en: string; price?: number[]; pic?: string; reviewed: boolean }
 
 export const templates = templateData as unknown as Template[];
 export const things = parts.things as unknown as Record<string, Thing>;
 export const shopAsks = shopData as unknown as { id: string; ask: string; text: string; steps: string[]; unit: string; reviewed: boolean }[];
 
-interface Dated { since?: number; until?: number }
 type Cast = Record<string, Partial<Thing> & { hi?: string; g?: string; reviewed: boolean }>;
 
 /**
@@ -95,19 +94,16 @@ function balanced(t: Template, nums: Record<string, number>, steps: Step[]): boo
   const drawn = Object.entries(t.nums).filter((e): e is [string, [number, number, number?]] => Array.isArray(e[1]));
   return drawn.every(([a, x]) => drawn.every(([b, y]) => x[1] > y[1] * 2.5 || y[1] > x[1] * 2.5 || nums[a] >= nums[b] * 0.3));
 }
-/** Stories from this content version on suit any size of number. Older sheets must keep choosing the old way. */
-const SIZED = { since: 5 };
 
 /** Lines of text at the sheet's story size. Signs above and below letters take no width. */
 export const textLines = (text: string) => Math.ceil(text.replace(/[\u0900-\u0902\u093C\u0941-\u0948\u094D]/g, '').length / 52);
 
 export function stories(ctx: Ctx): Stream {
   const ops = (ctx.params.ops as string[] | undefined) ?? ctx.many('ops');
-  const sized = ctx.live(SIZED);
   /** Multiplying and dividing within the tables, past them, or both. */
-  const wide = sized ? ctx.one('wide') : 'no';
+  const wide = ctx.one('wide');
   const max = Number((wide !== 'no' && ctx.params.wideMax) || (ctx.params.max ?? ctx.one('max')));
-  const lengths = sized ? ctx.many('steps') : undefined;
+  const lengths = ctx.many('steps');
   /** Stories with a number that is not needed. They have a skill of their own, and call that number d. */
   const extra = Boolean(ctx.params.extra);
   const twists = extra ? ['extra'] : ctx.many('twist') ?? ['plain'];
@@ -118,16 +114,11 @@ export function stories(ctx: Ctx): Stream {
   const rng = ctx.rng('stories');
 
   const deck = (op: string, wanted: (t: Template) => boolean) => {
-    const fits = templates.filter((t) => t.op === op && (t.twist === 'extra') === extra && ctx.live(t) && wanted(t));
+    const fits = templates.filter((t) => t.op === op && (t.twist === 'extra') === extra && wanted(t));
     // Multiplying and dividing stories only come in the plain kind.
     const twisted = fits.filter((t) => twists.includes(t.twist) || op === '*' || op === '/' || op === '2');
-    const onTopic = twisted.filter((t) => topics.includes(t.topic));
-    const pool = onTopic.length ? onTopic : [];
-    if (!sized) {
-      const big = pool.filter((t) => op === '*' || op === '/' || reach(t) >= max / 4);
-      return rng.shuffle(big.length >= 3 ? big : pool);
-    }
-    const right = pool.filter((t) => {
+    const right = twisted.filter((t) => {
+      if (!topics.includes(t.topic)) return false;
       if (lengths && !lengths.includes(String(t.steps.length))) return false;
       if (Object.values(t.nums).some((n) => Array.isArray(n) && n[0] > max)) return false;
       return !t.steps.some((s) => /[*/]/.test(s)) || (t.wide ? wide !== 'no' : wide !== 'yes');
@@ -138,8 +129,7 @@ export function stories(ctx: Ctx): Stream {
   };
   const decks = new Map(ops.map((op) => [op, deck(op, (t) => op !== '/' || (t.twist === 'rem') === false)]));
   const over = deck('/', (t) => t.twist === 'rem');
-  const people = rng.shuffle(parts.names.filter((p) => ctx.live(p as Dated)));
-  const givers = parts.givers.filter((p) => ctx.live(p as Dated));
+  const people = rng.shuffle(parts.names);
   let turns: string[] = [];
   let n = 0;
   let divided = 0;
@@ -148,9 +138,8 @@ export function stories(ctx: Ctx): Stream {
 
   const signs = (['+', '-', '*', '/'] as Op[]).filter((o) => ops.includes(o) || (ops.length < 3 && o !== '/'));
 
-  const once = ctx.live({ since: 7 });
   const make = (kind: string): StoryItem | undefined => {
-    for (let round = 0; round < (once ? 200 : 40); round++) {
+    for (let round = 0; round < 200; round++) {
       if (!turns.length) turns = rng.shuffle(ops);
       const op = turns.pop()!;
       const leaves = op === '/' && (rem === 'yes' || (rem === 'mix' && divided++ % 2 === 0));
@@ -158,11 +147,10 @@ export function stories(ctx: Ctx): Stream {
       if (!queue.length) continue;
       // The next story in line, on a new topic if there is one.
       const at = queue.slice(0, Math.ceil(queue.length / 2)).findIndex((x) => x.topic !== topic);
+      // Each story is told once, however many questions are asked for.
       const [t] = queue.splice(Math.max(0, at), 1);
-      // Each story is told once, however many questions are asked for. Older sheets told them again with new numbers.
-      if (!once) queue.push(t);
       for (let tries = 0; tries < 300; tries++) {
-        const cast: Cast = { who: people[n % people.length], who2: people[(n + 1) % people.length], giver: rng.one(givers) };
+        const cast: Cast = { who: people[n % people.length], who2: people[(n + 1) % people.length], giver: rng.one(parts.givers) };
         const [one, two] = rng.shuffle(t.things ?? []);
         if (one) cast.thing = things[one];
         if (two) cast.thing2 = things[two];
@@ -184,8 +172,8 @@ export function stories(ctx: Ctx): Stream {
         if (steps.some((s, i) => i > 0 && s.y < 2) || steps.some((s) => s.op === '-' && s.y < 2)) continue;
         // Use the size of number that was asked for, once the story allows it.
         const size = Math.max(...steps.flatMap((s) => [s.x, s.r]));
-        if (tries < 150 && (sized ? t.wide || !'*/'.includes(op) : !'*/'.includes(op)) && size < Math.min(max, sized ? most(t) : reach(t)) * 0.3) continue;
-        if (sized && tries < 150 && !(t.wide ? balanced(t, nums, steps) : size >= Math.max(...limits.tables) * 2 && balanced(t, nums, steps))) continue;
+        if (tries < 150 && (t.wide || !'*/'.includes(op)) && size < Math.min(max, most(t)) * 0.3) continue;
+        if (tries < 150 && !(t.wide ? balanced(t, nums, steps) : size >= Math.max(...limits.tables) * 2 && balanced(t, nums, steps))) continue;
         n++;
         recent.push(...names);
         if (recent.length > 6) recent.splice(0, recent.length - 6);
@@ -193,11 +181,11 @@ export function stories(ctx: Ctx): Stream {
         const text = fill(t.text, cast, nums);
         const used = Object.entries(cast).filter(([id]) => new RegExp(`\\{${id}[.?}]`).test(t.text));
         return {
-          kind, key: `${t.id}:${Object.values(nums)}`, text, reads: [], steps, op: op as Op, signs, lines, commas: sized, ...(extra && { spare: nums.d }),
+          kind, key: `${t.id}:${Object.values(nums)}`, text, reads: [], steps, op: op as Op, signs, lines, commas: true, ...(extra && { spare: nums.d }),
           unit: fill(t.unit, cast, nums), reviewed: t.reviewed && used.every(([, p]) => p.reviewed),
           tall: textLines(text) * 10.5 + 4 + (kind === 'story' || kind === 'spare' ? 0 : 14) + (lines && kind !== 'sign' ? steps.length * 11 + 2 : 0)
             // What is left over is written on a line of its own when the numbers are long.
-            + (lines && kind !== 'sign' && t.wide && steps.some((s) => s.rem) && ctx.live({ since: 7 }) ? 11 : 0),
+            + (lines && kind !== 'sign' && t.wide && steps.some((s) => s.rem) ? 11 : 0),
         };
       }
     }
@@ -220,7 +208,7 @@ export function shop(ctx: Ctx): Stream {
   const max = Number(ctx.one('max'));
   const lines = ctx.one('space') === 'lines';
   const step = max > 100 ? 10 : max > 20 ? 5 : 1;
-  const sellable = Object.entries(things).filter(([, t]) => ctx.live(t) && t.pic && t.price && t.price[0] <= max && t.price[1] >= max / 7);
+  const sellable = Object.entries(things).filter(([, t]) => t.pic && t.price && t.price[0] <= max && t.price[1] >= max / 7);
   const taken = new Set<number>();
   const board: { id: string; thing: Thing; price: number }[] = [];
   for (const [id, thing] of rng.shuffle(sellable)) {
@@ -233,7 +221,7 @@ export function shop(ctx: Ctx): Stream {
   }
   const asks = ctx.many('asks');
   const deck = rng.shuffle(asks.flatMap((ask) => shopAsks.filter((a) => a.ask === ask)));
-  const people = rng.shuffle(parts.names.filter((p) => ctx.live(p as Dated)));
+  const people = rng.shuffle(parts.names);
   let n = 0;
   const make = (kind: string): StoryItem | undefined => {
     for (let tries = 0; tries < 400; tries++) {
@@ -251,7 +239,7 @@ export function shop(ctx: Ctx): Stream {
       const cast: Cast = { x: x.thing, y: y.thing, who: people[n % people.length] };
       const text = fill(ask.text, cast, nums);
       return {
-        kind, key: ctx.live({ since: 7 }) ? `${ask.id}:${(/\{y/.test(ask.text) ? ask.ask === 'both' ? [x.id, y.id].sort() : [x.id, y.id] : [x.id]).join(':')}` : `${ask.id}:${x.id}:${/\{y/.test(ask.text) ? y.id : ''}:${nums.n}:${nums.money}`, text, reads: [], steps, lines,
+        kind, key: `${ask.id}:${(/\{y/.test(ask.text) ? ask.ask === 'both' ? [x.id, y.id].sort() : [x.id, y.id] : [x.id]).join(':')}`, text, reads: [], steps, lines,
         op: steps[steps.length - 1].op, signs: [], unit: fill(ask.unit, cast, nums),
         reviewed: ask.reviewed && [x.thing, y.thing].every((t) => t.reviewed),
         tall: textLines(text) * 10.5 + 4 + (lines ? steps.length * 11 + 2 : 0),

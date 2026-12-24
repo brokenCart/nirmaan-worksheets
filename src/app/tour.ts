@@ -53,8 +53,8 @@ const steps: Step[] = [
     text: 'You get another question of the same type. Remove takes it off the sheet.' },
   { part: 5, at: '.zoom [data-act="close"], .fix:not(.hint) [data-act="select"]', done: ['close', 'select'], optional: true,
     title: 'That question is changed', text: () => `Tap ${openDialog() ? 'Close' : 'Done'} to go on.` },
-  { part: 6, at: '.stage .code', title: 'Every page has a code',
-    text: () => `To print this same sheet again, tap ${wide() ? '' : 'the sheet’s name, then '}“Reprint from a sheet code” and type it in.` },
+  { part: 6, at: '.stage .match', title: 'Every sheet has a label',
+    text: 'Its answer key has the same one, so you can tell which answers go with which sheet.' },
   { part: 6, at: '.print', title: 'Print when it looks right',
     text: () => `The answers print on a separate page. That is everything. To practise again, tap ${again()}.` },
 ];

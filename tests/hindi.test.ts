@@ -11,7 +11,7 @@ import sentences from '../src/packs/hindi/sentences.json';
 import pictures from '../src/packs/hindi/word-pictures.json';
 import words from '../src/packs/hindi/words.json';
 import { drawings } from '../src/sheet/drawings.ts';
-import { allTokens, everySheet, hindi, itemsOf, make } from './helpers.ts';
+import { allTokens, called, everySheet, hindi, itemsOf, make } from './helpers.ts';
 
 const entries = [...words, ...numbers, ...sentences, ...passages, ...longPassages] as any[];
 
@@ -75,7 +75,7 @@ describe('longer passages', () => {
     for (const p of longPassages) for (const level of ['easier', 'harder'] as const) {
       const s = make('H28', { level, values: { story: p.title } });
       expect(s.pages.length, p.title).toBeLessThanOrEqual(2);
-      expect(s.pages[0].intro).toBe(true);
+      expect(s.pages[0].blocks[0].intro).toBeTruthy();
       expect(new Set(itemsOf(s).map((x) => x.kind))).toEqual(new Set(s.spec.values.kinds as string[]));
       for (const { item: i, kind, view } of itemsOf(s)) if (kind === 'mcq') expect(view.solved(i, s.fmt).match(/ringed">([^<]*)/g)).toEqual([`ringed">${i.a}`]);
     }
@@ -102,7 +102,7 @@ const sheets = [...everySheet('H', 25)].filter((s) => !s.stream.blocked);
 test('questions never repeat on a sheet', () => {
   for (const s of sheets) {
     const keys = itemsOf(s).map((x) => `${x.kind} ${x.item.key}`);
-    expect(new Set(keys).size, s.code).toBe(keys.length);
+    expect(new Set(keys).size, called(s)).toBe(keys.length);
   }
 });
 

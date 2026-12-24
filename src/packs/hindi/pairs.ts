@@ -50,15 +50,10 @@ export function pairs(ctx: Ctx): Stream {
   if (!kinds.length) return { items: [], examples: [], blocked: short ?? { text: 'Too few words fit these settings. Allow more kinds of words.' } };
 
   let left = [...known.list];
-  const usedBy = new Map<string, Set<Pair>>();
-  const once = ctx.live({ since: 7 });
-  /** The next pair in line. In older sheets, pairs could come back in another kind of question once all had been used. */
-  const take = (kind: string, ok: (p: Pair) => boolean): Pair | undefined => {
-    const used = usedBy.get(kind) ?? new Set();
-    const found = left.find(ok) ?? (once ? undefined : known.list.find((p) => !left.includes(p) && !used.has(p) && ok(p)));
-    if (!found) return undefined;
+  /** The next pair in line. Each is used once. */
+  const take = (ok: (p: Pair) => boolean): Pair | undefined => {
+    const found = left.find(ok);
     left = left.filter((p) => p !== found);
-    usedBy.set(kind, used.add(found));
     return found;
   };
   /** Opposites and partners are asked from either side. */
@@ -67,12 +62,12 @@ export function pairs(ctx: Ctx): Stream {
     ({ kind, key: `${kind} ${key}`, reads, reviewed: list.every((e) => e.reviewed), word: '', right: '', en: '', choices: [], left: [], across: [], to: [] });
 
   const match = (kind: string): PairItem | undefined => {
-    const [before, used] = [left, new Set(usedBy.get(kind))];
+    const before = left;
     const four: Pair[] = [];
     while (four.length < ROWS) {
-      const next = take(kind, (p) => !four.some((q) => q === p || clash(p, q)));
+      const next = take((p) => !four.some((q) => q === p || clash(p, q)));
       // Too few for a whole question: leave them for the other kinds.
-      if (!next) { left = before; usedBy.set(kind, used); return undefined; }
+      if (!next) { left = before; return undefined; }
       four.push(next);
     }
     // Partners all face one way, so each column is masculine or feminine.
@@ -86,7 +81,7 @@ export function pairs(ctx: Ctx): Stream {
   };
 
   const pick = (kind: string): PairItem | undefined => {
-    const p = take(kind, (x) => x.a !== x.b);
+    const p = take((x) => x.a !== x.b);
     if (!p) return undefined;
     const turned = rng.next() < 0.5;
     const [word, right] = facing(p, turned);
@@ -103,7 +98,7 @@ export function pairs(ctx: Ctx): Stream {
   };
 
   const write = (kind: string): PairItem | undefined => {
-    const p = take(kind, () => true);
+    const p = take(() => true);
     if (!p) return undefined;
     const [word, right] = facing(p, rng.next() < 0.5);
     return { ...base(kind, word, [word, right, ...(set === 'many' ? ['एक चार'] : [])], [p]), word, right, en: p.en };

@@ -8,24 +8,24 @@
     {"hi": "मोहन", "g": "m", "reviewed": false},
     {"hi": "रानी", "g": "f", "reviewed": false},
     {"hi": "सोनू", "g": "m", "reviewed": false},
-    {"hi": "सलमा", "g": "f", "since": 5, "reviewed": false},
-    {"hi": "अमन", "g": "m", "since": 5, "reviewed": false},
-    {"hi": "पूजा", "g": "f", "since": 5, "reviewed": false},
-    {"hi": "इमरान", "g": "m", "since": 5, "reviewed": false},
-    {"hi": "कविता", "g": "f", "since": 5, "reviewed": false},
-    {"hi": "गोपाल", "g": "m", "since": 5, "reviewed": false},
-    {"hi": "जोया", "g": "f", "since": 5, "reviewed": false},
-    {"hi": "करण", "g": "m", "since": 5, "reviewed": false}
+    {"hi": "सलमा", "g": "f", "reviewed": false},
+    {"hi": "अमन", "g": "m", "reviewed": false},
+    {"hi": "पूजा", "g": "f", "reviewed": false},
+    {"hi": "इमरान", "g": "m", "reviewed": false},
+    {"hi": "कविता", "g": "f", "reviewed": false},
+    {"hi": "गोपाल", "g": "m", "reviewed": false},
+    {"hi": "जोया", "g": "f", "reviewed": false},
+    {"hi": "करण", "g": "m", "reviewed": false}
   ],
   "givers": [
     {"hi": "माँ", "reviewed": false},
     {"hi": "दादी", "reviewed": false},
     {"hi": "नानी", "reviewed": false},
     {"hi": "चाचा", "reviewed": false},
-    {"hi": "पिताजी", "since": 5, "reviewed": false},
-    {"hi": "दादाजी", "since": 5, "reviewed": false},
-    {"hi": "मौसी", "since": 5, "reviewed": false},
-    {"hi": "चाची", "since": 5, "reviewed": false}
+    {"hi": "पिताजी", "reviewed": false},
+    {"hi": "दादाजी", "reviewed": false},
+    {"hi": "मौसी", "reviewed": false},
+    {"hi": "चाची", "reviewed": false}
   ],
   "things": {
     "roti": {"sg": "रोटी", "pl": "रोटियाँ", "ob": "रोटियों", "os": "रोटी", "g": "f", "en": "roti", "price": [5, 10], "reviewed": false},
@@ -54,6 +54,6 @@
     "dhol": {"sg": "ढोल", "pl": "ढोल", "ob": "ढोलों", "os": "ढोल", "g": "m", "en": "drum", "price": [200, 500, 10], "pic": "dhol", "reviewed": false},
     "lattu": {"sg": "लट्टू", "pl": "लट्टू", "ob": "लट्टुओं", "os": "लट्टू", "g": "m", "en": "spinning top", "price": [10, 30, 5], "pic": "lattu", "reviewed": false},
     "copy": {"sg": "कॉपी", "pl": "कॉपियाँ", "ob": "कॉपियों", "os": "कॉपी", "g": "f", "en": "notebook", "price": [15, 60, 5], "reviewed": false},
-    "gubbara": {"sg": "गुब्बारा", "pl": "गुब्बारे", "ob": "गुब्बारों", "os": "गुब्बारे", "g": "m", "en": "balloon", "since": 5, "reviewed": false}
+    "gubbara": {"sg": "गुब्बारा", "pl": "गुब्बारे", "ob": "गुब्बारों", "os": "गुब्बारे", "g": "m", "en": "balloon", "reviewed": false}
   }
 }

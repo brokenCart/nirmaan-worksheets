@@ -1,16 +1,18 @@
-import { encodeSpec } from './code.ts';
 import { findSkill } from './packs.ts';
-import { makeRng } from './rng.ts';
+import { hash, makeRng } from './rng.ts';
 import type { Bilingual, Fmt, Item, KindSpec, KindView, SheetSpec, Skill, Stream } from './types.ts';
 
 export interface Slot { slot: number; item: Item }
-/** One kind's questions. rows holds the least height of each printed row, in mm. */
-export interface Part { kind: string; spec: KindSpec; view: KindView; rows: number[]; cols: number; slots: Slot[]; example?: Item }
+/** One kind's questions from one topic, named by its skill code. rows holds the least height of each printed row, in mm. */
+export interface Part { topic: string; kind: string; spec: KindSpec; view: KindView; rows: number[]; cols: number; slots: Slot[]; example?: Item }
 /** Kinds that share an instruction, printed under one heading. */
 export interface Group { instruction: Bilingual; parts: Part[] }
 
+type Intro = NonNullable<Stream['intro']>;
+/** Groups printed one after another, below what they share, such as a story. */
+export interface Block { intro?: Intro; groups: Group[] }
 /** What is printed on one side of paper. Groups that run on are split between pages. */
-export interface Page { intro: boolean; groups: Group[] }
+export interface Page { blocks: Block[] }
 
 export interface Sheet {
   spec: SheetSpec;
@@ -18,11 +20,16 @@ export interface Sheet {
   stream: Stream;
   groups: Group[];
   pages: Page[];
-  code: string;
+  /** A few characters printed on a sheet and its answer key, so the two can be matched. */
+  label: string;
   reviewed: boolean;
   fmt: Fmt;
 }
 
+/** What is printed: one topic, or several on the same pages. */
+export interface Paper extends Pick<Sheet, 'groups' | 'pages' | 'label' | 'reviewed' | 'fmt'> { topics: Sheet[] }
+
+/** For each topic. */
 export const MAX_QUESTIONS = 60;
 /** Questions lined up beyond the last one used, so there is always something to swap in. */
 const SPARE = 24;
@@ -32,6 +39,14 @@ const PAGE = 254;
 const HEADING = 20;
 const EXAMPLE = 11;
 const GAP = 2;
+
+/** Letters and numbers that are not mistaken for one another. */
+const ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** The same for the same questions, and different for nearly any others. */
+function labelFor(specs: SheetSpec[]): string {
+  let n = hash(JSON.stringify(specs));
+  return Array.from({ length: 4 }, () => { const c = ALPHABET[n % ALPHABET.length]; n = Math.floor(n / ALPHABET.length); return c; }).join('');
+}
 
 export function streamFor(spec: SheetSpec, want: number): Stream {
   const { pack, skill } = findSkill(spec.skill);
@@ -44,7 +59,6 @@ export function streamFor(spec: SheetSpec, want: number): Stream {
     want,
     rng: (label) => makeRng(spec.seed, skill.code, label),
     taught: new Set(spec.taught),
-    live: (e) => (e.since ?? 1) <= spec.contentVersion && (e.until === undefined || spec.contentVersion < e.until),
   });
 }
 
@@ -60,7 +74,7 @@ function group(spec: SheetSpec, stream: Stream, picks: number[]): Group[] {
     const cols = Math.min(...mine.map((s) => s.item.cols ?? k.cols), example?.cols ?? k.cols);
     const rows: number[] = [];
     mine.forEach((s, i) => { const r = Math.floor(i / cols); rows[r] = Math.max(rows[r] ?? 0, s.item.tall ?? k.row); });
-    const part: Part = { kind, spec: k, view: pack.views[kind], slots: mine, example, cols, rows };
+    const part: Part = { topic: skill.code, kind, spec: k, view: pack.views[kind], slots: mine, example, cols, rows };
     const instruction = { hi: k.instruction.hi.replace('{skill}', skill.name.hi), en: k.instruction.en.replace('{skill}', skill.name.en) };
     const same = groups.find((g) => g.instruction.hi === instruction.hi);
     if (same) same.parts.push(part);
@@ -84,46 +98,68 @@ const height = (groups: Group[]) => groups.reduce((sum, g) => sum + HEADING
   + (g.parts.some((p) => p.example) ? EXAMPLE + exampleHeight(g.parts) : 0)
   + g.parts.reduce((s, p) => s + GAP + p.rows.reduce((a, b) => a + b, 0), 0), 0);
 
+/** Puts topics one after another. Questions with the same instruction share its heading, unless a story comes between them. */
+function inBlocks(topics: { intro?: Intro; groups: Group[] }[]): Block[] {
+  const blocks: Block[] = [];
+  for (const { intro, groups } of topics) {
+    let last = blocks[blocks.length - 1];
+    if (!last || intro || last.intro) blocks.push(last = { intro, groups: [] });
+    for (const g of groups) {
+      const same = last.groups.find((x) => x.instruction.hi === g.instruction.hi);
+      if (same) same.parts.push(...g.parts);
+      else last.groups.push({ ...g, parts: [...g.parts] });
+    }
+  }
+  return blocks;
+}
+
 /**
  * Fills pages from the top, row by row. A heading is printed again where its questions run on to a new
  * page, and each kind's solved example stays with its first question.
  */
-function paginate(groups: Group[], stream: Stream): Page[] {
-  const intro = stream.intro?.height ?? 0;
-  const pages: Page[] = [{ intro: intro > 0, groups: [] }];
-  for (const g of groups) {
-    let group: Group | undefined;
-    for (const p of g.parts) {
-      let part: Part | undefined;
-      p.rows.forEach((row, r) => {
-        const slots = p.slots.slice(r * p.cols, (r + 1) * p.cols);
-        const place = () => {
+function paginate(blocks: Block[]): Page[] {
+  const pages: Page[] = [{ blocks: [] }];
+  for (const { intro, groups } of blocks) {
+    let block: Block = { intro, groups: [] };
+    pages[pages.length - 1].blocks.push(block);
+    for (const g of groups) {
+      let group: Group | undefined;
+      for (const p of g.parts) {
+        let part: Part | undefined;
+        p.rows.forEach((row, r) => {
+          const slots = p.slots.slice(r * p.cols, (r + 1) * p.cols);
+          const place = () => {
+            if (!group) block.groups.push(group = { ...g, parts: [] });
+            if (!part) group.parts.push(part = { ...p, rows: [], slots: [], example: r ? undefined : p.example });
+            part.rows.push(row);
+            part.slots.push(...slots);
+            return pages[pages.length - 1].blocks.reduce((sum, b) => sum + (b.intro?.height ?? 0) + height(b.groups), 0) <= PAGE;
+          };
+          if (place()) return;
+          // It does not fit: take it back, and start a page unless this one is empty already.
           const page = pages[pages.length - 1];
-          if (!group) page.groups.push(group = { ...g, parts: [] });
-          if (!part) group.parts.push(part = { ...p, rows: [], slots: [], example: r ? undefined : p.example });
-          part.rows.push(row);
-          part.slots.push(...slots);
-          return (page.intro ? intro : 0) + height(page.groups) <= PAGE;
-        };
-        if (place()) return;
-        // It does not fit: take it back, and start a page unless this one is empty already.
-        const page = pages[pages.length - 1];
-        if (page.groups.length === 1 && page.groups[0].parts.length === 1 && part!.rows.length === 1 && !page.intro) return;
-        part!.rows.pop();
-        part!.slots.splice(-slots.length);
-        if (!part!.rows.length) group!.parts.pop();
-        if (!group!.parts.length) page.groups.pop();
-        group = part = undefined;
-        pages.push({ intro: Boolean(stream.intro?.everyPage), groups: [] });
-        place();
-      });
+          const alone = page.blocks.length === 1;
+          if (alone && block.groups.length === 1 && block.groups[0].parts.length === 1 && part!.rows.length === 1 && !block.intro) return;
+          part!.rows.pop();
+          part!.slots.splice(-slots.length);
+          if (!part!.rows.length) group!.parts.pop();
+          if (!group!.parts.length) block.groups.pop();
+          group = part = undefined;
+          // A story goes to the new page with its first question, rather than being left at the foot of another topic.
+          const moved = !alone && !block.groups.length;
+          if (moved) page.blocks.pop();
+          block = { intro: moved || intro?.everyPage ? block.intro ?? intro : undefined, groups: [] };
+          pages.push({ blocks: [block] });
+          place();
+        });
+      }
     }
   }
   return pages;
 }
 
 const lined = (picks: number[]) => Math.max(0, ...picks) + 1 + SPARE;
-const pagesFor = (spec: SheetSpec, picks: number[], stream: Stream) => paginate(group(spec, stream, picks), stream).length;
+const pagesFor = (spec: SheetSpec, picks: number[], stream: Stream) => paginate([{ intro: stream.intro, groups: group(spec, stream, picks) }]).length;
 
 /** Adds the next unused questions of the line until there are "count", or no more. */
 function grow(picks: number[], count: number, stream: Stream): number[] {
@@ -150,6 +186,12 @@ function fill(spec: SheetSpec, wanted: number[], count: number, pages: number, s
     if (pagesFor(spec, [...picks, at], stream) <= pages) picks.push(at);
   }
   return picks;
+}
+
+/** The picks that still have a question. An update to the app can make a line shorter than it was when they were saved. */
+export function stillThere(spec: SheetSpec): number[] {
+  const { items } = streamFor(spec, lined(spec.picks));
+  return spec.picks.filter((p) => items[p]);
 }
 
 /** The first questions in the line: as many as were asked for, or as many as exist and fit on so many pages. One too tall for the space left is passed over. */
@@ -208,9 +250,96 @@ export function generateSheet(spec: SheetSpec): Sheet {
   const shown = groups.flatMap((g) => g.parts.flatMap((p) => [...p.slots.map((s) => s.item), ...(p.example ? [p.example] : [])]));
   return {
     spec, skill, stream, groups,
-    pages: stream.blocked ? [] : paginate(groups, stream),
-    code: encodeSpec(spec),
+    pages: stream.blocked ? [] : paginate([{ intro: stream.intro, groups }]),
+    label: labelFor([spec]),
     reviewed: skill.reviewed && groups.every((g) => g.parts.every((p) => pack.kinds[p.kind].reviewed)) && shown.every((i) => i.reviewed),
     fmt: { n: (x) => (spec.devanagariDigits ? String(x).replace(/\d/g, (d) => '०१२३४५६७८९'[+d]) : String(x)) },
   };
+}
+
+/** Prints topics together, numbered straight through. Topics with no questions yet are left out. */
+export function makePaper(sheets: Sheet[]): Paper {
+  const topics = sheets.filter((s) => !s.stream.blocked);
+  if (topics.length < 2) {
+    const only = topics[0] ?? sheets[0];
+    return { ...only, topics };
+  }
+  const blocks = inBlocks(topics.map((s) => ({ intro: s.stream.intro, groups: s.groups })));
+  return {
+    topics,
+    groups: blocks.flatMap((b) => b.groups),
+    pages: paginate(blocks),
+    label: labelFor(topics.map((s) => s.spec)),
+    reviewed: topics.every((s) => s.reviewed),
+    fmt: topics[0].fmt,
+  };
+}
+
+/** One topic's claim on a shared sheet: the most questions it may have, and how many of its picks are certain to stay. */
+export interface Share { spec: SheetSpec; limit: number; keep: number }
+/** A topic with fewer questions than this is hardly practised, so the sheet starts with one more page. */
+const ENOUGH = 3;
+
+/**
+ * Gives topics on one sheet a question each in turn, for as long as they fit on so many pages. Without a number
+ * of pages, it takes the fewest that give every topic enough. The same question is not given to two topics.
+ * A topic that has no questions gets no picks.
+ */
+export function shareOut(shares: Share[], pages?: number): number[][] {
+  const topics = shares.map(({ spec, limit, keep }) => {
+    const stream = streamFor(spec, lined(spec.picks) + limit);
+    const items = stream.blocked ? [] : stream.items;
+    const had = spec.picks.filter((p) => items[p]);
+    const { generator } = findSkill(spec.skill).skill;
+    const name = (i: Item) => `${generator} ${i.kind} ${i.key}`;
+    return { spec, stream, limit: Math.min(limit, items.length), keep, had, items, name, line: [...had, ...items.map((_, i) => i).filter((i) => !had.includes(i))] };
+  });
+  const attempt = (most: number) => {
+    const picks = topics.map((t) => t.had.slice(0, t.keep));
+    const used = new Set(topics.flatMap((t, i) => [...t.stream.examples, ...picks[i].map((p) => t.items[p])].map(t.name)));
+    const lay = (i: number) => group(topics[i].spec, topics[i].stream, picks[i]);
+    const next = (i: number) => topics[i].line.find((p) => !picks[i].includes(p) && !used.has(topics[i].name(topics[i].items[p])));
+    const give = (i: number, at: number) => { picks[i].push(at); used.add(topics[i].name(topics[i].items[at])); };
+    // Everyone gets one, whatever the room, so that no topic is missing from the sheet.
+    topics.forEach((t, i) => { if (!picks[i].length && t.line.length) give(i, next(i) ?? t.line[0]); });
+    // Only the topic that gets a question is laid out again.
+    const laid = topics.map((_, i) => lay(i));
+    const count = () => paginate(inBlocks(topics.flatMap((t, i) => (picks[i].length ? [{ intro: t.stream.intro, groups: laid[i] }] : [])))).length;
+    const least = count();
+    const dry = new Set<number>();
+    let going = least > most ? [] : topics.map((_, i) => i);
+    while (going.length) {
+      going = going.filter((i) => {
+        if (picks[i].length >= topics[i].limit) return false;
+        const at = next(i);
+        if (at === undefined) { dry.add(i); return false; }
+        const before = laid[i];
+        picks[i].push(at);
+        laid[i] = lay(i);
+        const fits = count() <= most;
+        picks[i].pop();
+        if (fits) give(i, at); else laid[i] = before;
+        return fits;
+      });
+    }
+    return { picks, least, enough: topics.every((t, i) => t.keep >= ENOUGH || dry.has(i) || picks[i].length >= Math.min(ENOUGH, t.limit)) };
+  };
+  if (pages) return attempt(pages).picks;
+  for (let most = 1; ;) {
+    const { picks, least, enough } = attempt(most);
+    if (enough || most >= topics.length * 2) return picks;
+    most = Math.max(most + 1, least);
+  }
+}
+
+/** The same questions, with some added or taken off in turn to fill so many pages. */
+export function sharePages(sheets: Sheet[], pages: number): number[][] {
+  const picks = sheets.map((s) => [...s.spec.picks]);
+  const count = () => paginate(inBlocks(sheets.map((s, i) => ({ intro: s.stream.intro, groups: group(s.spec, s.stream, picks[i]) })))).length;
+  while (count() > pages) {
+    const longest = picks.reduce((a, b) => (b.length > a.length ? b : a));
+    if (longest.length < 2) break;
+    longest.pop();
+  }
+  return shareOut(sheets.map((s, i) => ({ spec: { ...s.spec, picks: picks[i] }, limit: MAX_QUESTIONS, keep: picks[i].length })), pages);
 }

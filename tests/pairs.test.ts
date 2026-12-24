@@ -3,7 +3,7 @@ import { needsOf, normalise } from '../src/packs/hindi/akshara.ts';
 import type { PairItem } from '../src/packs/hindi/pairs.ts';
 import pairData from '../src/packs/hindi/pairs.json';
 import { practiceText } from '../src/packs/hindi/practice-text.ts';
-import { allTokens, everySheet, hindi, itemsOf, LEVELS, make } from './helpers.ts';
+import { allTokens, called, everySheet, hindi, itemsOf, LEVELS, make } from './helpers.ts';
 
 const entries = pairData as any[];
 const of = (set: string) => entries.filter((e) => e.set === set);
@@ -122,7 +122,7 @@ describe('a new sheet', () => {
       expect(s.spec.picks.length, `${code} ${level}`).toBeGreaterThanOrEqual(Math.min(make(code, { level, seed }).spec.picks.length, s.skill.count[level]) - 1);
       expect(new Set(itemsOf(s).map((x) => x.kind))).toEqual(new Set(s.spec.values.kinds as string[]));
       const used = itemsOf(s).flatMap(({ kind, item: i }) => (kind === 'mera' ? [] : [...(i.word ? [i.word] : []), ...i.left])).map((w) => home(s.skill.params!.set as string, w).a);
-      expect(new Set(used).size, `${s.code} ${used}`).toBe(used.length);
+      expect(new Set(used).size, `${called(s)} ${used}`).toBe(used.length);
     }
   });
   test('says what to tick when words run short', () => {

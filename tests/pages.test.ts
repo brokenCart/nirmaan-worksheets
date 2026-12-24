@@ -4,7 +4,7 @@ import { skillCodes } from '../src/core/packs.ts';
 import { keyPages, sheetPages } from '../src/sheet/render.ts';
 import { itemsOf, make } from './helpers.ts';
 
-const printed = (s: Sheet) => s.pages.flatMap((p) => p.groups.flatMap((g) => g.parts.flatMap((x) => x.slots)));
+const printed = (s: Sheet) => s.pages.flatMap((p) => p.blocks.flatMap((b) => b.groups).flatMap((g) => g.parts.flatMap((x) => x.slots)));
 
 describe('sheets with several pages', () => {
   test('every question is printed once, in order, on as many pages as asked for at most', () => {
@@ -13,7 +13,7 @@ describe('sheets with several pages', () => {
       expect(s.pages.length, code).toBeLessThanOrEqual(pages);
       expect(printed(s), code).toEqual(s.groups.flatMap((g) => g.parts.flatMap((p) => p.slots)));
       expect(printed(s).length).toBe(s.spec.picks.length);
-      for (const p of s.pages) expect(p.groups.length, code).toBeGreaterThan(0);
+      for (const p of s.pages) for (const b of p.blocks) expect(b.groups.length, code).toBeGreaterThan(0);
       const html = sheetPages(s);
       expect(html.length).toBe(s.pages.length);
       const numbers = [...html.join('').matchAll(/class="qn">(\d+)/g)].map((m) => Number(m[1]));
@@ -27,7 +27,7 @@ describe('sheets with several pages', () => {
       const s = make(code, { level: 'harder', count: 60, pages: 4 });
       const seen = new Set<string>();
       let examples = 0;
-      for (const page of s.pages) for (const g of page.groups) for (const p of g.parts) {
+      for (const page of s.pages) for (const b of page.blocks) for (const g of b.groups) for (const p of g.parts) {
         const first = !seen.has(p.kind);
         seen.add(p.kind);
         if (p.example) examples++;
@@ -39,10 +39,10 @@ describe('sheets with several pages', () => {
 
   test('a price list is on every page, a story only on the first', () => {
     const shop = make('M25', { count: 60, pages: 3 });
-    expect(shop.pages.map((p) => p.intro)).toEqual([true, true, true]);
+    expect(shop.pages.map((p) => Boolean(p.blocks[0].intro))).toEqual([true, true, true]);
     const story = make('H27', { count: 60, pages: 3 });
     expect(story.pages.length).toBeGreaterThan(1);
-    expect(story.pages.map((p) => p.intro).slice(0, 2)).toEqual([true, false]);
+    expect(story.pages.map((p) => Boolean(p.blocks[0].intro)).slice(0, 2)).toEqual([true, false]);
   });
 
   test('changing the number of pages or questions keeps the ones already there', () => {

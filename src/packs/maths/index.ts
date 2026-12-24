@@ -19,7 +19,6 @@ const pack: SubjectPack = {
   id: 'maths',
   order: 2,
   name: { en: 'Maths', hi: 'गणित' },
-  contentVersion: 7,
   levels: ['Numbers to 10', 'Numbers to 100', 'Bigger sums', 'Multiply, divide', 'Mixed problems'],
   skills: skills as unknown as SubjectPack['skills'],
   kinds: kinds as Record<string, KindSpec>,

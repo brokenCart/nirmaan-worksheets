@@ -10,8 +10,7 @@ import sentenceData from './sentences.json';
 import wordData from './words.json';
 import pictureData from './word-pictures.json';
 
-interface Dated { since?: number; until?: number }
-export interface Entry extends Dated { needs: string[]; reviewed: boolean }
+export interface Entry { needs: string[]; reviewed: boolean }
 export interface Word extends Entry { hi: string; en: string }
 
 const tokensIn = (section: number, set?: number) =>
@@ -74,12 +73,11 @@ export const LEAST = 4;
 
 /** Entries that use only ticked letters, shuffled, or the reason there are too few. */
 export function choose<T extends Entry>(ctx: Ctx, pool: T[], noun: string, label = 'pool'): { list: T[]; short?: Notice } {
-  const live = pool.filter((e) => ctx.live(e));
-  const usable = live.filter((e) => known(ctx, e));
+  const usable = pool.filter((e) => known(ctx, e));
   const text = usable.length < LEAST
     ? `${usable.length ? `Only ${usable.length} of these ${noun} can be read` : `None of these ${noun} can be read yet`} with just what you ticked. Tick more letters, matras or signs you have taught.`
     : `Only ${usable.length} ${noun} use just the ticked letters.`;
-  return { list: ctx.rng(label).shuffle(usable), short: usable.length < 12 && usable.length < live.length ? { text, tick: suggest(ctx, live) } : undefined };
+  return { list: ctx.rng(label).shuffle(usable), short: usable.length < 12 && usable.length < pool.length ? { text, tick: suggest(ctx, pool) } : undefined };
 }
 
 const isLetter = (t: string) => LETTERS.includes(t);
@@ -103,32 +101,23 @@ function wordPool(ctx: Ctx): Word[] {
 
 export interface WordItem extends Item { word: string; en: string; parts: string[]; choices: string[]; right: string[]; pic?: string; large: boolean }
 
-const sorted = (w: Word) => lettersOf(w.hi);
-/** Letters that spell more than one word, among the words a sheet's version knows. */
-const anagramsOf = (list: Word[]) => { const [once, twice] = [new Set<string>(), new Set<string>()]; for (const s of list.map(sorted)) (once.has(s) ? twice : once).add(s); return twice; };
-/** Everyday words that are not on the list, but can be made from the letters of one that is. From version 7 on. */
-const ALSO_WORDS = ['पक', 'गम', 'गज', 'नम', 'नर', 'कह', 'सर', 'मना', 'जरा', 'ताप', 'हरा', 'रहा', 'दीन', 'रखी', 'बसे', 'बजे'];
 const lettersOf = (word: string) => [...splitAksharas(word)].sort().join('|');
-/** Words that would name the same drawing just as well, so they are never offered as a wrong choice. From version 7 on. */
+/** Everyday words that are not on the list, but can be made from the letters of one that is. */
+const ALSO_WORDS = ['पक', 'गम', 'गज', 'नम', 'नर', 'कह', 'सर', 'मना', 'जरा', 'ताप', 'हरा', 'रहा', 'दीन', 'रखी', 'बसे', 'बजे'];
+/** Letters that spell more than one word. */
+const ANAGRAMS = new Set(ALSO_WORDS.map(lettersOf));
+const spelt = new Set<string>();
+for (const letters of (wordData as Word[]).map((w) => lettersOf(w.hi))) (spelt.has(letters) ? ANAGRAMS : spelt).add(letters);
+/** Words that would name the same drawing just as well, so they are never offered as a wrong choice. */
 const SAME_PICTURE: Record<string, string[]> = { ढोल: ['ढोलक'], पत्ता: ['पत्ती', 'पत्र'] };
-/** Newest first: the word lists that content versions knew. A list never changes once sheets have been printed from it. */
-const ANAGRAMS = [7, 6, 5, 1].map((since) => ({ since, set: new Set([...anagramsOf((wordData as Word[]).filter((w) => (w.since ?? 1) <= since)), ...(since === 7 ? ALSO_WORDS.map(lettersOf) : [])]) }));
 
 const SPLIT = new Map(WORDS.map(({ w }) => [w.hi, splitAksharas(w.hi)]));
 const partsOf = (word: string) => SPLIT.get(word)!;
 
-/** How alike two words look: shared letters in the same place, and the same length. */
-function likeness(a: string, b: string): number {
-  const [x, y] = [partsOf(a), partsOf(b)];
-  return x.filter((p, i) => p === y[i]).length * 3 + x.filter((p, i) => y[i] && p[0] === y[i][0]).length - Math.abs(x.length - y.length) * 2 - Math.abs(a.length - b.length);
-}
-function alike(rng: Rng, word: Word, pool: Word[], n: number): Word[] {
-  return rng.shuffle(pool.filter((w) => w.hi !== word.hi)).map((w) => ({ w, s: likeness(word.hi, w.hi) })).sort((a, b) => b.s - a.s).slice(0, n).map(({ w }) => w);
-}
-
 /**
- * The same, for a word bank of well over a thousand. The pool is shuffled once, and each search starts somewhere
- * new in it and keeps only the best few, so a sheet is still made at once on a slow phone.
+ * Finds the words that look most like another: shared letters in the same place, and the same length. The pool is
+ * shuffled once, and each search starts somewhere new in it and keeps only the best few, so a sheet is still made
+ * at once on a slow phone.
  */
 function lookFor(rng: Rng, pool: Word[]) {
   const line = rng.shuffle(pool).map((w) => ({ w, parts: partsOf(w.hi) }));
@@ -161,18 +150,16 @@ export function words(ctx: Ctx): Stream {
 
   const rng = ctx.rng('words');
   const large = ctx.one('size') === 'large';
-  const many = ctx.live({ since: 5 });
-  const anagrams = ANAGRAMS.find((a) => ctx.live(a))!.set;
   const { list, short } = choose(ctx, wordPool(ctx), 'words');
   if (list.length < LEAST) return { items: [], examples: [], blocked: short ?? { text: 'Too few words fit these settings. Allow more word lengths.' } };
   /** Every word the children can read, for wrong choices. */
-  const readable = WORDS.map(({ w }) => w).filter((w) => ctx.live(w) && known(ctx, w));
+  const readable = WORDS.map(({ w }) => w).filter((w) => known(ctx, w));
   // Sheets for words without matras keep the wrong choices free of them too.
   const like = plain ? readable.filter((w) => w.needs.every(isLetter)) : readable;
   const wrongPool = like.length > 8 ? like : list;
   const without = matra ? wrongPool.filter((w) => !w.needs.includes(matra)) : [];
 
-  const [near, nearWithout] = [wrongPool, without].map((pool, i) => (many && pool.length ? lookFor(ctx.rng(`near${i}`), pool) : (w: Word, n: number) => alike(rng, w, pool, n)));
+  const [near, nearWithout] = [wrongPool, without].map((pool, i) => (pool.length ? lookFor(ctx.rng(`near${i}`), pool) : () => []));
 
   const make = (kind: string, w: Word): WordItem | undefined => {
     const parts = partsOf(w.hi);
@@ -182,12 +169,12 @@ export function words(ctx: Ctx): Stream {
     if (kind === 'picWord' || kind === 'picWrite') {
       if (!pictures[w.hi]) return undefined;
       item.pic = pictures[w.hi];
-      const same = ctx.live({ since: 7 }) ? SAME_PICTURE[w.hi] ?? [] : [];
+      const same = SAME_PICTURE[w.hi] ?? [];
       if (kind === 'picWord') offer([w, ...near(w, 2 + same.length).filter((x) => !same.includes(x.hi)).slice(0, 2)]);
     }
     if (kind === 'arrange') {
       // Skip words with repeated letters, or whose letters also spell another word on the list.
-      if (parts.length < 2 || new Set(parts).size !== parts.length || anagrams.has(sorted(w))) return undefined;
+      if (parts.length < 2 || new Set(parts).size !== parts.length || ANAGRAMS.has(lettersOf(w.hi))) return undefined;
       let mixed = parts;
       while (mixed.join() === parts.join()) mixed = rng.shuffle(parts);
       item.parts = mixed;
@@ -202,9 +189,7 @@ export function words(ctx: Ctx): Stream {
     }
     if (kind === 'hunt') {
       if (without.length < 3) return undefined;
-      const right = many
-        ? [...new Set(Array.from({ length: rng.int(0, 2) }, () => rng.one(list)))].filter((x) => x !== w)
-        : rng.shuffle(list.filter((x) => x.hi !== w.hi)).slice(0, rng.int(0, 2));
+      const right = [...new Set(Array.from({ length: rng.int(0, 2) }, () => rng.one(list)))].filter((x) => x !== w);
       offer([w, ...right, ...nearWithout(w, 8)].slice(0, 4));
       item.right = item.choices.filter((c) => c === w.hi || right.some((x) => x.hi === c));
       item.key = `hunt ${item.choices.join(' ')}`;
@@ -241,7 +226,7 @@ export function letters(ctx: Ctx): Stream {
 
   let items: LetterItem[];
   if (kind === 'first') {
-    const pool = letterData.pictures.filter((p) => ctx.live(p as Dated) && ctx.taught.has(p.letter));
+    const pool = letterData.pictures.filter((p) => ctx.taught.has(p.letter));
     if (pool.length < 3) return needLetters(5);
     items = rng.shuffle(pool).map((p) => {
       const row = rng.shuffle([p.letter, ...others(p.letter, Number(ctx.one('choices')) - 1, p.notWith)]);
@@ -258,11 +243,10 @@ export function letters(ctx: Ctx): Stream {
     });
   }
   const usable = items.length;
-  const example = usable > 3 ? items.pop()! : items[usable - 1];
+  // With very few, the example would give away one of the answers.
+  const examples = usable > 3 ? [items.pop()!] : [];
   return {
-    items, choose: 'letters',
-    // With so few, the example would give away one of the answers.
-    examples: usable > 3 || !ctx.live({ since: 7 }) ? [example] : [],
+    items, examples, choose: 'letters',
     notice: items.length < 5 ? { text: `Only ${usable} ticked letters can be used here. Tick more to make longer sheets.` } : undefined,
   };
 }
@@ -271,7 +255,7 @@ export interface NumberItem extends Item { n: number; name: string }
 
 export function numberNames(ctx: Ctx): Stream {
   const [lo, hi] = ctx.range('num');
-  const pool = (numberData as (Entry & { n: number; hi: string })[]).filter((e) => e.n >= lo && e.n <= hi && ctx.live(e));
+  const pool = (numberData as (Entry & { n: number; hi: string })[]).filter((e) => e.n >= lo && e.n <= hi);
   const list = ctx.rng('names').shuffle(pool.filter((e) => known(ctx, e)));
   const out = pool.filter((e) => !known(ctx, e));
   const gaps = missing(ctx, out);
@@ -355,7 +339,7 @@ export function passage(ctx: Ctx): Stream {
   const long = ctx.many('long');
   const longer = Boolean(ctx.params.long);
   const data = passagesFor(longer);
-  const pool = data.filter((p) => long.includes(p.level) && ctx.live(p));
+  const pool = data.filter((p) => long.includes(p.level));
   const story = ctx.one('story');
   const wanted = pool.filter((p) => story === 'any' || story === undefined || p.title === story);
   // A story chosen by name is used whatever its length.

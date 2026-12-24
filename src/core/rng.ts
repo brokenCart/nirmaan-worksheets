@@ -1,4 +1,4 @@
-// Small seeded random generator. Never use Math.random for sheet content: codes must rebuild sheets exactly.
+// Small seeded random generator. Never use Math.random for sheet content: the sheet is made again after every tap, and must stay the same.
 export interface Rng {
   next(): number;
   int(lo: number, hi: number): number;
@@ -6,7 +6,7 @@ export interface Rng {
   shuffle<T>(list: readonly T[]): T[];
 }
 
-function hash(text: string): number {
+export function hash(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;

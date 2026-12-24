@@ -76,7 +76,7 @@ export function numbers(ctx: Ctx): Stream {
     if (row.length < 4) return undefined;
     if (row.every((n, i) => !i || n > row[i - 1])) row.reverse();
     // The same numbers in another order would be the same question again.
-    return { ...base(kind, ctx.live({ since: 7 }) ? `set${[...row].sort((a, b) => a - b)}` : `${kind}${row}`), row, gaps: [] };
+    return { ...base(kind, `set${[...row].sort((a, b) => a - b)}`), row, gaps: [] };
   });
 }
 
@@ -100,8 +100,6 @@ export function compare(ctx: Ctx): Stream {
   /** Splits a number into two parts, neither of them tiny. */
   const parts = (n: number) => { const x = rng.int(Math.max(1, Math.ceil(n / 4)), Math.max(1, Math.floor((n * 3) / 4))); return [x, n - x]; };
   if (lo === hi) return { items: [], examples: [], blocked: { text: 'Choose a wider range of numbers.' } };
-  /** 18 ○ 20 and 20 ○ 18 are the same question, and 13 + 8 ○ 13 + 8 is none. */
-  const latest = ctx.live({ since: 7 });
   return lineUp(ctx, (kind): CompareItem | undefined => {
     const a = rng.int(lo, hi);
     // One in eight is equal. The rest are close, or the same digits turned round, like 34 and 43.
@@ -109,15 +107,17 @@ export function compare(ctx: Ctx): Stream {
     if (kind === 'compare') {
       const turned = Number([...String(a)].reverse().join(''));
       const b = equal ? a : rng.next() < 0.25 && turned !== a && turned > 9 && turned >= lo && turned <= hi ? turned : near(a, Math.max(3, Math.round((hi - lo) / 6)));
-      return { ...base(kind, latest ? `${[a, b].sort((p, q) => p - q).join('?')}` : `${a}?${b}`), sides: [[a], [b]] };
+      // 18 ○ 20 and 20 ○ 18 are the same question.
+      return { ...base(kind, [a, b].sort((p, q) => p - q).join('?')), sides: [[a], [b]] };
     }
     if (hi < 4) return undefined;
     const x = Math.max(4, a);
     const b = equal ? x : Math.max(2, near(x, 4) ?? x);
     const [left, right] = [parts(x), rng.next() < 0.5 && b > 3 ? parts(b) : [b]];
-    if (latest && [...left].sort().join() === [...right].sort().join()) right.splice(0, 2, b);
+    // 13 + 8 ○ 13 + 8 is no question at all.
+    if ([...left].sort().join() === [...right].sort().join()) right.splice(0, 2, b);
     const same = [left, right].map((side) => [...side].sort((p, q) => p - q).join('+')).sort().join('?');
-    return { ...base(kind, latest ? same : `${left}?${right}`), sides: [left, right] };
+    return { ...base(kind, same), sides: [left, right] };
   });
 }
 

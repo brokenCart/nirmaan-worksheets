@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import type { SheetSpec } from '../src/core/types.ts';
-import type { Sheet } from '../src/core/generate.ts';
 import { carries } from '../src/packs/maths/facts.ts';
 import { fill, shopAsks, templates, things, type StoryItem } from '../src/packs/maths/stories.ts';
 import { change, fillValues } from '../src/core/packs.ts';
 import parts from '../src/packs/maths/word-parts.json';
-import { everySheet, itemsOf, make, text } from './helpers.ts';
+import { called, everySheet, itemsOf, make, text } from './helpers.ts';
 
 /** Works a sum out from the printed text only, without the generator's own functions. */
 function value(side: string): number {
@@ -29,7 +27,7 @@ function isRight(written: string): boolean {
     return value(a) === value(b);
   });
 }
-const settingsOf = (s: Sheet) => `${s.code} ${JSON.stringify((s.spec as SheetSpec).values)}`;
+const settingsOf = called;
 const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around', 'order', 'biggest', 'compare', 'compareSums', 'grid', 'sticks', 'split', 'build', 'blocks', 'split3', 'build3', 'expand', 'check'];
 const sheets = [...everySheet('M', 40)].filter((s) => !s.stream.blocked);
 
@@ -144,7 +142,7 @@ describe('settings are obeyed', () => {
   });
   test('long division: both numbers from their ranges, and every step of the working is right', () => {
     let [worked, over, exact, zeros] = [0, 0, 0, 0];
-    for (const s of [...sheets, ...everySheet('M21', 40, { contentVersion: 6 })]) if (s.skill.code === 'M21') for (const { item, view, kind } of itemsOf(s)) {
+    for (const s of [...sheets, ...everySheet('M21', 40)]) if (s.skill.code === 'M21') for (const { item, view, kind } of itemsOf(s)) {
       const { num, by, rem } = s.spec.values as any;
       const [a, b] = item.fact.nums;
       expect(inside(a, num) && inside(b, by) && b >= 2, settingsOf(s)).toBe(true);
@@ -178,7 +176,7 @@ describe('settings are obeyed', () => {
     expect(Math.min(worked / 5, over, exact, zeros)).toBeGreaterThan(50);
   });
   test('ordinary long divisions have answers of two digits or more', () => {
-    for (const s of everySheet('M21', 30, {}, false)) for (const { item } of itemsOf(s)) expect(item.fact.r, s.code).toBeGreaterThan(9);
+    for (const s of everySheet('M21', 30, {}, false)) for (const { item } of itemsOf(s)) expect(item.fact.r, called(s)).toBeGreaterThan(9);
   });
   test('impossible long divisions are explained, and one kind is never left without sums', () => {
     expect(make('M21', { values: { num: [10, 20], by: [90, 99] } }).stream.blocked?.text).toContain('Change the numbers');
@@ -264,7 +262,7 @@ test('questions never repeat on a sheet', () => {
 });
 
 test('ordinary sheets avoid sums that need no thought', () => {
-  for (const s of everySheet('M', 20, {}, false)) if (s.skill.rung >= 3) for (const { item: { fact } } of itemsOf(s)) if (fact) expect(Math.min(...fact.nums), s.code).toBeGreaterThan(1);
+  for (const s of everySheet('M', 20, {}, false)) if (s.skill.rung >= 3) for (const { item: { fact } } of itemsOf(s)) if (fact) expect(Math.min(...fact.nums), called(s)).toBeGreaterThan(1);
 });
 
 describe('word problems', () => {
@@ -302,7 +300,7 @@ describe('word problems', () => {
   test('ordinary sheets do not reuse a story', () => {
     for (const s of everySheet('MB0', 30, {}, false)) {
       const used = itemsOf(s).filter((x) => x.item.text).map((x) => x.item.key.split(':')[0]);
-      expect(new Set(used).size, `${s.code} ${used}`).toBe(used.length);
+      expect(new Set(used).size, `${called(s)} ${used}`).toBe(used.length);
     }
   });
   test('names in one story are different people', () => {
@@ -342,13 +340,13 @@ describe('word problems with an extra number', () => {
     expect(seen).toBeGreaterThan(50);
   });
   test('they stay in their own skill', () => {
-    for (const s of sheets) if (s.skill.code !== 'M23') for (const { item } of itemsOf(s)) if (item.text) expect(isExtra(item.key), `${s.code} ${item.key}`).toBe(false);
+    for (const s of sheets) if (s.skill.code !== 'M23') for (const { item } of itemsOf(s)) if (item.text) expect(isExtra(item.key), `${called(s)} ${item.key}`).toBe(false);
   });
   test('ordinary sheets do not reuse a story', () => {
     for (const s of everySheet('M23', 60, {}, false)) {
       const used = itemsOf(s).map((x) => idOf(x.item.key));
-      expect(new Set(used).size, `${s.code} ${used}`).toBe(used.length);
-      expect(s.spec.picks.length, s.code).toBe(4);
+      expect(new Set(used).size, `${called(s)} ${used}`).toBe(used.length);
+      expect(s.spec.picks.length, called(s)).toBe(4);
     }
   });
 });

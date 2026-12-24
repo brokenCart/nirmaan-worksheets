@@ -1,5 +1,5 @@
 // Hindi is handled by akshara (written syllable), never by code point.
-// We do not use Intl.Segmenter: older phones split conjuncts like क्ष, which would change what a code rebuilds.
+// We do not use Intl.Segmenter: older phones split conjuncts like क्ष, so the same word would need different letters on different phones.
 const CONSONANT = '[\\u0915-\\u0939]\\u093C?';
 const AKSHARA = new RegExp(
   `${CONSONANT}(?:\\u094D${CONSONANT})*\\u094D?[\\u093E-\\u094C]?[\\u0900-\\u0903]?|[\\u0904-\\u0914][\\u0900-\\u0903]?`, 'gu');

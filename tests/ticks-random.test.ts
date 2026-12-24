@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Sheet } from '../src/core/generate.ts';
 import { makeRng } from '../src/core/rng.ts';
 import { needsOf } from '../src/packs/hindi/akshara.ts';
-import { allTokens, everySheet, itemsOf } from './helpers.ts';
+import { allTokens, called, everySheet, itemsOf } from './helpers.ts';
 
 const cache = new Map<string, string[]>();
 const needs = (text: string) => cache.get(text) ?? (cache.set(text, needsOf(text)), cache.get(text)!);
@@ -10,7 +10,7 @@ const needs = (text: string) => cache.get(text) ?? (cache.set(text, needsOf(text
 describe('ticked letters', () => {
   const onlyTicked = (s: Sheet) => {
     const ok = new Set(s.spec.taught);
-    for (const { item } of itemsOf(s)) for (const text of item.reads) for (const n of needs(text)) if (!ok.has(n)) throw new Error(`${s.code}: ${text} needs ${n}`);
+    for (const { item } of itemsOf(s)) for (const text of item.reads) for (const n of needs(text)) if (!ok.has(n)) throw new Error(`${called(s)}: ${text} needs ${n}`);
   };
 
   test('with random ticks, sheets use only ticked letters or explain why not', () => {

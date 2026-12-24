@@ -27,8 +27,10 @@
 .page .q { flex: 1; min-width: 0; }
 .page footer { flex: none; margin-top: auto; background: #fff; border-top: .3mm solid; padding-top: 1.5mm; font-size: 3.5mm; line-height: 1.4; }
 .page footer p:last-child { display: flex; justify-content: space-between; gap: 6mm; }
-.page .leaf { font-weight: 600; }
-.page .code { font-weight: 600; letter-spacing: .02em; }
+/* What is on the page, cut short if there are many topics. */
+.page .covers { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page .leaf { flex: none; font-weight: 600; }
+.page .match { font-weight: 600; letter-spacing: .04em; }
 .page small { font-size: .8em; }
 
 /* Shared pieces */
@@ -288,8 +290,9 @@
 /* Answer keys */
 .page.key h1 { margin: 0; }
 .page.key .for { font-weight: 600; }
-.page.key .do { font-size: 4.8mm; }
-.page.key ol { flex: 1; min-height: 0; margin-top: 5mm; columns: 2; column-gap: 10mm; line-height: 1.75; }
+.page.key .do { font-size: 4.8mm; margin-top: 3mm; }
+.page.key .for + .do { margin-top: 0; }
+.page.key ol { flex: none; margin-top: 2mm; columns: 2; column-gap: 10mm; line-height: 1.75; }
 .page.key ol.long { columns: 1; }
 .page.key li { break-inside: avoid; display: flex; gap: 2mm; }
 

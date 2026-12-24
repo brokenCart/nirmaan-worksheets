@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-Read `README.md` first: it covers what the app is, how to change the content, and how to keep old sheet codes working. This file has only what an agent also needs.
+Read `README.md` first: it covers what the app is, and how to change the content. This file has only what an agent also needs.
 
 ## Commands
 
@@ -8,7 +8,7 @@ Read `README.md` first: it covers what the app is, how to change the content, an
 |---|---|
 | `npm run dev` | Runs the app |
 | `npm test` | All tests, about 30 seconds |
-| `npx vitest run tests/code.test.ts` | One test file |
+| `npx vitest run tests/sheet.test.ts` | One test file |
 | `npm run build` | Checks types, then builds `dist/` |
 | `npm run pdfs` | Prints every sheet and reports clipped or overlapping content |
 | `npm run pdfs -- H` | The same for one subject: `H` for Hindi, `M` for maths |
@@ -19,12 +19,11 @@ Before saying a change is done, run `npm test` and `npm run build`. The tests do
 
 ## Rules that are easy to break
 
-- **A printed sheet must come back the same from its code.** Codes hold positions in lists, so never delete or reorder entries, options, letters or skill codes, even to tidy up. The README has the steps for adding and retiring them.
-- **If a test on old codes fails, the code is wrong, not the test.** Never edit `tests/old-codes.json`. The snapshot in `tests/__snapshots__` may change for only two reasons: a spelling was fixed, or content was added under a raised `contentVersion`. Check that the difference is just that, and tell the person, before running `npx vitest run -u`.
-- **Never use `Math.random` for what is on a sheet.** Use `ctx.rng('label')`. Each label has its own generator, so give a new choice a new label instead of drawing more numbers from an existing one, which changes old sheets.
+- **A sheet must stay the same until it is changed.** It is made again from its settings and seed after every tap. It does not have to survive an update to the app, so content can be added, reordered or deleted freely.
+- **Never use `Math.random` for what is on a sheet.** Use `ctx.rng('label')`. Each label has its own generator, so one choice never disturbs another.
 - **Asking for more questions must not change the ones already there.** See `Stream` in `src/core/types.ts`.
 - **`src/core` knows nothing about any subject.** Anything about Hindi or maths goes in `src/packs/<subject>`.
-- **The app and the printed sheet share no class names,** because both stylesheets load on one page. `tests/code.test.ts` checks this. For the same reason, do not style bare elements such as `svg` or `li` in `app.css`.
+- **The app and the printed sheet share no class names,** because both stylesheets load on one page. `tests/sheet.test.ts` checks this. For the same reason, do not style bare elements such as `svg` or `li` in `app.css`.
 - **Never set `"reviewed": true` yourself.** It means a person who reads Hindi has approved the entry. New Hindi starts at `false`.
 - **Do not write `needs` by hand.** `npm run tag` fills it in from the spelling.
 - **No real child's name or details,** in content, tests or examples.
@@ -33,6 +32,10 @@ Before saying a change is done, run `npm test` and `npm run build`. The tests do
 ## Two words that look alike
 
 `Level` in the code is `easier` or `harder`, where a sheet's settings start. The levels 1 to 5 that people see are `rung`.
+
+## One topic or several
+
+A `Sheet` is one topic. A `Paper` is what gets printed: one `Sheet`, or several laid out together by `makePaper`. In `main.ts`, `sheets` is everything on the screen, `sheet` is the topic the settings are for, and `paper` is what is shown and printed. `tests/mix.test.ts` covers this.
 
 ## The screen
 

@@ -25,8 +25,8 @@ export function findSkill(code: string) {
 export const skillCodes = [...index.keys()];
 
 /** Makes a value safe to use: inside its limits, in a fixed order, never empty. */
-export function tidy(s: Setting, level: Level, value: Value | undefined, version = Infinity): Value {
-  const start: Value = s.was && version < s.was.before ? s.was[level] : s[level];
+export function tidy(s: Setting, level: Level, value: Value | undefined): Value {
+  const start: Value = s[level];
   if (s.type === 'range') {
     if (!Array.isArray(value) || value.length !== 2 || !value.every((v) => Number.isInteger(v))) return start;
     const [a, b] = (value as [number, number]).map((v) => Math.min(s.max, Math.max(s.min, v)));
@@ -36,8 +36,8 @@ export function tidy(s: Setting, level: Level, value: Value | undefined, version
   const on = s.options.map((o) => o.id).filter((id) => Array.isArray(value) && (value as string[]).includes(id));
   return on.length ? on : start;
 }
-export const fillValues = (code: string, level: Level, values: Values = {}, version?: number): Values =>
-  Object.fromEntries(findSkill(code).settings.map((s) => [s.id, tidy(s, level, values[s.id] ?? (s.like ? values[s.like] : undefined), version)]));
+export const fillValues = (code: string, level: Level, values: Values = {}): Values =>
+  Object.fromEntries(findSkill(code).settings.map((s) => [s.id, tidy(s, level, values[s.id])]));
 
 /** The widest range a following setting can have with these values. */
 export function widest(code: string, s: Setting, values: Values): [number, number] | undefined {

@@ -40,7 +40,7 @@ const easy = (f: Fact) => f.nums.some((n) => n < 2) || f.r < 1 || (f.op === '/' 
 type Take = (accept: (f: Fact) => boolean, kind: string) => Fact | undefined;
 
 /** Hands out facts one at a time, keeping neighbours unlike each other. */
-function source(rng: Rng, all: Fact[] | (() => Fact | undefined), latest = false): Take {
+function source(rng: Rng, all: Fact[] | (() => Fact | undefined)): Take {
   const last: Fact[] = [];
   const alike = (f: Fact) => last.some((l) => l.r === f.r || l.nums.some((n, i) => n === f.nums[i] && f.op !== '/'));
   const give = (f: Fact) => { last.push(f); if (last.length > 1) last.shift(); return f; };
@@ -50,7 +50,7 @@ function source(rng: Rng, all: Fact[] | (() => Fact | undefined), latest = false
       for (let tries = 0; tries < 4000; tries++) {
         const f = all();
         if (!f) { if (tries > 1000 && !used.size) return undefined; continue; }
-        if (used.has(keyOf(f)) || !accept(f) || (easy(f) && !(latest && tries > 2000)) || (tries < 200 && alike(f))) continue;
+        if (used.has(keyOf(f)) || !accept(f) || (easy(f) && tries <= 2000) || (tries < 200 && alike(f))) continue;
         used.add(keyOf(f));
         return give(f);
       }
@@ -59,19 +59,11 @@ function source(rng: Rng, all: Fact[] | (() => Fact | undefined), latest = false
   }
   const unique = [...new Map(all.map((f) => [keyOf(f), f])).values()];
   const mixed = rng.shuffle(unique);
-  const hard = mixed.filter((f) => !easy(f));
-  const soft = mixed.filter(easy);
-  const line = [...hard, ...soft];
-  /** In older sheets with small ranges, sums may come back in another kind of question. Now they never do. */
-  const usedBy = new Map<string, Set<string>>();
-  const mark = (kind: string, f: Fact) => { usedBy.set(kind, (usedBy.get(kind) ?? new Set()).add(keyOf(f))); return give(f); };
-  return (accept, kind) => {
+  const line = [...mixed.filter((f) => !easy(f)), ...mixed.filter(easy)];
+  return (accept) => {
     let at = line.findIndex((f) => accept(f) && !alike(f));
     if (at < 0) at = line.findIndex(accept);
-    if (at >= 0) return mark(kind, line.splice(at, 1)[0]);
-    if (latest) return undefined;
-    const again = [...hard, ...soft].find((f) => accept(f) && !usedBy.get(kind)?.has(keyOf(f)));
-    return again && mark(kind, again);
+    return at < 0 ? undefined : give(line.splice(at, 1)[0]);
   };
 }
 
@@ -79,11 +71,11 @@ const within = (n: number, [lo, hi]: [number, number]) => n >= lo && n <= hi;
 /** Few enough pairs to list them all, which guarantees none are missed. */
 const SMALL = 15000;
 
-function pairs(rng: Rng, a: [number, number], b: [number, number], build: (x: number, y: number) => Fact | undefined, pick: (rng: Rng, r: [number, number]) => number = (g, r) => g.int(...r), latest = false): Take {
+function pairs(rng: Rng, a: [number, number], b: [number, number], build: (x: number, y: number) => Fact | undefined, pick: (rng: Rng, r: [number, number]) => number = (g, r) => g.int(...r)): Take {
   const size = (a[1] - a[0] + 1) * (b[1] - b[0] + 1);
   return source(rng, size <= SMALL
     ? range(...a).flatMap((x) => range(...b).map((y) => build(x, y))).filter((f) => f !== undefined)
-    : () => build(pick(rng, a), pick(rng, b)), latest);
+    : () => build(pick(rng, a), pick(rng, b)));
 }
 
 /** A number from a range. Short and long numbers are equally likely, or a range like 10 to 9999 would give almost only 4 digits. */
@@ -107,9 +99,6 @@ function noCarry(rng: Rng, first: number, count: number, [lo, hi]: [number, numb
   return nums;
 }
 
-/** From this content version on, settings that only just allow a sum are searched harder, and no sum is used twice. */
-const HARDER_LOOK = { since: 7 };
-
 const wantsCarry = (ctx: Ctx) => {
   const want = ctx.one('carry') ?? 'any';
   return (nums: number[], op: Op) => want === 'any' || carries(nums, op) === (want === 'yes');
@@ -122,44 +111,40 @@ function addSource(ctx: Ctx, rng: Rng): Take {
     const r = nums.reduce((a, b) => a + b);
     return within(r, sum) && carry(nums, '+') ? { op: '+', nums, r } : undefined;
   };
-  if (ctx.live({ since: 4 })) {
-    const two = ctx.range('two');
-    const rest = ctx.one('terms') === '3' ? 2 : 1;
-    if (rest === 1 && (num[1] - num[0] + 1) * (two[1] - two[0] + 1) <= SMALL) return pairs(rng, num, two, (x, y) => build([x, y]), undefined, ctx.live(HARDER_LOOK));
-    return source(rng, () => {
-      if (ctx.live(HARDER_LOOK) && ctx.one('carry') === 'no') {
-        const nums = noCarry(rng, anyLength(rng, num), rest, two);
-        return nums.slice(1).every((n) => within(n, two)) ? build(nums) : undefined;
-      }
-      const nums = [anyLength(rng, num), ...(rest === 2 ? [anyLength(rng, two)] : [])];
-      const sofar = nums.reduce((a, b) => a + b);
-      // The last number is chosen to land in the range of answers.
-      const last: [number, number] = [Math.max(two[0], sum[0] - sofar), Math.min(two[1], sum[1] - sofar)];
-      return last[0] <= last[1] ? build([...nums, anyLength(rng, last)]) : undefined;
-    }, ctx.live(HARDER_LOOK));
-  }
-  if (ctx.one('terms') === '3') return source(rng, () => build([0, 0, 0].map(() => rng.int(...num))));
-  return pairs(rng, num, num, (x, y) => build([x, y]));
+  const two = ctx.range('two');
+  const rest = ctx.one('terms') === '3' ? 2 : 1;
+  if (rest === 1 && (num[1] - num[0] + 1) * (two[1] - two[0] + 1) <= SMALL) return pairs(rng, num, two, (x, y) => build([x, y]));
+  return source(rng, () => {
+    if (ctx.one('carry') === 'no') {
+      const nums = noCarry(rng, anyLength(rng, num), rest, two);
+      return nums.slice(1).every((n) => within(n, two)) ? build(nums) : undefined;
+    }
+    const nums = [anyLength(rng, num), ...(rest === 2 ? [anyLength(rng, two)] : [])];
+    const sofar = nums.reduce((a, b) => a + b);
+    // The last number is chosen to land in the range of answers.
+    const last: [number, number] = [Math.max(two[0], sum[0] - sofar), Math.min(two[1], sum[1] - sofar)];
+    return last[0] <= last[1] ? build([...nums, anyLength(rng, last)]) : undefined;
+  });
 }
 
 function subSource(ctx: Ctx, rng: Rng): Take {
   const carry = wantsCarry(ctx);
   const [num, off] = [ctx.range('num'), ctx.range('take')];
   const build = (x: number, y: number): Fact | undefined => (x >= y && carry([x, y], '-') ? { op: '-', nums: [x, y], r: x - y } : undefined);
-  if (ctx.live({ since: 4 }) && (num[1] - num[0] + 1) * (off[1] - off[0] + 1) > SMALL) {
+  if ((num[1] - num[0] + 1) * (off[1] - off[0] + 1) > SMALL) {
     return source(rng, () => {
       const x = anyLength(rng, num);
       return x >= off[0] ? build(x, anyLength(rng, [off[0], Math.min(off[1], x)])) : undefined;
-    }, ctx.live(HARDER_LOOK));
+    });
   }
-  return pairs(rng, num, off, build, undefined, ctx.live(HARDER_LOOK));
+  return pairs(rng, num, off, build);
 }
 
 const tables = (ctx: Ctx) => ctx.many('tables').map(Number);
 
 const mulSource = (ctx: Ctx, rng: Rng) => (ctx.params.long
-  ? pairs(rng, ctx.range('num'), ctx.range('two'), (x, y) => ({ op: '*', nums: [x, y], r: x * y }), anyLength, ctx.live(HARDER_LOOK))
-  : source(rng, tables(ctx).flatMap((x) => range(...ctx.range('by')).map((y): Fact => ({ op: '*', nums: [x, y], r: x * y }))), ctx.live(HARDER_LOOK)));
+  ? pairs(rng, ctx.range('num'), ctx.range('two'), (x, y) => ({ op: '*', nums: [x, y], r: x * y }), anyLength)
+  : source(rng, tables(ctx).flatMap((x) => range(...ctx.range('by')).map((y): Fact => ({ op: '*', nums: [x, y], r: x * y })))));
 
 /** Long division: any divisor, with an answer of 10 or more wherever the ranges allow one. */
 function longDivSource(ctx: Ctx, rng: Rng): Take {
@@ -172,16 +157,15 @@ function longDivSource(ctx: Ctx, rng: Rng): Take {
     if (least > most) return undefined;
     const r = anyLength(rng, [least, most]);
     return { op: '/', nums: [r * y + left, y], r, ...(rem !== 'no' && { rem: left }) };
-  }, ctx.live(HARDER_LOOK));
-  return rem === 'mix' ? inTurn(ctx, from(false), from(true)) : from(rem === 'yes');
+  });
+  return rem === 'mix' ? inTurn(from(false), from(true)) : from(rem === 'yes');
 }
 
 /** Exact and left over by turns, starting with one that leaves something over. */
-function inTurn(ctx: Ctx, exact: Take, over: Take): Take {
+function inTurn(exact: Take, over: Take): Take {
   // Each kind of question takes its own turns, or two kinds would always get one sort each.
-  const own = ctx.live({ since: 7 });
   const turns = new Map<string, number>();
-  const next = (kind: string) => { const n = turns.get(own ? kind : '') ?? 0; turns.set(own ? kind : '', n + 1); return n; };
+  const next = (kind: string) => { const n = turns.get(kind) ?? 0; turns.set(kind, n + 1); return n; };
   return (accept, kind) => (next(kind) % 2 ? exact(accept, kind) ?? over(accept, kind) : over(accept, kind) ?? exact(accept, kind));
 }
 
@@ -191,14 +175,14 @@ function divSource(ctx: Ctx, rng: Rng): Take {
   // Built backwards from the table, so what is left over is always exactly what was meant.
   const exact = tables(ctx).flatMap((y) => range(...ctx.range('by')).map((r): Fact => ({ op: '/', nums: [r * y, y], r })));
   const over = tables(ctx).flatMap((y) => range(...ctx.range('by')).flatMap((r) => range(1, y - 1).map((left): Fact => ({ op: '/', nums: [r * y + left, y], r, rem: left }))));
-  if (rem === 'no') return source(rng, exact, ctx.live(HARDER_LOOK));
-  if (rem === 'yes') return source(rng, over, ctx.live(HARDER_LOOK));
+  if (rem === 'no') return source(rng, exact);
+  if (rem === 'yes') return source(rng, over);
   // A box for what is left over is always shown, or its absence would give the answer away.
-  return inTurn(ctx, source(rng, exact.map((f) => ({ ...f, rem: 0 })), ctx.live(HARDER_LOOK)), source(rng, over, ctx.live(HARDER_LOOK)));
+  return inTurn(source(rng, exact.map((f) => ({ ...f, rem: 0 }))), source(rng, over));
 }
 
 /** A wrong answer a child might really give. */
-function slip(rng: Rng, { op, nums, r }: Fact, long = false, latest = false): number {
+function slip(rng: Rng, { op, nums, r }: Fact, long = false): number {
   const [a, b] = nums;
   const near = [r + 1, r - 1];
   if (op === '+') {
@@ -209,12 +193,12 @@ function slip(rng: Rng, { op, nums, r }: Fact, long = false, latest = false): nu
   if (op === '-') {
     if (a > 20) near.push(r + 10);
     // Taking the smaller digit from the larger, whichever way round it is.
-    const flipped = [1, 10, 100, 1000, ...(latest ? [10000] : [])].reduce((t, p) => t + p * Math.abs((Math.floor(a / p) % 10) - (Math.floor(b / p) % 10)), 0);
+    const flipped = [1, 10, 100, 1000, 10000].reduce((t, p) => t + p * Math.abs((Math.floor(a / p) % 10) - (Math.floor(b / p) % 10)), 0);
     near.push(flipped, flipped);
   }
   // In long multiplication: a slip in the tens, or the second row not moved along.
   if (op === '*' && long) near.push(r + 10, r - 10, r + 100, b > 9 ? a * (b % 10) + a * Math.floor(b / 10) : r - a);
-  else if (op === '*') near.push(r + a, r - a, ...(latest && r > 100 ? [] : [a + b]));
+  else if (op === '*') near.push(r + a, r - a, ...(r > 100 ? [] : [a + b]));
   if (op === '/') near.push(r + 2);
   // In long division: a zero left out of the answer, or a slip in the tens.
   if (op === '/' && long) near.push(...(/0/.test(String(r)) ? [Number(String(r).replace('0', '')), Number(String(r).replace('0', ''))] : []), r + 10, ...(r > 19 ? [r - 10] : []));
@@ -231,7 +215,7 @@ export function factStream(op: Op) {
     const pics = extra.shuffle(COUNTABLE);
     let turn = 0;
     const long = Boolean(ctx.params.long);
-    const split = op === '+' && ctx.live({ since: 4 }) && String(ctx.range('num')) !== String(ctx.range('two'));
+    const split = op === '+' && String(ctx.range('num')) !== String(ctx.range('two'));
     /** Not every sum suits every kind of question. */
     const suits: Record<string, (f: Fact) => boolean> = {
       pics: (f) => f.nums.length === 2 && f.nums.every((n) => n >= 1 && n <= 5),
@@ -271,7 +255,7 @@ export function factStream(op: Op) {
       if (kind === 'column' && op === '*' && fact.nums[1] > 9) item.tall = 72;
       // One step for each digit the answer could have. The answer's own length would be a hint.
       if (kind === 'longDiv') item.tall = 22 + 16 * (String(fact.nums[0]).length - String(fact.nums[1]).length + 1);
-      if (kind === 'check') item.claim = extra.next() < 0.5 ? fact.r : slip(extra, fact, long, ctx.live({ since: 7 }));
+      if (kind === 'check') item.claim = extra.next() < 0.5 ? fact.r : slip(extra, fact, long);
       return item;
     };
     return lineUp(ctx, (kind) => {
@@ -295,34 +279,21 @@ function columnsFor({ kind, fact: { op, nums, r, rem }, gap }: FactItem): number
 }
 
 function gridItem(ctx: Ctx, rng: Rng, op: Op): GridItem | undefined {
-  const latest = ctx.live({ since: 4 });
   /** A few numbers stand in for a long range. */
-  const some = (r: [number, number]) => (latest && r[1] - r[0] > 100 ? range(1, 40).map(() => anyLength(rng, r)).filter((n, i, all) => all.indexOf(n) === i) : range(...r));
-  const [side, top] = op === '*' ? [tables(ctx), some(ctx.range('by'))] : [some(ctx.range('num')), some(ctx.range(latest ? 'two' : 'num'))];
+  const some = (r: [number, number]) => (r[1] - r[0] > 100 ? range(1, 40).map(() => anyLength(rng, r)).filter((n, i, all) => all.indexOf(n) === i) : range(...r));
+  const [side, top] = op === '*' ? [tables(ctx), some(ctx.range('by'))] : [some(ctx.range('num')), some(ctx.range('two'))];
   const useful = (list: number[]) => (list.filter((n) => n > 1).length > 3 ? list.filter((n) => n > 1) : list);
-  const strict = ctx.live({ since: 7 });
   // A table adds two numbers at a time.
-  if (strict && op === '+' && ctx.one('terms') === '3') return undefined;
+  if (op === '+' && ctx.one('terms') === '3') return undefined;
   const carry = wantsCarry(ctx);
-  if (strict) {
-    // The side is drawn first, then the top from only those numbers that suit every row.
-    const suits = (x: number, y: number) => op !== '+' || (within(x + y, ctx.range('sum')) && carry([x, y], '+'));
-    for (let tries = 0; tries < 200; tries++) {
-      const pick = (list: number[], n: number) => rng.shuffle(list).slice(0, n).sort((a, b) => a - b);
-      const down = pick(useful(side), 3);
-      if (down.length < 2) return undefined;
-      const across = pick(useful(top.filter((y) => down.every((x) => suits(x, y)))), 3);
-      if (across.length === 3) return { ...base('grid', `grid${down}${op}${across}`), op, down, across };
-    }
-    return undefined;
-  }
+  // The side is drawn first, then the top from only those numbers that suit every row.
+  const suits = (x: number, y: number) => op !== '+' || (within(x + y, ctx.range('sum')) && carry([x, y], '+'));
+  const pick = (list: number[], n: number) => rng.shuffle(list).slice(0, n).sort((a, b) => a - b);
   for (let tries = 0; tries < 200; tries++) {
-    const up = (list: number[], n: number) => rng.shuffle(useful(list)).slice(0, n).sort((a, b) => a - b);
-    const [down, across] = [up(side, 3), up(top, 3)];
-    if (down.length < 2 || across.length < 3) return undefined;
-    if (op === '+' && !within(down[down.length - 1] + across[2], [0, ctx.range('sum')[1]])) continue;
-    if (latest && op === '+' && down[0] + across[0] < ctx.range('sum')[0]) continue;
-    return { ...base('grid', `grid${down}${op}${across}`), op, down, across };
+    const down = pick(useful(side), 3);
+    if (down.length < 2) return undefined;
+    const across = pick(useful(top.filter((y) => down.every((x) => suits(x, y)))), 3);
+    if (across.length === 3) return { ...base('grid', `grid${down}${op}${across}`), op, down, across };
   }
   return undefined;
 }

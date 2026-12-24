@@ -10,11 +10,6 @@ export type Setting = {
   label: string;
   /** Only matters, and is only shown, while another setting has one of these values. */
   when?: Condition | Condition[];
-  /** The content version that added this setting. Sheets from before it take the value of the setting it is "like". */
-  since?: number;
-  like?: string;
-  /** Where sheets from before a content version started. Codes only hold what differs from the start. */
-  was?: { before: number; easier: Value; harder: Value };
 } & (
   /** One that follows others is worked out again, by the pack's rule, whenever one of them changes. */
   | { type: 'range'; follows?: { rule: string; of: string[] }; min: number; max: number; easier: [number, number]; harder: [number, number] }
@@ -43,7 +38,7 @@ export interface KindView<I extends Item = any> {
 }
 
 export interface Skill {
-  /** Printed at the start of the sheet code. Never reuse or change it. */
+  /** Its name in what phones have saved, so never reuse or change it. */
   code: string;
   /** The level it belongs to, counted from 1 in the pack's "levels". Not to be confused with Level, the easier or harder start. */
   rung: number;
@@ -54,7 +49,8 @@ export interface Skill {
   count: Record<Level, number>;
   /** Pages a new sheet may fill. One unless said otherwise. */
   pages?: number;
-  kinds: { options: string[]; easier: string[]; harder: string[] };
+  /** On a sheet with other topics, a skill starts with only its first kind. "together" keeps them all, as for questions about one story. */
+  kinds: { options: string[]; easier: string[]; harder: string[]; together?: boolean };
   settings: Setting[];
   reviewed: boolean;
 }
@@ -113,8 +109,6 @@ export interface Ctx {
   /** A generator of its own for each label, so one choice never disturbs another. */
   rng(label: string): Rng;
   taught: ReadonlySet<string>;
-  /** True if a content entry existed when this sheet's code was made. */
-  live(entry: { since?: number; until?: number }): boolean;
 }
 
 export interface Fmt { n(x: number | string): string }
@@ -123,7 +117,6 @@ export interface SubjectPack {
   id: string;
   order: number;
   name: Bilingual;
-  contentVersion: number;
   /** What each level is about, easiest first. A child can be at different levels in different subjects. */
   levels: string[];
   skills: Skill[];
@@ -138,7 +131,6 @@ export interface SubjectPack {
 
 export interface SheetSpec {
   skill: string;
-  /** The starting point the settings are written against in the code. */
   level: Level;
   values: Values;
   /** Which questions of the line are on the sheet, in order. */
@@ -146,6 +138,5 @@ export interface SheetSpec {
   seed: number;
   devanagariDigits: boolean;
   example: boolean;
-  contentVersion: number;
   taught: string[];
 }

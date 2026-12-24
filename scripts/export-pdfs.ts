@@ -1,6 +1,6 @@
 // Prints every skill to PDF through the real app and checks each page for clipped or overlapping content.
 // npm run pdfs            a PDF of every skill, easier and harder, with its answer key
-// npm run pdfs -- M       only skills whose code starts with M
+// npm run pdfs -- M       only skills whose code starts with M, and no sheets with several topics
 // npm run pdfs:all        the same, plus full pages with every question type and many random settings
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
@@ -20,6 +20,8 @@ const letters = read('src/packs/hindi/letters.json');
 const everything = letters.sections.flatMap((s: any) => s.sets.flatMap((x: any) => x.tokens.map((t: any) => t.id)));
 
 type Job = { skill: string; level: string; count: number; seed: number; pages: number; values?: Record<string, unknown>; pdf?: string; digits?: boolean };
+/** A sheet with several topics. */
+type Mixed = { skills: string[]; level: string; pages?: number; all?: boolean; seed: number; pdf?: string };
 const jobs: Job[] = [];
 const FULL = 60;
 let roll = 1;
@@ -46,6 +48,19 @@ for (const s of skills) {
   if (all) {
     for (const kind of s.kinds.options) jobs.push({ skill: s.code, level: 'harder', count: FULL, pages: 2, seed: 11, values: { kinds: [kind] } });
     for (let i = 0; i < 25; i++) jobs.push({ skill: s.code, level: 'harder', count: FULL, pages: 1 + (i % 4), seed: 1000 + i, values: anySettings(s), digits: i % 5 === 0 });
+  }
+}
+
+// Topics that share a heading, that have a story or price list between them, and from two subjects.
+const mixes: Mixed[] = [];
+if (!only.length || all) {
+  for (const skills of [['M13', 'M14'], ['H06', 'H07', 'H08'], ['M04', 'M25', 'M09'], ['H27', 'M15'], ['H18', 'M24', 'H28', 'M21']]) {
+    for (const level of ['easier', 'harder']) mixes.push({ skills, level, seed: 4242, pdf: `mix-${skills.join('-')}-${level}.pdf` });
+  }
+  for (const level of ['easier', 'harder']) mixes.push({ skills: skills.map((s) => s.code), level, seed: 4242, pdf: `mix-everything-${level}.pdf` });
+  for (let i = 0; i < (all ? 150 : 20); i++) {
+    const codes = [...new Set(Array.from({ length: 2 + (i % 9) }).map(() => skills[random(skills.length)].code))];
+    if (codes.length > 1) mixes.push({ skills: codes, level: i % 2 ? 'easier' : 'harder', pages: 1 + (i % 4), all: i % 3 === 0, seed: 500 + i });
   }
 }
 
@@ -90,19 +105,31 @@ function audit(): string[] {
   return [...new Set(problems)];
 }
 
-// The app's own code turns settings into a sheet code. Opening the code in the page is far quicker than
-// reloading the app each time, and checks that codes work.
+// The app's own code makes each sheet, and the built app's page, with its styles and fonts, prints it. That is far
+// quicker than choosing every setting on the screen.
 const dev = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
-const { encodeSpec } = await dev.ssrLoadModule('/src/core/code.ts');
-const { firstPicks } = await dev.ssrLoadModule('/src/core/generate.ts');
+const { firstPicks, generateSheet, makePaper, shareOut } = await dev.ssrLoadModule('/src/core/generate.ts');
 const { fillValues, findSkill } = await dev.ssrLoadModule('/src/core/packs.ts');
-function codeFor(job: Job): string {
+const { keyPages, sheetPages } = await dev.ssrLoadModule('/src/sheet/render.ts');
+const htmlOf = (specs: unknown[]) => { const paper = makePaper(specs.map(generateSheet)); return paper.topics.length ? [...sheetPages(paper), ...keyPages(paper)].join('') : ''; };
+function make(job: Job): string {
   const spec = {
     skill: job.skill, level: job.level, values: fillValues(job.skill, job.level, job.values), picks: [0], seed: job.seed, example: true,
-    devanagariDigits: Boolean(job.digits), contentVersion: findSkill(job.skill).pack.contentVersion, taught: job.skill.startsWith('H') ? everything : [],
+    devanagariDigits: Boolean(job.digits), taught: job.skill.startsWith('H') ? everything : [],
   };
   const picks = firstPicks(spec, job.count, job.pages);
-  return encodeSpec({ ...spec, picks: picks.length ? picks : [0] });
+  return htmlOf([{ ...spec, picks: picks.length ? picks : [0] }]);
+}
+function makeMix(mix: Mixed): string {
+  const specs = mix.skills.map((skill) => {
+    const values = fillValues(skill, mix.level);
+    return {
+      skill, level: mix.level, values: mix.all || findSkill(skill).skill.kinds.together ? values : { ...values, kinds: values.kinds.slice(0, 1) }, picks: [] as number[], seed: mix.seed, example: true,
+      devanagariDigits: false, taught: skill.startsWith('H') ? everything : [],
+    };
+  });
+  const picks = shareOut(specs.map((spec) => ({ spec, keep: 0, limit: mix.pages ? FULL : findSkill(spec.skill).skill.count[mix.level] })), mix.pages);
+  return htmlOf(specs.map((spec, i) => ({ ...spec, picks: picks[i] })));
 }
 
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' });
@@ -110,26 +137,28 @@ const url = server.resolvedUrls!.local[0];
 let bad = 0;
 let empty = 0;
 let printed = 0;
-const queue = [...jobs];
+const queue: { html: () => string; name: string; most: number; pdf?: string }[] = [
+  ...jobs.map((j) => ({ html: () => make(j), most: j.pages, pdf: j.pdf, name: `${j.skill} ${j.level} seed ${j.seed}${j.digits ? ' देव' : ''} ${j.values ? JSON.stringify(j.values) : ''}` })),
+  // One question of every topic is always printed, so these can need more pages than were asked for.
+  ...mixes.map((m) => ({ html: () => makeMix(m), most: Infinity, pdf: m.pdf, name: `${m.skills.join(' + ')} ${m.level} seed ${m.seed}` })),
+];
+const made = queue.length;
 
 async function run(page: Page) {
   await page.goto(url);
   await page.emulateMedia({ media: 'print' });
   for (let job = queue.shift(); job; job = queue.shift()) {
-    await page.evaluate((code) => new Promise<void>((done) => {
-      addEventListener('hashchange', () => document.fonts.ready.then(() => done()), { once: true });
-      location.hash = code;
-    }), codeFor(job));
+    await page.evaluate((html) => { document.querySelector('#print')!.innerHTML = html; return document.fonts.ready.then(() => undefined); }, job.html());
     const pages = await page.locator('#print .page').count();
     if (!pages) { empty++; continue; }
     const problems = await page.evaluate(audit);
     const sheets = pages - await page.locator('#print .page.key').count();
-    if (sheets > job.pages || sheets === pages) problems.push(`expected at most ${job.pages} pages and a key, found ${sheets} of ${pages}`);
+    if (sheets > job.most || sheets === pages) problems.push(`expected at most ${job.most} pages and a key, found ${sheets} of ${pages}`);
     printed += pages;
     if (job.pdf) await page.pdf({ path: `${out}/${job.pdf}`, preferCSSPageSize: true, printBackground: false });
     if (problems.length) {
       bad++;
-      console.log(`${job.skill} ${job.level} seed ${job.seed}${job.digits ? ' देव' : ''} ${job.values ? JSON.stringify(job.values) : ''}\n  ${problems.slice(0, 4).join('\n  ')}`);
+      console.log(`${job.name}\n  ${problems.slice(0, 4).join('\n  ')}`);
     }
   }
 }
@@ -141,5 +170,5 @@ await Promise.all(Array.from({ length: WORKERS }, async () => {
 }));
 await server.close();
 await dev.close();
-console.log(`${jobs.length - empty} sheets checked (${printed} pages), ${bad} with problems, ${empty} settings with no possible questions, ${jobs.filter((j) => j.pdf).length} PDFs in ${out}/`);
+console.log(`${made - empty} sheets checked (${printed} pages), ${bad} with problems, ${empty} settings with no possible questions, ${[...jobs, ...mixes].filter((j) => j.pdf).length} PDFs in ${out}/`);
 process.exit(bad ? 1 : 0);
