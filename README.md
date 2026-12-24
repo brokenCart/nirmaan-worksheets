@@ -3,7 +3,7 @@
 Makes printable A4 worksheets in Hindi and maths, with answer keys, for volunteers teaching small groups.
 It is a static web app: no server, no login, no AI, and it works offline after the first visit.
 
-**Use it: https://brokencart.github.io/nirmaan-worksheets/**
+**Use it: https://nirmaan-worksheets.vercel.app/**
 
 ## Run it
 
