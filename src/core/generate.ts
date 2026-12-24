@@ -161,11 +161,41 @@ function paginate(blocks: Block[]): Page[] {
 const lined = (picks: number[]) => Math.max(0, ...picks) + 1 + SPARE;
 const pagesFor = (spec: SheetSpec, picks: number[], stream: Stream) => paginate([{ intro: stream.intro, groups: group(spec, stream, picks) }]).length;
 
+/** Whether two places in the line hold questions about the same thing, such as one letter, which must not come one after the other. */
+export function alike({ items }: Stream, a: number, b: number): boolean {
+  return a === b || (items[a]?.apart !== undefined && items[a].apart === items[b]?.apart);
+}
+const canFollow = (stream: Stream, picks: number[], at: number) => !picks.length || !alike(stream, picks[picks.length - 1], at);
+
+/**
+ * The same picks, moved as little as possible so that no two alike are together. When there are too many
+ * alike to keep apart, the extra ones are left out.
+ */
+function spaced(picks: number[], stream: Stream): number[] {
+  const out: number[] = [];
+  const left = [...picks];
+  while (left.length) {
+    const next = left.findIndex((p) => canFollow(stream, out, p));
+    if (next >= 0) { out.push(...left.splice(next, 1)); continue; }
+    // Only ones like the last are left, so look for a gap further back.
+    const p = left.shift()!;
+    const gap = out.findIndex((q, i) => !alike(stream, p, q) && (!i || !alike(stream, p, out[i - 1])));
+    if (gap >= 0) out.splice(gap, 0, p);
+  }
+  return out;
+}
+
 /** Adds the next unused questions of the line until there are "count", or no more. */
 function grow(picks: number[], count: number, stream: Stream): number[] {
   const used = new Set(picks);
   const more = stream.items.map((_, i) => i).filter((i) => !used.has(i));
-  return [...picks, ...more.slice(0, Math.max(0, Math.min(count, MAX_QUESTIONS) - picks.length))];
+  const out = [...picks];
+  while (out.length < Math.min(count, MAX_QUESTIONS)) {
+    const next = more.findIndex((i) => canFollow(stream, out, i));
+    if (next < 0) break;
+    out.push(...more.splice(next, 1));
+  }
+  return out;
 }
 
 /** Takes questions off the end until the rest fit on so many pages. */
@@ -183,7 +213,7 @@ function fill(spec: SheetSpec, wanted: number[], count: number, pages: number, s
   const later = [...wanted.slice(picks.length + 1), ...stream.items.map((_, i) => i).filter((i) => !used.has(i))];
   for (const at of later) {
     if (picks.length >= Math.min(count, MAX_QUESTIONS)) break;
-    if (pagesFor(spec, [...picks, at], stream) <= pages) picks.push(at);
+    if (canFollow(stream, picks, at) && pagesFor(spec, [...picks, at], stream) <= pages) picks.push(at);
   }
   return picks;
 }
@@ -205,7 +235,7 @@ export function withCount(sheet: Sheet, count: number): number[] {
   const { spec } = sheet;
   count = Math.min(count, MAX_QUESTIONS);
   if (count <= spec.picks.length) return spec.picks.slice(0, Math.max(1, count));
-  return grow(spec.picks, count, streamFor(spec, Math.max(lined(spec.picks), count + spec.picks.length)));
+  return grow(spec.picks, count, streamFor(spec, Math.max(lined(spec.picks), count + spec.picks.length + SPARE)));
 }
 
 /** The same questions, with enough added or taken off the end to fill so many pages. */
@@ -230,14 +260,42 @@ export function withOneMore(sheet: Sheet): number[] | null {
 
 /** Swaps one question for the next unused one of the same kind. */
 export function withSwap(sheet: Sheet, slot: number): number[] | null {
-  const { picks } = sheet.spec;
-  const { items } = sheet.stream;
-  const kind = items[picks[slot]].kind;
-  const free = items.map((_, i) => i).filter((i) => !picks.includes(i) && items[i].kind === kind);
+  const { spec: { picks }, stream, fmt } = sheet;
+  const { items } = stream;
+  const now = items[picks[slot]];
+  const view = findSkill(sheet.spec.skill).pack.views[now.kind];
+  const beside = [picks[slot - 1], picks[slot + 1]].filter((p) => p !== undefined);
+  const fits = items.map((_, i) => i).filter((i) => !picks.includes(i) && items[i].kind === now.kind && !beside.some((p) => alike(stream, p, i))
+    // Another question about the same letter is only a swap if it looks different.
+    && !(alike(stream, picks[slot], i) && view.question(items[i], fmt) === view.question(now, fmt)));
+  // Best is something not on the sheet yet, then at least something else.
+  const fresh = fits.filter((i) => !picks.some((p) => alike(stream, p, i)));
+  const other = fits.filter((i) => !alike(stream, picks[slot], i));
+  const free = [fresh, other, fits].find((list) => list.length) ?? [];
   // Prefer one further along, so tapping again does not bring back the question just removed.
   const at = free.find((i) => i > picks[slot] && i >= picks.length) ?? free[0];
   if (at === undefined) return null;
   return picks.map((p, i) => (i === slot ? at : p));
+}
+
+/** Takes one question off. The rest stay, and move only if two alike would otherwise come together. */
+export function without(sheet: Sheet, slot: number): number[] {
+  const { spec: { picks }, stream } = sheet;
+  const rest = spaced(picks.filter((_, i) => i !== slot), stream);
+  // One that had to be left out is made up for, but not with the thing just taken off.
+  while (rest.length < picks.length - 1) {
+    const next = stream.items.findIndex((_, i) => !picks.includes(i) && !alike(stream, picks[slot], i) && canFollow(stream, rest, i));
+    if (next < 0) break;
+    rest.push(next);
+  }
+  return rest;
+}
+
+/** Puts things chosen by hand on the sheet, or takes them off with every question about them. */
+export function withChosen({ stream }: Sheet, picks: number[], chosen: number[], on: boolean): number[] {
+  const has = (list: number[], at: number) => list.some((p) => alike(stream, p, at));
+  if (on) return [...picks, ...chosen.filter((at) => !has(picks, at))].slice(0, MAX_QUESTIONS);
+  return spaced(picks.filter((p) => !has(chosen, p)), stream);
 }
 
 export function generateSheet(spec: SheetSpec): Sheet {
@@ -298,7 +356,7 @@ export function shareOut(shares: Share[], pages?: number): number[][] {
     const picks = topics.map((t) => t.had.slice(0, t.keep));
     const used = new Set(topics.flatMap((t, i) => [...t.stream.examples, ...picks[i].map((p) => t.items[p])].map(t.name)));
     const lay = (i: number) => group(topics[i].spec, topics[i].stream, picks[i]);
-    const next = (i: number) => topics[i].line.find((p) => !picks[i].includes(p) && !used.has(topics[i].name(topics[i].items[p])));
+    const next = (i: number) => topics[i].line.find((p) => !picks[i].includes(p) && !used.has(topics[i].name(topics[i].items[p])) && canFollow(topics[i].stream, picks[i], p));
     const give = (i: number, at: number) => { picks[i].push(at); used.add(topics[i].name(topics[i].items[at])); };
     // Everyone gets one, whatever the room, so that no topic is missing from the sheet.
     topics.forEach((t, i) => { if (!picks[i].length && t.line.length) give(i, next(i) ?? t.line[0]); });

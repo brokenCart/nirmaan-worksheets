@@ -67,6 +67,8 @@ export interface Item {
   kind: string;
   /** Two items with the same key are the same question. */
   key: string;
+  /** Questions that share this never come one after the other, e.g. two about the same letter. */
+  apart?: string;
   /** Practice text a child must read, checked against the ticked letters. */
   reads: string[];
   reviewed: boolean;
@@ -92,7 +94,7 @@ export interface Stream {
   /** Set when no sheet can be made yet. */
   blocked?: Notice;
   notice?: Notice;
-  /** What the items are called when they can be chosen by hand, e.g. "words". The line is then complete. */
+  /** What the items are called when they can be chosen by hand, e.g. "words". Each of them is then in the line at least once, whatever its length. */
   choose?: string;
   /** Shared content above the questions, such as a story, and its height in mm. A short one can be printed on every page. */
   intro?: { html(f: Fmt): string; height: number; everyPage?: boolean };

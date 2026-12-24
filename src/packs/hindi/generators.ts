@@ -224,32 +224,58 @@ export function letters(ctx: Ctx): Stream {
     return rng.shuffle(ticked.filter((l) => l !== letter && !avoid.includes(l)))
       .sort((a, b) => Number(lookalike(letter, b) === wanted) - Number(lookalike(letter, a) === wanted)).slice(0, n);
   };
-  const base = (letter: string): LetterItem => ({ kind, key: letter, label: letter, reads: [letter], reviewed: true, letter, row: [], trace: 0 });
+  const base = (letter: string, row: string[] = []): LetterItem =>
+    ({ kind, key: [letter, ...row].join(' '), label: letter, apart: letter, reads: [letter, ...row], reviewed: true, letter, row, trace: 0 });
 
-  let items: LetterItem[];
+  /** What to ask about, and a question about one of them, arranged afresh each time. */
+  let line: (() => LetterItem)[];
   if (kind === 'first') {
     const pool = letterData.pictures.filter((p) => ctx.taught.has(p.letter));
     if (pool.length < 3) return needLetters(5);
-    items = rng.shuffle(pool).map((p) => {
+    line = rng.shuffle(pool).map((p) => () => {
       const row = rng.shuffle([p.letter, ...others(p.letter, Number(ctx.one('choices')) - 1, p.notWith)]);
-      return { ...base(p.letter), reads: row, reviewed: p.reviewed, pic: p.pic, hi: p.hi, en: p.en, row };
-    }).filter((i) => i.row.length > 1);
+      return { ...base(p.letter, row), reviewed: p.reviewed, pic: p.pic, hi: p.hi, en: p.en };
+    });
   } else {
-    items = rng.shuffle(ticked).map((letter) => {
+    line = rng.shuffle(ticked).map((letter) => () => {
       if (kind === 'traceLetter') return { ...base(letter), trace: Number(ctx.one('trace')) };
       const cells = Number(ctx.one('cells'));
       // Two or three to find, so counting to two is not enough.
       const targets = cells > 5 ? rng.int(2, 3) : 2;
       const row = rng.shuffle([...cycle([letter], targets), ...cycle(others(letter, cells - targets), cells - targets)]);
-      return { ...base(letter), reads: [letter, ...row], row };
+      return base(letter, row);
     });
   }
+  const once = line.map((ask) => ({ ask, item: ask() })).filter(({ item }) => kind === 'traceLetter' || item.row.length > 1);
+  const items = once.map(({ item }) => item);
   const usable = items.length;
   // With very few, the example would give away one of the answers.
   const examples = usable > 3 ? [items.pop()!] : [];
+  const few = items.length < 5;
+
+  // Every letter has had a turn. Go round again, in a new order and with new rows, until there are enough.
+  // One more round at least, so that the letter in the example can be chosen by hand too.
+  const want = Math.max(ctx.want, usable * 2);
+  const seen = new Set(once.map(({ item }) => item.key));
+  for (let turn = 2, added = true; added && items.length < want; turn++) {
+    added = false;
+    const round = rng.shuffle(once);
+    if (round[0]?.item.letter === items[items.length - 1]?.letter) round.push(round.shift()!);
+    for (const { ask } of round) {
+      if (items.length >= want) break;
+      let item = ask();
+      // Tracing a letter again is more practice, though the row looks the same.
+      if (kind === 'traceLetter') item.key += ` ${turn}`;
+      for (let tries = 0; seen.has(item.key) && tries < 30; tries++) item = ask();
+      if (seen.has(item.key) || item.letter === items[items.length - 1].letter) continue;
+      seen.add(item.key);
+      items.push(item);
+      added = true;
+    }
+  }
   return {
     items, examples, choose: 'letters',
-    notice: items.length < 5 ? { text: `Only ${usable} ticked letters can be used here. Tick more to make longer sheets.` } : undefined,
+    notice: few ? { text: `Only ${usable} ticked letters can be used here${usable > 1 ? ', so they repeat to fill the sheet' : ''}. Tick more for a wider mix.` } : undefined,
   };
 }
 

@@ -1,6 +1,6 @@
 import './app.css';
 import '../sheet/sheet.css';
-import { generateSheet, makePaper, MAX_QUESTIONS, mostPages, sharePages, withCount, withOneMore, withPages, withSwap, type Paper, type Sheet } from '../core/generate.ts';
+import { alike, generateSheet, makePaper, MAX_QUESTIONS, mostPages, sharePages, withChosen, withCount, withOneMore, without, withPages, withSwap, type Paper, type Sheet } from '../core/generate.ts';
 import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
 import type { Notice, Setting, SubjectPack, Token, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
@@ -220,10 +220,11 @@ function renderControls() {
     ...(several ? [] : [pageProp]),
     { id: 'level', label: 'Difficulty', value: preset ? { easier: 'Easier', harder: 'Harder' }[preset] : 'Changed by you', html: choice('Difficulty', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you') },
   ];
+  const picked = stream.choose ? choices().filter(({ i }) => isOn(i)).length : 0;
   const own: Prop[] = [
     ...(lettered ? [{ id: 'letters', act: 'letters', label: 'Letters taught', value: tally(lettered), html: '' }] : []),
-    ...(stream.choose && !blocked ? [{ id: 'choose', act: 'choose', label: stream.choose[0].toUpperCase() + stream.choose.slice(1), value: `${count} chosen`,
-      html: `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(count, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${icon.down}`)}</div>` }] : []),
+    ...(stream.choose && !blocked ? [{ id: 'choose', act: 'choose', label: stream.choose[0].toUpperCase() + stream.choose.slice(1), value: `${picked} chosen`,
+      html: `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(picked, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${icon.down}`)}</div>` }] : []),
     ...inPanelOrder(settings).filter((s) => [s.when ?? []].flat().every((w) => w.is.some((v) => spec.values[w.id].includes(v as never))))
       .map((s) => ({ id: `own-${s.id}`, label: s.label, value: inWords(s, spec.values[s.id]), html: control(s, spec.values[s.id]) })),
   ];
@@ -301,17 +302,22 @@ function renderZoom() {
   makeTappable($('.zoom'));
 }
 
+/** What can be chosen by hand. A letter with several questions is listed once. */
+const choices = () => sheet.stream.items.map((item, i) => ({ i, label: item.label ?? item.key }))
+  .filter(({ i }) => sheet.stream.items.findIndex((_, first) => alike(sheet.stream, first, i)) === i);
+const isOn = (i: number) => !emptied && sheet.spec.picks.some((p) => alike(sheet.stream, p, i));
+
 function renderChooser() {
   const { stream, spec } = sheet;
-  const on = new Set(emptied ? [] : spec.picks);
   const full = !emptied && !withOneMore(sheet);
-  const list = stream.items.map((item, i) => ({ i, label: item.label ?? item.key }));
+  const list = choices();
+  const all = list.every(({ i }) => isOn(i));
   const long = Math.max(...list.map((x) => x.label.length)) > 14;
   $('.chooser').innerHTML = `<div class="sheetboard">
     <header><h2>Choose the ${stream.choose}</h2>${button('close', '', 'Done')}</header>
-    <p role="status">${emptied ? 'Nothing chosen. The sheet will not change until you choose one.' : `${plural(on.size, 'question')} on the sheet.${on.size === list.length ? ' That is all there are.' : full ? ' The sheet is full. Take one off to add another.' : ' Tap to add or take off, or slide across several.'}`}</p>
-    <div class="bulk">${button('fill', '', list.length > MAX_QUESTIONS ? `Choose ${MAX_QUESTIONS}` : 'Choose all', undefined, full ? 'disabled' : '')}${button('clear', '', 'Clear all', undefined, emptied ? 'disabled' : '')}</div>
-    <div class="keys${long ? ' longkeys' : ' wordkeys'}" lang="hi">${list.sort((a, b) => a.label.localeCompare(b.label, 'hi', { numeric: true })).map(({ i, label }) => button('item', i, label, on.has(i), !on.has(i) && full ? 'disabled' : '')).join('')}</div></div>`;
+    <p role="status">${emptied ? 'Nothing chosen. The sheet will not change until you choose one.' : `${plural(spec.picks.length, 'question')} on the sheet.${all ? ` All the ${stream.choose} are chosen.` : full ? ' The sheet is full. Take one off to add another.' : ' Tap to add or take off, or slide across several.'}`}</p>
+    <div class="bulk">${button('fill', '', list.length > MAX_QUESTIONS ? `Choose ${MAX_QUESTIONS}` : 'Choose all', undefined, full || all ? 'disabled' : '')}${button('clear', '', 'Clear all', undefined, emptied ? 'disabled' : '')}</div>
+    <div class="keys${long ? ' longkeys' : ' wordkeys'}" lang="hi">${list.sort((a, b) => a.label.localeCompare(b.label, 'hi', { numeric: true })).map(({ i, label }) => button('item', i, label, isOn(i), !isOn(i) && full ? 'disabled' : '')).join('')}</div></div>`;
 }
 
 function tally({ spec, skill }: Sheet) {
@@ -663,16 +669,15 @@ const actions: Record<string, (v: string) => void> = {
   },
   swap() { if (selected !== undefined) putPicks(withSwap(sheet, selected), topic() ? state.mix!.full : setupFor(state).full); },
   remove() {
-    const { picks } = sheet.spec;
-    if (selected === undefined || picks.length < 2) return;
-    const next = picks.filter((_, i) => i !== selected);
+    if (selected === undefined || sheet.spec.picks.length < 2) return;
+    const next = without(sheet, selected);
     selected = undefined;
     putPicks(next);
   },
   choose() { emptied = false; selected = undefined; openDialog('chooser'); renderChooser(); },
-  item: (v) => markAll.item([v], emptied || !sheet.spec.picks.includes(Number(v))),
+  item: (v) => markAll.item([v], !isOn(Number(v))),
   clear() { emptied = true; },
-  fill() { emptied = false; setCount(MAX_QUESTIONS); },
+  fill() { emptied = false; markAll.item(choices().map(({ i }) => String(i)), true); },
   example() {
     state.example = !state.example;
     // Questions not chosen by hand are fitted to the pages again, as the example takes or frees some room.
@@ -718,9 +723,7 @@ function tokensIn(v: string) {
 const markAll: Record<'token' | 'item', (ids: string[], on: boolean) => void> = {
   token: (ids, on) => changeTaught((set) => ids.forEach((t) => (on ? set.add(t) : set.delete(t)))),
   item(ids, on) {
-    const now = emptied ? [] : sheet.spec.picks;
-    const some = ids.map(Number);
-    const next = on ? [...new Set([...now, ...some])].slice(0, MAX_QUESTIONS) : now.filter((p) => !some.includes(p));
+    const next = withChosen(sheet, emptied ? [] : sheet.spec.picks, ids.map(Number), on);
     emptied = !next.length;
     putPicks(next);
   },

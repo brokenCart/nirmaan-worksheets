@@ -28,7 +28,7 @@ describe('Hindi', () => {
   test('with three letters, no answer is given away by the example', () => {
     for (const code of ['H01', 'H03']) for (let seed = 1; seed < 9; seed++) {
       const s = make(code, { taught: ['क', 'ख', 'ग'], seed });
-      expect(itemsOf(s).length).toBe(3);
+      expect(s.stream.examples).toEqual([]);
       expect(s.stream.notice!.text).toContain('Only 3 ');
     }
   });
