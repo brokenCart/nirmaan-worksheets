@@ -43,6 +43,7 @@ A `Sheet` is one topic. A `Paper` is what gets printed: one `Sheet`, or several 
 - In `app.css`, plain rules are for phones, and `@media (min-width: 1080px)` holds the laptop layout. `--tap` and `--round` at the top set button height and corners on both. On a phone the settings open from the bar at the bottom. On a laptop each is a button above the sheet that opens a small box (`Prop` in `main.ts`).
 - Many volunteers use it on a phone. Keep text contrast at 7:1 or more, so it can be read in sunlight, and check at 320 and 390 px wide as well as 1366.
 - `src/app/tour.ts` points at real controls by selector and names them in its text. After moving or renaming a control, update it, and go through the practice run on a phone-sized and a wide screen. No test covers this.
+- A sheet opened from a link is shown in place of the volunteer's own work, which waits in `own` in `main.ts`. Nothing is saved until they go back. Anyone can write a link, so `readLink` must check everything in it.
 - What volunteers have saved is in `localStorage`. If its shape changes, `loadState` in `src/app/state.ts` must still read the old one.
 
 ## Style

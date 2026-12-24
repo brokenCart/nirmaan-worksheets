@@ -107,7 +107,7 @@ Warm greys and one blue.
 
 - **Pen Blue** (#17549b): Print, what is ticked or on, and links.
 - **Deep Blue** (#0f3f78): Print while pointed at or pressed.
-- **Blue Tint** (#e4eefa): The question being changed.
+- **Blue Tint** (#e4eefa): The question being changed, and news about the page.
 
 ### Neutral
 
@@ -169,7 +169,9 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 - **Level:** its number at 600 and its name in Soft Ink, with a line above it. The heading stays at the top while its topics scroll by.
 - **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed level by level.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
-- **Help and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone they are at the top, where GitHub is only its icon.
+- **Help, reporting and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone, help and GitHub are at the top, and reporting is also above the enlarged sheet.
+- **Share:** beside Print on a laptop, on a grey ground so Print stays the main action. On a phone it is an icon above the sheet.
+- **News:** one line on Blue Tint across the top, with one button, for a new version or a sheet from someone else.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.
 - **Choice:** two or three short options on one Control Grey ground. The chosen one is white with an outline.
 - **Switch:** the whole row can be tapped. Outline Grey is off and Pen Blue is on.

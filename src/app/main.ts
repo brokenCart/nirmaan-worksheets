@@ -5,7 +5,9 @@ import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
 import type { Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
+import { MARK, readLink, writeLink } from './link.ts';
 import { search } from './search.ts';
+import { address, REPORT_TO, toReport, toShare, type Way } from './send.ts';
 import { addTopic, freshState, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
 import * as tour from './tour.ts';
 
@@ -30,6 +32,12 @@ let toTop = true;
 let tooFar: { id: string; text: string } | undefined;
 /** The volunteer's own work, put away while they practise. It stays saved, so closing the app cannot lose it. */
 let putAway: State | undefined;
+/** The volunteer's own work, while a sheet from a link is open. It stays saved, and nothing done to the other sheet is. */
+let own: State | undefined;
+/** Set when a link could not be read. */
+let badLink = false;
+/** Set when the app has been updated, and this page is still the old one. */
+let updated = false;
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const PAGE_W = 210 * 96 / 25.4;
@@ -42,6 +50,7 @@ const seek = `<div class="seek" role="search"><label>${line('M10.5 17a6.5 6.5 0 
 $('#app').innerHTML = `
   <nav class="topics" aria-label="Choose a topic"><div class="ways"></div>${seek}<div class="list"></div><div class="foot"></div></nav>
   <main class="wall">
+    <div class="news" role="status"></div>
     <div class="mast"></div>
     <div class="props"></div>
     <div class="wallbar"></div>
@@ -52,7 +61,8 @@ $('#app').innerHTML = `
   <dialog class="picker" aria-label="All topics" tabindex="-1" autofocus><div class="ways"></div>${seek}<div class="list"></div><div class="foot"></div></dialog>
   <dialog class="letters" aria-label="Letters taught"></dialog>
   <dialog class="chooser" aria-label="Choose questions"></dialog>
-  <dialog class="zoom" aria-label="Sheet, full size"></dialog>`;
+  <dialog class="zoom" aria-label="Sheet, full size"></dialog>
+  <dialog class="send" aria-labelledby="send-title"></dialog>`;
 
 const button = (act: string, value: string | number, label: string, on?: boolean, extra = '') =>
   `<button type="button" data-act="${act}" data-v="${value}"${on === undefined ? '' : ` aria-pressed="${on}"`} ${extra}>${label}</button>`;
@@ -76,6 +86,8 @@ const icon = {
   more: line('M6 12h12M12 6v12'),
   enlarge: line('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'),
   again: line('M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5'),
+  share: line('M12 15V3.5M7.5 8L12 3.5 16.5 8M7 11.5H5V20h14v-8.5h-2'),
+  flag: line('M6 21V4M6 4.5h12l-3 4 3 4H6'),
   help: line('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6v.1'),
   github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.298-.54-1.497.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.398 1.02.006 2.04.136 3 .398 2.28-1.525 3.285-1.209 3.285-1.209.645 1.624.24 2.823.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.56C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>',
 };
@@ -112,9 +124,10 @@ function render() {
   const at = toTop ? 0 : $('.stage').scrollTop / $('.stage').scrollHeight;
   toTop = false;
 
+  renderNews();
   renderMast();
   renderSide();
-  $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', `${icon.again}New questions`)}${button('zoom', '', icon.enlarge, undefined, 'class="icon" aria-label="Enlarge the sheet"')}` : '';
+  $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', `${icon.again}New questions`)}${button('share', '', icon.share, undefined, 'class="icon" aria-label="Share this sheet"')}${button('zoom', '', icon.enlarge, undefined, 'class="icon" aria-label="Enlarge the sheet"')}` : '';
   $('.notices').innerHTML = ready ? [...leftOut(), ...(sheet.stream.notice ? [notice(sheet.stream.notice)] : [])].map((n) => `<div>${n}</div>`).join('') : '';
   $('.stage').classList.toggle('note', !ready);
   $('.stage').innerHTML = !ready
@@ -131,7 +144,7 @@ function render() {
   if ($<HTMLDialogElement>('.zoom').open) renderZoom();
   renderFix();
   fit(at);
-  if (!putAway) saveState(state);
+  if (!putAway && !own) saveState(state);
   if (refocus) {
     // With a dialog open, only what is inside it can hold the focus.
     const again = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll<HTMLElement>(refocus)].find((el) => el.offsetParent);
@@ -139,6 +152,19 @@ function render() {
     (off || again)?.focus({ preventScroll: true });
   }
   tour.place();
+}
+
+/** What the volunteer should know about the page itself. Drawn only when it changes, so it is read out once. */
+let news = '';
+function renderNews() {
+  const bar = (text: string, act: string, label: string) => `<div><p>${text}</p>${button(act, '', label)}</div>`;
+  const now = putAway ? '' : [
+    updated ? bar('A new version of the app is ready.', 'refresh', 'Refresh') : '',
+    own ? bar('Shared with you. Your own sheets are safe.', 'mine', 'Back to mine') : '',
+    badLink ? bar('This link does not open a sheet any more. Ask for a new one.', 'ok', 'OK') : '',
+  ].join('');
+  if (now !== news) $('.news').innerHTML = now;
+  news = now;
 }
 
 /** Shown when every topic is taken off. A laptop has the list beside it, so it hides the button. */
@@ -308,7 +334,7 @@ function makeTappable(root: HTMLElement) {
 function renderFix() {
   document.querySelectorAll('.fix').forEach((el) => el.remove());
   if (showKey || !paper.topics.length) return;
-  const number = inOrder(paper).findIndex((x) => x.slot === selected && x.topic === sheet.skill.code) + 1;
+  const number = questionNumber();
   const bar = `<div class="fix${number ? '' : ' hint'}">${number
     ? `<b>Question ${number}</b>${button('swap', '', 'Swap', undefined, withSwap(sheet, selected!) ? '' : 'disabled title="No other question of this type"')}${button('remove', '', 'Remove', undefined, sheet.spec.picks.length < 2 ? 'disabled' : '')}${button('select', '', 'Done')}`
     : '<span>Tap any question to swap or remove it</span>'}</div>`;
@@ -319,7 +345,7 @@ function renderZoom() {
   const full = $('.zoom .full');
   const html = (showKey ? keyPages(paper) : sheetPages(paper)).join('');
   if (full) full.innerHTML = html;
-  else $('.zoom').innerHTML = `<header>${button('close', '', 'Close')}</header><div class="full">${html}</div>`;
+  else $('.zoom').innerHTML = `<header><div>${button('report', '', `${icon.flag}Report a mistake`)}</div>${button('close', '', 'Close')}</header><div class="full">${html}</div>`;
   makeTappable($('.zoom'));
 }
 
@@ -420,7 +446,7 @@ function howMany() {
 }
 
 const github = (label: string, extra = '') => `<a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener" ${extra}>${icon.github}${label}</a>`;
-const contribute = github('Improve this app on GitHub');
+const contribute = `${button('report', '', `${icon.flag}Report a mistake`)}${github('Improve this app on GitHub')}`;
 
 function renderMast() {
   const on = sheets.map((s) => s.skill);
@@ -430,7 +456,7 @@ function renderMast() {
   $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${button('tour', 'start', `${icon.help}How to use`, undefined, 'aria-label="How to use this app"')}${github('', 'aria-label="Improve this app on GitHub"')}</div></div>
     <div class="title"><h1>${title}</h1><p>${under}</p></div>
     <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span class="name"><b>${title}</b><span>${under}</span></span>${icon.down}</button>
-    ${printButton()}`;
+    ${paper.topics.length ? button('share', '', `${icon.share}Share`, undefined, 'class="share-out" aria-label="Share this sheet"') : ''}${printButton()}`;
 }
 const logo = '<img src="./nirmaan-logo.png" alt="Nirmaan" width="458" height="185" />';
 
@@ -464,6 +490,29 @@ function renderLetters() {
     ${pack.taught!.sections.map((s) => `<section><header class="bar"><h3>${s.label}</h3>${both(s.id, s.label, s.sets.flatMap((x) => x.tokens))}</header>${s.sets.map((set, i) =>
       `<div class="set"><div class="bar">${both(`${s.id}:${i}`, set.label, set.tokens, `<span>${set.label}</span>`)}</div>
         <div class="keys" lang="hi">${set.tokens.map((t) => button('token', t.id, t.show ?? t.id, taught.has(t.id))).join('')}</div></div>`).join('')}</section>`).join('')}</div>`;
+}
+
+/** A link that opens the sheet on the screen, as it is now. */
+const link = () => (paper.topics.length ? `${location.origin}${location.pathname}${writeLink(paper, state.withKey)}` : '');
+/** The place in the sheet of the question being changed, counted from 1. 0 if there is none. */
+const questionNumber = () => inOrder(paper).findIndex((x) => x.slot === selected && x.topic === sheet.skill.code) + 1;
+
+/** Set while the box is for a mistake, not for sharing. */
+let mistake = false;
+/** Drawn once each time it opens, so what is being typed is never lost. */
+function renderSend() {
+  const known = REPORT_TO.whatsapp || REPORT_TO.email;
+  const n = paper.topics.length ? questionNumber() : 0;
+  const ways = [['whatsapp', 'WhatsApp'], ['email', 'Email']].filter(([way]) => !mistake || !known || REPORT_TO[way as Way]);
+  $('.send').innerHTML = `<div>
+    <header><h2 id="send-title">${mistake ? 'Report a mistake' : 'Share this sheet'}</h2>${button('unsend', '', icon.close, undefined, 'class="icon" aria-label="Close"')}</header>
+    ${mistake
+    ? `<label for="wrong">What is wrong${n ? ` in question ${n}` : ''}?</label><textarea id="wrong" rows="3"></textarea>
+      <p>${paper.topics.length ? 'A link to this sheet is added for you.' : ''}${known ? ` It goes to ${esc([REPORT_TO.email, REPORT_TO.whatsapp].filter(Boolean).join(' or '))}.` : ' Send it to the person who looks after this app.'}</p>`
+    : `<p>Anyone with the link can open this sheet, change their own copy and print it.${paper.topics.some((t) => findSkill(t.skill.code).pack.taught) ? ' The link also holds the letters you ticked.' : ''}</p>
+      <input readonly aria-label="Link to this sheet" value="${esc(link())}" />`}
+    <div class="ways-out">${ways.map(([way, label]) => button('send', way, label)).join('')}${button('send', 'copy', mistake ? 'Copy' : 'Copy link')}</div>
+    <p class="sent" role="status"></p></div>`;
 }
 
 /** Scales the A4 page to the space on the wall. */
@@ -504,7 +553,8 @@ function openDialog(name: string) {
   const d = $<HTMLDialogElement>(`dialog.${name}`);
   if (!d.open) {
     const from = document.activeElement as HTMLElement | null;
-    opener = from?.dataset.act ? `[data-act="${from.dataset.act}"][data-v="${from.dataset.v}"]` : '';
+    // Over another dialog, the focus goes back to that one, and later to what opened it.
+    if (!document.querySelector('dialog[open]')) opener = from?.dataset.act ? `[data-act="${from.dataset.act}"][data-v="${from.dataset.v}"]` : '';
     d.showModal();
     // Not in the search, or a phone would bring up its keyboard over the topics.
     if (document.activeElement?.matches('.seek input')) d.focus();
@@ -632,7 +682,47 @@ function endTour() {
   putAway = undefined;
 }
 
+/** Opens the sheet in the address, if there is one. */
+function openLink() {
+  if (!location.hash.startsWith(MARK)) return;
+  const shared = readLink(location.hash);
+  if (putAway) endTour();
+  badLink = !shared;
+  if (!shared) { dropLink(); return; }
+  own ??= structuredClone(state);
+  show(shared);
+}
+const dropLink = () => history.replaceState(null, '', location.pathname + location.search);
+
 const actions: Record<string, (v: string) => void> = {
+  share() { mistake = false; openDialog('send'); renderSend(); },
+  report() { mistake = true; openDialog('send'); renderSend(); $('#wrong').focus(); },
+  unsend: () => $<HTMLDialogElement>('.send').close(),
+  send(v) {
+    const message = mistake ? toReport(paper, link(), questionNumber(), $<HTMLTextAreaElement>('#wrong').value) : toShare(paper, link());
+    if (v !== 'copy') {
+      const to = address(v as Way, message, mistake ? REPORT_TO : undefined);
+      if (v === 'email') location.href = to;
+      else window.open(to, '_blank', 'noopener');
+      return;
+    }
+    const say = (text: string) => { $('.sent').textContent = text; };
+    const failed = () => { say('Your browser did not allow it. Use another button.'); document.querySelector<HTMLInputElement>('.send input')?.select(); };
+    if (!navigator.clipboard) { failed(); return; }
+    navigator.clipboard.writeText(mistake ? message.text : link()).then(() => say('Copied. Paste it in a message.'), failed);
+  },
+  mine() {
+    if (own) show(own);
+    own = undefined;
+    dropLink();
+    if (tour.firstTime()) tour.welcome();
+  },
+  ok() { badLink = false; },
+  refresh() {
+    // Nothing done to a shared sheet is saved, so it goes in the address, to open as it is now.
+    if (own && paper.topics.length) history.replaceState(null, '', link());
+    location.reload();
+  },
   pick() {
     query = '';
     openDialog('picker');
@@ -935,9 +1025,21 @@ document.addEventListener('change', (e) => {
   if (!pressing) setTimeout(finishTyping);
 });
 
-if (tour.firstTime()) tour.welcome();
+openLink();
+// Someone sent a sheet should see it first. The practice run is offered when they go to their own.
+if (!own && tour.firstTime()) tour.welcome();
 render();
+addEventListener('hashchange', () => { openLink(); render(); });
 // The answer key and the sheet use different letters. Fetch them all, so nothing prints blank.
 for (const weight of [400, 600]) document.fonts?.load(`${weight} 16px Sheet`, 'Aक');
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const { serviceWorker } = navigator;
+  // The app opens from what is stored, so a page can be older than the version that has just been fetched. The first
+  // visit stores it too, but that page is not old.
+  if (serviceWorker.controller) serviceWorker.addEventListener('controllerchange', () => { updated = true; render(); });
+  serviceWorker.register('./sw.js').then((stored) => {
+    // An installed app can stay open for days, so look again each time it is brought back.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) stored.update().catch(() => { /* Offline. */ }); });
+  }, () => { /* Blocked, as in some private windows. The app works without it. */ });
+}

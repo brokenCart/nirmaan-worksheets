@@ -59,6 +59,8 @@ export interface State {
 
 const STORE = 'nirmaan-worksheets';
 const MAX_SEED = 2 ** 20 - 1;
+export const isSeed = (x: unknown) => Number.isInteger(x) && Number(x) >= 0 && Number(x) <= MAX_SEED;
+export const isPicks = (x: unknown) => Array.isArray(x) && x.length > 0 && x.length <= MAX_QUESTIONS && x.every((n) => Number.isInteger(n) && n >= 0 && n < 1024);
 export const newSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
 
 export const freshState = (): State => ({
@@ -77,8 +79,6 @@ export function loadState(): State {
     const isMap = (x: unknown) => typeof x === 'object' && x !== null && !Array.isArray(x);
     const keep = <T>(map: Record<string, T>, ok: (value: T, id: string) => boolean): Record<string, T> =>
       (isMap(map) ? Object.fromEntries(Object.entries(map).filter(([id, value]) => ok(value, id))) : {});
-    const isSeed = (x: unknown) => Number.isInteger(x) && Number(x) >= 0 && Number(x) <= MAX_SEED;
-    const isPicks = (x: unknown) => Array.isArray(x) && x.length > 0 && x.length <= MAX_QUESTIONS && x.every((n) => Number.isInteger(n) && n >= 0 && n < 1024);
     saved.setups = keep(saved.setups, (x, id) => skillCodes.includes(id) && isMap(x) && isMap(x.values) && ['easier', 'harder'].includes(x.level) && x.count > 0 && x.pages > 0);
     saved.last = keep(saved.last, (x) => skillCodes.includes(x));
     saved.taught = keep(saved.taught, (x) => Array.isArray(x));
@@ -120,6 +120,8 @@ export function saveState(s: State) {
 }
 
 const key = (pack: SubjectPack, rung: number) => `${pack.id}:${rung}`;
+/** Where the ticks a level uses are kept. */
+export const tickKey = (pack: SubjectPack, rung: number) => key(pack, ticksOf(pack, rung).rungs[0]);
 /** Notes the skill as the one to return to in its subject. */
 export function remember(s: State, code: string) {
   s.last[findSkill(code).pack.id] = code;
@@ -153,7 +155,7 @@ export function setupFor(s: State): Setup {
 }
 
 /** Saved values are tidied, in case an update changed what a skill allows. */
-function tidied(skill: string, level: Level, saved: Values): Values {
+export function tidied(skill: string, level: Level, saved: Values): Values {
   const values = fillValues(skill, level, saved);
   // Question types take turns in the order they are listed, so tidying must not change that order.
   for (const id of Object.keys(values)) if (sameChoice(values[id], saved[id])) values[id] = saved[id];

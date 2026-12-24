@@ -27,6 +27,7 @@ Used while preparing for a class, then printed or saved as a PDF. Works offline 
 - Two subjects, Hindi and maths, each with five named levels, and topics in teaching order.
 - One topic or several on a sheet, from any level and either subject.
 - Settings per topic: questions, pages, difficulty, number ranges, question types. Per sheet: solved example, numerals, answer key.
+- A sheet can be shared as a link, and a mistake reported by email.
 - No server, outside fonts, scripts or images, and no runtime dependencies.
 - The printed sheet is a separate design with its own stylesheet. It is not part of the app's look.
 - New Hindi stays marked as a draft until a Hindi reader has approved it.

@@ -9,7 +9,8 @@ function offline(): Plugin {
     apply: 'build',
     generateBundle(_, bundle) {
       const copied = readdirSync('public', { recursive: true, withFileTypes: true })
-        .filter((f) => f.isFile() && !f.name.startsWith('OFL'))
+        // Neither the licences nor the picture for messages is needed offline.
+        .filter((f) => f.isFile() && !f.name.startsWith('OFL') && f.name !== 'preview.png')
         .map((f) => `${f.parentPath}/${f.name}`.replace(/^public\//, ''));
       const files = ['./', ...new Set([...Object.keys(bundle), ...copied])];
       const hash = createHash('sha256');
