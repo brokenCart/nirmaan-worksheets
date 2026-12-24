@@ -17,23 +17,21 @@ interface Step {
 
 const wide = () => matchMedia('(min-width: 1080px)').matches;
 /** The button that starts the run again. A phone has one at the top. */
-const again = () => (wide() ? '“How to use this app”' : 'the ? at the top');
+const again = () => (wide() ? '“How to use this app”' : '“How to use” at the top');
 const row = (n: number) => `.letters section:first-of-type .set:nth-of-type(${n})`;
 const ticked = (n: number) => () => document.querySelector(`${row(n)} .all`)?.getAttribute('aria-pressed') === 'true';
 
 const PARTS = 6;
 const steps: Step[] = [
+  { part: 1, at: '.now', done: ['pick'], optional: true, title: 'Tap the topic name',
+    text: 'This opens the list of topics. It is a practice sheet. Your own sheet comes back at the end.' },
   { part: 1, at: '[data-act="pack"][data-v="hindi"]', done: ['pack'], title: 'Tap Hindi',
     text: 'This is a practice sheet. Your own sheet comes back at the end.' },
-  { part: 2, at: '.now', done: ['pick'], optional: true, title: 'Tap the topic name',
-    text: 'This opens the list of topics.' },
-  { part: 2, at: '.levels', title: 'Each subject has five levels',
-    text: 'Level 1 is the easiest. A child can be at Level 4 in Hindi and Level 2 in maths.' },
-  { part: 2, at: '.modes', title: 'One topic, or several',
-    text: 'You can put several topics on one sheet, even Hindi and maths together. Stay with one for now.' },
-  { part: 2, at: '.picker ol, .board .list ol', done: ['skill'], title: 'Choose a topic',
-    text: 'They are listed in the order to teach them. Pick any one.' },
-  { part: 3, at: '.dado [data-act="letters"]', done: ['letters'], title: 'Tap Letters',
+  { part: 2, at: '.howmany', title: 'One topic, or several',
+    text: 'Turn this on to put several topics on one sheet, even Hindi and maths together. Leave it off for now.' },
+  { part: 2, at: '.picker .list section, .topics .list', done: ['skill'], title: 'Choose a topic',
+    text: 'Level 1 is the easiest, and topics are in the order to teach them. A child can be at Level 4 in Hindi and Level 2 in maths. Pick any one.' },
+  { part: 3, at: '.dado [data-act="letters"], .prop[data-act="letters"]', done: ['letters'], title: 'Tap Letters',
     text: 'The sheet is empty because no letters are ticked. Hindi sheets use only the letters you tick.' },
   { part: 3, at: row(1), done: ticked(1), title: 'Tap Tick all',
     text: 'This ticks the whole row. You can also tap one letter, or slide across several.' },
@@ -43,7 +41,9 @@ const steps: Step[] = [
     text: 'You have ticked enough letters for a sheet.' },
   { part: 4, at: '.summary[aria-expanded="false"]', done: ['options'], optional: true, title: 'Tap Settings',
     text: 'Change what is on the sheet here.' },
-  { part: 4, at: '.options .choice[aria-label="Questions"]', done: ['count'], title: 'Change the number of questions',
+  { part: 4, at: '.prop[data-v="count"][aria-expanded="false"]', done: ['prop'], optional: true, title: 'Click Questions',
+    text: 'Each setting is written above the sheet. Click one to change it.' },
+  { part: 4, at: '.options .choice[aria-label="Questions"], .pop .choice[aria-label="Questions"]', done: ['count'], title: 'Change the number of questions',
     text: 'Tap + or −. The other settings, such as pages and difficulty, are here too.' },
   { part: 4, at: '.summary[aria-expanded="true"]', done: ['options'], optional: true, title: 'Tap Done',
     text: 'The sheet now has your changes.' },
@@ -140,10 +140,9 @@ export function place() {
     ? `<h2 id="tour-title">Learn by making a sheet</h2>
       <p id="tour-text">Make one practice sheet, step by step. Nothing is printed or saved. To do this later, tap ${again()}.</p>
       <div class="tour-acts">${act('stop', 'Not now')}${act('start', 'Show me how', true)}</div>`
-    : `<p class="tour-part">Step ${step.part} of ${PARTS}</p>
-      <h2 id="tour-title">${step.title}</h2>
+    : `<h2 id="tour-title">${step.title}</h2>
       <p id="tour-text">${typeof step.text === 'string' ? step.text : step.text()}</p>
-      <div class="tour-acts">${now === steps.length - 1 ? act('next', 'Finish', true) : act('stop', 'Stop') + (step.done ? '' : act('next', 'Next', true))}</div>`;
+      <div class="tour-acts"><p class="tour-part">Step ${step.part} of ${PARTS}</p>${now === steps.length - 1 ? act('next', 'Finish', true) : act('stop', 'Stop') + (step.done ? '' : act('next', 'Next', true))}</div>`;
 
   // Everything outside an open dialog is out of reach, so the card goes inside it. First, so that Tab goes from it to the control.
   const host = openDialog() ?? document.querySelector('#app')!;

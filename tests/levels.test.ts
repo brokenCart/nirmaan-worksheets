@@ -40,6 +40,6 @@ describe('what a phone remembers', () => {
     expect(taughtFor(s, hindi, 3)).toEqual(['क']);
     expect(taughtFor(s, hindi, 5)).toEqual(before);
     remember(s, 'H27');
-    expect(s.last).toEqual({ hindi: 'H27', 'hindi:5': 'H27' });
+    expect(s.last).toEqual({ hindi: 'H27' });
   });
 });

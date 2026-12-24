@@ -1,336 +1,368 @@
-/* An exercise book on a desk: white paper, pale grey around it, and the blue of Nirmaan's logo as the only colour.
-   What is chosen has a light blue tint. Solid blue is kept for the one thing to do next, such as printing. */
-/* Hindi uses the medium weight as its regular one, as it is thinner than the English beside it. */
-@font-face { font-family: Plex; font-weight: 400; font-display: swap; src: url('/fonts/plex-devanagari-500.woff2') format('woff2'); unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC; }
-@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url('/fonts/plex-devanagari-600.woff2') format('woff2'); unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC; }
-@font-face { font-family: Plex; font-weight: 400; font-display: swap; src: url('/fonts/plex-latin-400.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F, U+2212; }
-@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url('/fonts/plex-latin-600.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F, U+2212; }
+/* A quiet page. White, with a light grey list beside it. Text does the work: a control has no border, only a grey ground.
+   Blue is for Print and for what is switched on. Nothing is bold but headings and what is chosen. */
+/* Hindi uses the same font files as the printed sheet, so nothing extra is fetched. */
+@font-face { font-family: App; font-weight: 400; font-display: swap; src: url('/fonts/noto-devanagari-400.woff2') format('woff2'); unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC; }
+@font-face { font-family: App; font-weight: 500 600; font-display: swap; src: url('/fonts/noto-devanagari-600.woff2') format('woff2'); unicode-range: U+0900-097F, U+200C-200D, U+20B9, U+25CC; }
+@font-face { font-family: App; font-weight: 400 600; font-display: swap; src: url('/fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F, U+2212; }
 
 :root {
   /* Text on every surface here is at least 7:1, so it holds up in sunlight. */
-  --ink: #1a2030; --soft: #434a5b; --white: #fff; --wall: #eceef2; --pen: #19427a; --tint: #e0e9f5; --edge: #868d9c; --rule: #dcdfe6;
-  --lift: 0 1px 2px #1a20301f, 0 6px 20px #1a203014;
-  /* How tall a control is, how thick its edge, how round its corners, and how tall the bar at the bottom of a phone.
-     The first three are the same on a phone and a laptop. */
-  --tap: 40px; --rim: 1px; --round: 6px; --bar: 66px;
-  font-size: 90%;
+  --ink: #2f2e2b; --soft: #4f4d48; --white: #fff; --side: #f7f7f5; --fill: #f1f1ee; --on: #e6e5e1; --pen: #17549b; --deep: #0f3f78; --tint: #e4eefa; --edge: #85827b; --rule: #e6e5e1;
+  --lift: 0 0 0 1px #2f2e2b1a, 0 4px 18px #2f2e2b17;
+  /* How tall a control is, how round its corners, and how tall the bar at the bottom of a phone. */
+  --tap: 44px; --round: 7px; --bar: 66px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  accent-color: var(--pen);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { font: 400 1.125rem/1.4 Plex, sans-serif; color: var(--ink); background: var(--wall); -webkit-text-size-adjust: 100%; }
+body { font: 400 1rem/1.45 App, sans-serif; color: var(--ink); background: var(--white); -webkit-text-size-adjust: 100%; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
-small { font-size: .9375rem; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+::selection { background: var(--tint); }
+small { font-size: .875rem; }
 /* A smaller box than this makes an iPhone zoom the page. */
 input, select { font-size: max(16px, 1em); }
 #print { display: none; }
-
-/* Phone: choose at the top, sheet in the middle, print near the thumb */
-#app { height: 100vh; height: 100dvh; min-height: 540px; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
-
-/* Buttons where one of several is on */
-.levels, .modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; overflow: hidden; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
-.levels button, .modes button { min-height: calc(var(--tap) - 2 * var(--rim)); text-align: center; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; }
-.levels button + button, .modes button + button { border-left: var(--rim) solid var(--edge); }
-.subjects :focus-visible, .levels :focus-visible, .modes :focus-visible { outline-offset: -4px; }
-.levels [aria-pressed='true'], .modes [aria-pressed='true'], .choice [aria-pressed='true'], .keys [aria-pressed='true'] { background: var(--tint); color: var(--pen); box-shadow: inset 0 0 0 1px var(--pen); }
-.levels [aria-pressed='true'], .modes [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--pen); }
-.levels button:first-child, .modes button:first-child { border-radius: 5px 0 0 5px; }
-.levels button:last-child, .modes button:last-child { border-radius: 0 5px 5px 0; }
-/* The subject comes before everything else, so it reads as a heading. */
-.subjects { display: flex; gap: 22px; }
-.subjects button { min-height: var(--tap); font-weight: 600; font-size: 1.25rem; line-height: 1.2; color: var(--soft); }
-.subjects [aria-pressed='true'] { color: var(--pen); box-shadow: inset 0 -3px var(--pen); }
-
-.board { min-width: 0; padding: 8px 12px; background: var(--white); border-bottom: 1px solid var(--rule); }
-.who { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.help { width: var(--tap); height: var(--tap); text-align: center; font-size: 1.125rem; font-weight: 600; border: var(--rim) solid var(--edge); border-radius: 50%; }
-/* On a phone the level is chosen in the list of sheets. */
-.label, .where, .brand { display: none; }
-.now { width: 100%; min-height: 52px; margin-top: 8px; padding: 0 14px 0 0; display: flex; align-items: center; gap: 12px; border: var(--rim) solid var(--edge); border-radius: var(--round); }
-.now b { font-weight: 600; }
-.now .rung { flex: none; align-self: stretch; display: grid; place-content: center; padding: 0 12px; text-align: center; font-size: .875rem; line-height: 1.1; color: var(--pen); background: var(--tint); border-radius: 5px 0 0 5px; }
-.now .rung b { font-size: 1.25rem; }
-.now .name { flex: 1; min-width: 0; padding: 5px 0; display: grid; line-height: 1.25; }
-.now .name b { font-size: 1.1875rem; }
-.now .name span { font-size: 1rem; color: var(--soft); }
-/* Names of several topics stay on one line each. */
-.now .joint > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .icon { display: grid; place-items: center; }
-.board > .howmany, .board .list, .board > [data-act='tour'], .board > .credit { display: none; }
-.credit { margin: 10px 0 0; text-align: center; font-size: 1rem; line-height: 1.3; color: var(--soft); }
-.credit a { display: inline-block; padding: 8px 0; font-weight: 600; color: var(--pen); text-underline-offset: 3px; }
 
-.board ol, .picker ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.board li, .picker li { counter-increment: step; border-bottom: 1px solid var(--rule); }
-li [data-act='skill'] { position: relative; width: 100%; min-height: 54px; padding: 6px 10px 5px 38px; display: grid; align-content: center; }
-li [data-act='skill']::before { content: counter(step); position: absolute; left: 10px; top: 6px; font-size: 1.125rem; }
-li [data-act='skill'] b { font-weight: 600; font-size: 1.125rem; line-height: 1.3; }
-li [data-act='skill'] span { font-size: 1rem; line-height: 1.4; color: var(--soft); }
-li [data-act='skill'][aria-pressed='true'] { background: var(--tint); color: var(--pen); }
-li [data-act='skill'][aria-pressed='true'] span { color: var(--ink); }
-/* While several can be chosen, each has a tick box in place of its number. */
-.several [data-act='skill']::before { content: ''; width: 18px; height: 18px; top: 10px; border: 2px solid currentColor; border-radius: 3px; }
-.several [data-act='skill'][aria-pressed='true']::before { background: linear-gradient(currentColor, currentColor) center / 60% 60% no-repeat; }
-.several [data-act='skill']:disabled:not([aria-pressed='true']) { color: var(--soft); }
-/* How many chosen topics a level or subject has. */
-.levels sup, .subjects sup { margin-left: 5px; font-size: .8em; line-height: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.howmany p { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: var(--tap); margin: 4px 0 0; line-height: 1.25; }
-.howmany p button { min-height: var(--tap); font-weight: 600; white-space: nowrap; }
-.howmany u { text-underline-offset: 4px; }
-[data-act='tour']:not(.help) { min-height: 44px; padding: 0 14px; border-radius: var(--round); font-weight: 600; border: var(--rim) solid var(--edge); background: var(--white); }
+/* Phone: the topic at the top, the sheet in the middle, print near the thumb */
+#app { height: 100vh; height: 100dvh; min-height: 540px; display: grid; grid-template: 'wall' minmax(0, 1fr) 'dado' auto / minmax(0, 1fr); }
+.topics, .title, .props, .mast > .print { display: none; }
+.wall { grid-area: wall; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.dado { grid-area: dado; }
 
-/* The wall. */
-.wall { min-height: 0; display: flex; flex-direction: column; position: relative; background: var(--wall); }
-.wallbar { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 12px 0; font-weight: 600; }
-.tabs { display: flex; margin-right: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.wallbar button { min-height: var(--tap); padding: 0 11px; white-space: nowrap; }
-.tabs :focus-visible { outline-offset: -3px; }
-.tabs [aria-pressed='true'] { color: var(--pen); box-shadow: inset 0 -3px var(--pen); }
-.wallbar > button { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
-.wallbar .icon { width: var(--tap); padding: 0; }
-.notices { flex: none; max-height: 30vh; overflow-y: auto; margin: 8px 12px 0; padding: 4px 4px 4px 10px; line-height: 1.3; font-size: 1.0625rem; background: var(--white); border: var(--rim) solid var(--edge); border-radius: var(--round); }
-.notices > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.notices > div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--rule); }
+.mast { flex: none; padding: 8px 16px 0; }
+.mast .brand { display: flex; justify-content: space-between; align-items: center; }
+.brand img { display: block; width: auto; height: 32px; }
+.quiet { min-height: 40px; color: var(--soft); }
+.now { width: 100%; min-height: 56px; padding: 6px 0; display: flex; align-items: center; gap: 12px; }
+.now .name { flex: 1; min-width: 0; }
+.now .name > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.now b { font-size: 1.375rem; line-height: 1.3; font-weight: 600; letter-spacing: -.012em; }
+.now .name > span { color: var(--soft); }
+.mast [lang='hi'] { margin-left: .5em; }
+
+/* Topics */
+.subjects { display: flex; gap: 4px; }
+.subjects button { min-height: var(--tap); padding: 0 14px; border-radius: var(--round); color: var(--soft); }
+.subjects [aria-pressed='true'] { font-weight: 600; color: var(--ink); background: var(--on); }
+/* How many chosen topics a subject has. */
+.subjects sup { margin-left: 6px; font-size: .875rem; line-height: 0; font-weight: 600; color: var(--deep); }
+.list section + section { margin-top: 18px; }
+.list h3 { margin: 0 0 2px; padding: 0 10px; font-size: .875rem; line-height: 1.6; font-weight: 500; color: var(--soft); }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.list [data-act='skill'] { position: relative; width: 100%; min-height: var(--tap); padding: 6px 10px; line-height: 1.3; border-radius: var(--round); }
+.list [aria-pressed='true'] { font-weight: 600; background: var(--on); }
+/* A box to tick: for topics while several can be chosen, and for settings that can have several. */
+.several [data-act='skill'] { padding-left: 38px; background: none; }
+.several [data-act='skill']::before, .ticks button::before { content: ''; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--edge); border-radius: 4px; background: var(--white); }
+.several [data-act='skill']::before { position: absolute; top: calc(50% - 9px); left: 10px; }
+.several [aria-pressed='true']::before, .ticks [aria-pressed='true']::before { border-color: var(--pen); background: var(--pen) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19 7"/></svg>') center / 14px no-repeat; }
+.howmany p { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0; padding: 0 10px; font-size: .9375rem; color: var(--soft); }
+.howmany p button { min-height: 36px; color: var(--pen); }
+.foot { font-size: .9375rem; }
+.foot button, .foot a { display: block; padding: 6px 10px; color: var(--soft); text-decoration: none; border-radius: var(--round); }
+.foot p { margin: 0; }
+
+/* The sheet */
+.wallbar { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 8px 6px; }
+.wallbar button { min-height: 40px; padding: 0 9px; white-space: nowrap; border-radius: var(--round); }
+.tabs { display: flex; margin-right: auto; min-width: 0; }
+.tabs button { color: var(--soft); }
+.tabs [aria-pressed='true'] { font-weight: 600; color: var(--ink); }
+.wallbar > button { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.wallbar .icon { width: 40px; padding: 0; }
+.notices { flex: none; max-height: 30vh; overflow-y: auto; margin: 0 16px 8px; padding: 8px 8px 8px 14px; background: var(--fill); border-radius: var(--round); }
+.notices > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.notices > div + div { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--edge); }
 .notices:empty { display: none; }
 .notices p { margin: 0; flex: 1 1 15rem; }
-.acts { display: flex; flex-wrap: wrap; gap: 10px; }
-.acts button { min-height: 44px; border-radius: var(--round); padding: 4px 16px; font-weight: 600; background: var(--pen); color: var(--white); }
-.blank .acts button + button { background: var(--white); color: var(--ink); border: var(--rim) solid var(--edge); }
-.notices .acts button { white-space: nowrap; padding: 4px 10px; }
-.stage { flex: 1; min-height: 0; padding: 8px 10px 10px; display: grid; place-content: start center; gap: 12px; overflow: hidden auto; }
-.paper { position: relative; overflow: hidden; background: var(--white); box-shadow: 0 0 0 1px #1a203024, var(--lift); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.acts button { min-height: 40px; border-radius: var(--round); padding: 0 16px; font-weight: 500; background: var(--pen); color: var(--white); }
+.acts button + button { background: var(--on); color: var(--ink); }
+.stage { flex: 1; min-height: 0; padding: 4px 16px 16px; display: grid; place-content: start center; gap: 18px; overflow: hidden auto; }
+.paper { position: relative; overflow: hidden; background: var(--white); border-radius: 2px; box-shadow: var(--lift); }
 .paper .page { position: absolute; inset: 0 auto auto 0; transform: scale(var(--scale)); transform-origin: 0 0; }
-.paper.blank .acts { margin-top: 16px; }
-.why { margin: 10px 0 0; font-weight: 600; line-height: 1.3; }
-/* On a phone it takes the place of the bar below the sheet, so the sheet stays where it is. */
-.fix { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; background: var(--white); }
-.wall .fix { position: absolute; z-index: 2; inset: 100% 0 auto; height: var(--bar); border-top: 1px solid var(--edge); }
-.fix b { margin-right: auto; white-space: nowrap; }
-.fix button { min-height: 44px; padding: 0 14px; font-weight: 600; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
-.fix button[data-act='swap'] { background: var(--pen); border-color: var(--pen); color: var(--white); }
-.wall .fix.hint { display: none; }
-.zoom .fix { position: sticky; left: 12px; bottom: 12px; width: calc(100vw - 24px); border: var(--rim) solid var(--edge); border-radius: var(--round); box-shadow: var(--lift); }
-li[data-act='select'] { cursor: pointer; }
-li[data-act='select']:hover { box-shadow: 0 0 0 .5mm var(--edge); }
-li[data-act='select'][aria-pressed='true'] { box-shadow: 0 0 0 .7mm var(--pen); background: var(--tint); }
-.stage.note { grid-template-columns: minmax(0, 40rem); place-content: start center; }
-.paper.blank { display: grid; padding: 18px; font-size: 1.125rem; border-radius: var(--round); }
-.paper.blank > div + div { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); }
-.paper.blank p { margin: 0; max-width: 28em; }
+.stage.note { grid-template-columns: minmax(0, 34rem); }
+.paper.blank { padding: 12px 0; font-size: 1.125rem; line-height: 1.55; box-shadow: none; overflow: visible; }
+.paper.blank > div + div { margin-top: 28px; }
+.paper.blank p { margin: 0; }
+.paper.blank .acts { margin-top: 18px; }
+.why { margin: 10px 0 0; font-weight: 500; line-height: 1.35; }
 
-.dado { min-height: var(--bar); position: relative; z-index: 1; display: flex; gap: 8px; padding: 8px 12px; background: var(--white); border-top: 1px solid var(--rule); }
-.roomy { display: none; }
+/* Changing one question. On a phone it takes the place of the bar below the sheet, so the sheet stays where it is. */
+.fix { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; background: var(--white); }
+.wall .fix { position: absolute; z-index: 2; inset: 100% 0 auto; height: var(--bar); }
+.fix b { margin-right: auto; font-weight: 600; white-space: nowrap; }
+.fix button { min-height: 44px; padding: 0 16px; font-weight: 500; border-radius: var(--round); background: var(--fill); }
+.fix button[data-act='swap'] { background: var(--pen); color: var(--white); }
+.fix button:disabled { background: var(--fill); color: var(--soft); }
+.fix.hint { color: var(--soft); }
+.wall .fix.hint { display: none; }
+.zoom .fix { position: sticky; left: 12px; bottom: 12px; width: calc(100vw - 24px); border-radius: 9px; box-shadow: var(--lift); }
+li[data-act='select'] { cursor: pointer; border-radius: 1mm; }
+li[data-act='select'][aria-pressed='true'] { background: var(--tint); box-shadow: 0 0 0 1.5mm var(--tint); }
+
+/* Settings */
+.dado { min-height: var(--bar); position: relative; z-index: 1; display: flex; gap: 8px; padding: 8px 16px; background: var(--white); }
 .lines { flex: 1; min-width: 0; display: flex; gap: 8px; }
-.lines button { flex: 1 1 auto; min-width: 0; min-height: 50px; padding: 2px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; line-height: 1.2; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); }
-.dado > .lines svg { display: none; }
-.dado > .lines small { white-space: nowrap; }
-.lines small, .choice small { display: block; font-weight: 400; color: var(--soft); }
-.choice { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--rule); font-weight: 600; line-height: 1.25; }
-.choice > div { display: flex; gap: 6px; flex: none; }
-.choice.wrap { display: block; padding: 10px 0 12px; }
-.choice.wrap > div { flex-wrap: wrap; margin-top: 6px; }
-.choice em { font-style: normal; font-weight: 400; align-self: center; }
-.ticks button::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .5em; vertical-align: -.06em; border: 2px solid currentColor; }
-.ticks [aria-pressed='true']::before { background: linear-gradient(currentColor, currentColor) center / 60% 60% no-repeat; }
+.lines button { flex: 1 1 auto; min-width: 0; min-height: 50px; padding: 4px 14px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 500; line-height: 1.25; background: var(--fill); border-radius: 9px; }
+.lines small, .choice small, .toggle small { display: block; font-weight: 400; line-height: 1.35; color: var(--soft); }
+.lines small { white-space: nowrap; }
+/* Three buttons in the bar: only the words fit. */
+.lines.lettered { gap: 6px; }
+.lines.lettered button { padding-inline: 10px; }
+#app:not(.choosing) .lines.lettered + .options + .finish { min-width: 0; }
+#app:not(.choosing) .lines.lettered + .options + .finish svg { display: none; }
+.options { display: none; }
+.options h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; font-weight: 600; }
+.options section { padding: 14px 0; }
+.options.open { display: block; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.choice, .toggle { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 54px; line-height: 1.3; }
+.choice > div { display: flex; flex: none; align-items: center; }
+.choice em { font-style: normal; color: var(--soft); }
+.choice button { min-width: 40px; min-height: 40px; padding: 0 13px; text-align: center; white-space: nowrap; border-radius: 6px; }
+/* A few short choices share one grey ground. */
+.choice:not(.wrap, .span) > div, .stepper { padding: 2px; background: var(--fill); border-radius: 8px; }
+.choice:not(.wrap, .span) .stepper { padding: 0; }
+.choice:not(.wrap, .span) [aria-pressed='true'] { font-weight: 600; background: var(--white); box-shadow: 0 0 0 1px var(--edge); }
+.choice button:disabled { color: var(--edge); }
+/* More, or longer ones, go under their name. */
+.choice.wrap, .choice.span { display: block; padding: 10px 0; }
+.choice.wrap > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; margin: 2px -8px 0; }
+.choice.wrap button { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: var(--tap); padding: 5px 8px; white-space: normal; text-align: left; line-height: 1.25; }
+.choice.wrap [aria-pressed='true'] { font-weight: 600; }
+.choice.wrap:not(.ticks) button::before { content: ''; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--edge); border-radius: 50%; background: var(--white); }
+.choice.wrap:not(.ticks) [aria-pressed='true']::before { border: 5.5px solid var(--pen); }
 .stepper { display: flex; }
-.stepper input { width: 3.6em; min-width: 0; min-height: var(--tap); padding: 0; text-align: center; font-weight: 600; border: solid var(--edge); border-width: var(--rim) 0; border-radius: 0; background: var(--white); }
-.stepper button { min-width: var(--tap); padding: 0; font-size: 1.375rem; line-height: 1; font-weight: 400; }
-.choice .stepper button:first-child { border-radius: var(--round) 0 0 var(--round); }
-.choice .stepper button:last-child { border-radius: 0 var(--round) var(--round) 0; }
-.choice button:disabled { color: var(--soft); background: var(--wall); cursor: default; }
-.choice.pairs > div { display: grid; grid-template-columns: 1fr 1fr; }
-.choice.pairs button { display: flex; align-items: center; padding: 4px 8px; white-space: normal; text-align: left; line-height: 1.15; min-width: 0; }
-.choice.pairs button::before { flex: none; }
-.choice.span { display: block; padding: 10px 0 12px; }
+.stepper input { width: 2.75em; min-width: 0; min-height: 40px; padding: 0; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; border: 0; border-radius: 6px; background: none; caret-color: var(--pen); }
+.stepper input:focus { background: var(--white); }
+.stepper input:disabled { color: var(--soft); opacity: 1; }
+.choice .stepper button { display: grid; place-items: center; padding: 0; }
+.choice.span > div { margin-top: 6px; gap: 10px; justify-content: space-between; }
 .span .stepper { flex: 1 1 0; min-width: 0; }
 .span .stepper input { flex: 1; width: auto; }
-.span .stepper button { flex: none; min-width: 40px; }
-.stacked .stepper { flex-basis: 78%; }
+.span .stepper button { flex: none; min-width: 38px; }
 .choice.stacked > div { flex-wrap: wrap; justify-content: flex-end; }
-.choice.span > div { margin-top: 6px; justify-content: space-between; }
-.choice.stacked > div { justify-content: flex-end; }
-select { min-height: var(--tap); padding: 0 8px; font: inherit; font-weight: 400; color: inherit; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); max-width: 100%; }
-.choice button { min-width: var(--tap); min-height: var(--tap); padding: 0 12px; text-align: center; border: var(--rim) solid var(--edge); border-radius: var(--round); background: var(--white); white-space: nowrap; }
-.choice [aria-pressed='true'] { border-color: var(--pen); font-weight: 600; }
-/* A few short choices on one line are joined, as they are at the top of the screen. */
-.choice:not(.wrap, .span) > div { gap: 0; }
-.choice:not(.wrap, .span) > div > button + button { margin-left: -1px; }
-.choice:not(.wrap, .span) > div > button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.choice:not(.wrap, .span) > div > button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.choice:not(.wrap, .span) > div > [aria-pressed='true'] { position: relative; }
-.options { display: none; }
-.options h2 { margin: 18px 0 2px; font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
-.options.open { display: block; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--rule); }
-.lines.pick { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.stacked .stepper { flex-basis: 78%; }
+select { min-height: var(--tap); padding: 0 10px; font: inherit; color: inherit; border: 0; border-radius: 8px; background: var(--fill); max-width: 100%; }
+.toggle { width: 100%; }
+.toggle i { position: relative; flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--edge); transition: background-color .18s var(--ease); }
+.toggle i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); transition: transform .18s var(--ease); }
+.toggle[aria-checked='true'] i { background: var(--pen); }
+.toggle[aria-checked='true'] i::after { transform: translateX(16px); }
+.lines.pick { padding: 8px 0; }
 .lines.pick svg { transform: rotate(-90deg); }
-button:disabled { cursor: default; }
-.fix button:disabled { background: var(--wall); border-color: var(--edge); color: var(--soft); }
-.stepper input:disabled { color: var(--soft); opacity: 1; }
-.finish { flex: 0 0 auto; min-width: 42%; }
-.print { width: 100%; min-height: 50px; padding: 2px 14px; text-align: center; font-size: 1.1875rem; line-height: 1.2; font-weight: 600; color: var(--white); background: var(--pen); border: var(--rim) solid var(--pen); border-radius: var(--round); }
+
+.finish { flex: 0 0 auto; min-width: 44%; }
+.print { width: 100%; min-height: 50px; padding: 4px 16px; display: flex; align-items: center; justify-content: center; gap: 12px; line-height: 1.25; font-weight: 600; color: var(--white); background: var(--pen); border-radius: 9px; }
 .print small { display: block; font-weight: 400; }
-.print:active { background: var(--ink); }
-.print:disabled { background: var(--wall); color: var(--soft); border-color: var(--edge); cursor: default; }
+.print:active { background: var(--deep); }
+.print:disabled { color: var(--soft); background: var(--fill); }
+
+@media (hover: hover) {
+  .wallbar button:hover, .list [aria-pressed='false']:hover, .several [data-act='skill']:enabled:hover, .subjects [aria-pressed='false']:hover, .foot button:hover, .foot a:hover, .topics .toggle:hover, .prop:hover, .choice.wrap button:hover { background: var(--fill); }
+  .topics :is(.list [aria-pressed='false'], .several [data-act='skill']:enabled, .subjects [aria-pressed='false'], .toggle, .foot button, .foot a):hover { background: #efeeeb; }
+  .choice:not(.wrap) button:enabled:not([aria-pressed='true']):hover, .keys button:enabled:not([aria-pressed='true']):hover, .bulk button:enabled:hover, .fix button:enabled:not([data-act='swap']):hover, .lines button:hover { background: var(--on); }
+  .print:enabled:hover, .acts button:first-child:hover, .fix button[data-act='swap']:enabled:hover, dialog header > button:not(.icon):hover { background: var(--deep); }
+  li[data-act='select']:not([aria-pressed='true']):hover { background: var(--fill); box-shadow: 0 0 0 1.5mm var(--fill); }
+}
 
 /* With the settings open on a phone, the top of the sheet stays in view above them, so each change can be seen. */
 @media (max-width: 1079.9px) {
-  .choosing .dado [data-act='letters'], .choosing .board, .choosing .wallbar, .choosing .fix, .choosing .print, .choosing .why { display: none; }
-  #app.choosing { grid-template-rows: 34% minmax(0, 1fr); }
-  .choosing .stage { --fit: width; }
+  .choosing .dado [data-act='letters'], .choosing .mast, .choosing .wallbar, .choosing .fix, .choosing .print, .choosing .why { display: none; }
+  #app.choosing { grid-template: 'wall' 34% 'dado' minmax(0, 1fr) / minmax(0, 1fr); }
+  .choosing .wall { background: var(--side); }
+  .choosing .stage { --fit: width; padding-top: 12px; }
   .choosing .stage li { pointer-events: none; }
-  .choosing .dado { min-height: 0; padding-block: 0; flex-direction: column; gap: 0; border-top-color: var(--edge); }
+  .choosing .dado { min-height: 0; padding-block: 0; flex-direction: column; gap: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 20px #2f2e2b24; }
   .choosing .dado > .lines { flex: none; }
-  .choosing .summary { min-height: 52px; padding: 0; border: 0; font-size: 1.25rem; }
-  .summary em { min-height: 36px; padding: 0 16px; display: grid; place-items: center; font-style: normal; font-size: 1.125rem; background: var(--pen); color: var(--white); border-radius: var(--round); }
+  .choosing .summary, .choosing .summary:hover { min-height: 58px; padding: 0; background: none; font-size: 1.375rem; font-weight: 600; }
+  .summary em { padding: 8px 0 8px 20px; font-style: normal; font-size: 1.125rem; color: var(--pen); }
 }
 /* Too short for both: the settings take the whole screen. */
 @media (max-width: 599.9px) and (max-height: 559.9px) {
-  #app.choosing { grid-template-rows: minmax(0, 1fr); }
+  #app.choosing { grid-template: 'dado' minmax(0, 1fr) / minmax(0, 1fr); }
   .choosing .wall { display: none; }
   .choosing .why { display: block; padding-bottom: 10px; }
 }
 /* Room to say that the questions can be tapped. */
 @media (min-height: 660px) and (max-width: 1079.9px) {
-  #app:not(.choosing) .wall { padding-bottom: 24px; }
-  #app:not(.choosing) .wall .fix.hint { display: flex; inset: auto 0 3px; height: auto; padding: 0; border: 0; background: none; font-size: 1rem; color: var(--soft); }
+  #app:not(.choosing) .wall { padding-bottom: 26px; }
+  #app:not(.choosing) .wall .fix.hint { display: flex; inset: auto 0 2px; height: auto; padding: 0; background: none; font-size: .9375rem; }
 }
-/* A phone on its side: controls on the left, sheet on the right. */
+/* A phone on its side: settings on the left, sheet on the right. */
 @media (max-height: 500px) and (min-width: 600px) and (max-width: 1079.9px) {
-  #app, #app.choosing { min-height: 0; grid-template: auto minmax(0, 1fr) / minmax(290px, 46%) minmax(0, 1fr); }
-  .wall { grid-area: 1 / 2 / 3 / 3; }
-  .wall .fix { position: static; }
-  .board, .dado { border-right: 1px solid var(--rule); }
-  .dado { align-items: start; }
+  #app, #app.choosing { min-height: 0; grid-template: 'dado wall' minmax(0, 1fr) / minmax(250px, 38%) minmax(0, 1fr); }
+  .mast .brand { display: none; }
+  .now { min-height: 46px; }
+  .now .name > span { display: none; }
+  .wall .fix { position: static; flex: none; }
+  .dado { flex-direction: column; background: var(--side); }
+  .dado .lines { flex: none; }
+  .dado .lines button { background: var(--on); }
   .choosing .stage { --fit: page; }
-  .choosing .dado { grid-area: 1 / 1 / 3 / 2; align-items: stretch; }
+  .choosing .dado { border-radius: 0; box-shadow: none; }
 }
 /* Narrow phones: a little smaller, so the words on every button fit. */
 @media (max-width: 379.9px) {
-  :root { font-size: 84%; }
-  .wallbar [data-act='reseed'] svg { display: none; }
-}
-@media (max-width: 350px) {
-  .span .stepper button { min-width: 36px; padding: 0; }
-  .lines button, .print { padding-inline: 7px; }
-  .print small { font-size: .875rem; }
+  :root { font-size: 94%; }
+  .mast { padding-inline: 12px; }
+  .wallbar { gap: 0; padding-inline: 4px; }
+  .wallbar button { padding-inline: 7px; }
+  .wallbar button:not(.icon) svg { display: none; }
+  .dado { padding-inline: 12px; }
+  .lines { gap: 6px; }
+  .lines button, .lines.lettered button { padding-inline: 8px; }
   .finish { min-width: 0; }
-  .wallbar { gap: 4px; }
-  .wallbar button { padding: 0 6px; }
-  .wall .fix button { padding: 0 10px; }
+  .print { padding-inline: 10px; }
+  .dado .print svg { display: none; }
+  .wall .fix button { padding-inline: 11px; }
+  .span .stepper button { min-width: 34px; }
 }
 
-/* Dialogs */
-/* On a phone they come up from the bottom, with the sheet still showing behind. */
-dialog { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 44rem; height: auto; min-height: 70vh; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); color: var(--ink); background: var(--white); border-radius: 10px 10px 0 0; overscroll-behavior: contain; }
-dialog::backdrop { background: #1a203099; }
-dialog > header, dialog > div > header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; background: var(--white); }
-dialog h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
-dialog > header button, dialog > div > header button { min-height: var(--tap); padding: 0 16px; font-weight: 600; background: var(--pen); color: var(--white); border-radius: var(--round); }
-dialog > div > header .icon { flex: none; width: var(--tap); padding: 0; background: var(--wall); color: var(--ink); border-radius: 50%; }
-.picker h3 { margin: 14px 0 4px; font-size: 1.125rem; line-height: 1.3; font-weight: 600; }
-.picker .howmany, .picker .subjects { margin-bottom: 10px; }
+/* Dialogs. On a phone they come up from the bottom, with the sheet still showing behind. */
+dialog { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 44rem; height: auto; min-height: 70vh; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); color: var(--ink); background: var(--white); border-radius: 14px 14px 0 0; overscroll-behavior: contain; }
+dialog[open] { animation: rise .24s var(--ease); }
+dialog::backdrop { background: #1b1a1880; }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+dialog > header, dialog > div > header { position: sticky; top: 0; z-index: 2; background: var(--white); }
+dialog > header, dialog > div > header, .stay header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 8px; }
+dialog h2 { margin: 0; font-size: 1.375rem; line-height: 1.3; font-weight: 600; letter-spacing: -.012em; }
+dialog header > button { min-height: 40px; padding: 0 18px; font-weight: 500; background: var(--pen); color: var(--white); border-radius: var(--round); }
+dialog header > .icon, dialog header > .icon:hover { flex: none; width: 40px; padding: 0; background: var(--fill); color: var(--ink); border-radius: 50%; }
+.picker { height: calc(100vh - 32px); height: calc(100dvh - 32px); padding: 0 16px 24px; }
+/* Only as sticky as the dialog is long, so .ways must not end before the list does. */
+.picker .ways { display: contents; }
+.stay { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 0 16px 8px; background: var(--white); }
+.picker .subjects { margin-left: -2px; }
+.picker .howmany { margin-bottom: 10px; }
+.picker .howmany p { padding: 0; }
+.picker .list { margin: 0 -10px; }
+.picker .foot { margin: 20px -10px 0; }
 .sheetboard, .letters > div { padding: 0 16px 24px; }
 
-.letters p { margin: 0; }
-.letters h3 { margin: 0 auto 0 0; font-size: 1.3125rem; }
+.letters p { margin: 0; max-width: 65ch; color: var(--soft); }
+.letters h3 { margin: 0 auto 0 0; font-size: 1.125rem; font-weight: 600; }
 .bar { display: flex; align-items: center; gap: 20px; }
-.letters header.bar { margin-top: 12px; border-bottom: 1px solid var(--rule); }
-.set { padding: 0 0 8px; }
-.bar button { min-height: var(--tap); font-weight: 600; white-space: nowrap; }
+.letters header.bar { margin-top: 16px; padding: 4px 0; }
+.set { padding: 0 0 10px; }
+.letters .bar button, .letters .bar button:hover { min-height: 40px; padding: 0; font-weight: 400; white-space: nowrap; color: inherit; background: none; border-radius: 4px; }
+.bar u { color: var(--pen); text-decoration: none; }
+.bar button:hover u { text-decoration: underline; text-underline-offset: 4px; }
 /* The row's name is part of the button that ticks it. */
 .set .all { flex: 1; display: flex; justify-content: space-between; align-items: center; }
 .bar .partly { order: 1; }
-.bar u { text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 /* Sideways slides tick, up and down still scrolls. */
-.keys button { touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; min-height: 46px; padding-top: 3px; text-align: center; font-size: 1.625rem; line-height: 1.2; font-weight: 400; background: var(--white); border: var(--rim) solid var(--edge); border-radius: var(--round); }
-.keys [aria-pressed='true'] { border-color: var(--pen); }
-.keys button:disabled { color: var(--soft); background: var(--wall); }
-.chooser p { margin: 0 0 12px; }
-.bulk { display: flex; gap: 10px; margin-bottom: 14px; }
-.bulk button { min-height: var(--tap); padding: 0 14px; font-weight: 600; border: var(--rim) solid var(--edge); border-radius: var(--round); }
-.bulk button:disabled { color: var(--soft); background: var(--wall); }
+.keys button { touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; min-height: 48px; padding-top: 3px; text-align: center; font-size: 1.5rem; line-height: 1.2; background: var(--fill); border-radius: var(--round); }
+.keys [aria-pressed='true'] { color: var(--white); background: var(--pen); }
+.keys button:disabled { color: var(--soft); background: none; }
+.chooser p { margin: 0 0 12px; color: var(--soft); }
+.bulk { display: flex; gap: 8px; margin-bottom: 14px; }
+.bulk button { min-height: 40px; padding: 0 14px; background: var(--fill); border-radius: var(--round); }
+.bulk button:disabled { color: var(--soft); background: none; }
 .wordkeys { grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); }
-.wordkeys button { min-height: 44px; font-size: 1.25rem; }
+.wordkeys button { font-size: 1.125rem; }
 .longkeys { grid-template-columns: 1fr; }
-.longkeys button { min-height: 46px; padding: 6px 12px; font-size: 1.1875rem; font-weight: 400; text-align: left; line-height: 1.35; }
+.longkeys button { padding: 8px 12px 6px; font-size: 1.125rem; text-align: left; line-height: 1.45; }
 
-.zoom { height: 100vh; height: 100dvh; max-height: none; max-width: none; border-radius: 0; background: var(--wall); overflow: auto; }
-.zoom > header { padding: 8px 12px; justify-content: flex-end; left: 0; background: var(--wall); }
+.zoom { height: 100vh; height: 100dvh; max-height: none; max-width: none; border-radius: 0; background: var(--on); overflow: auto; }
+.zoom > header { padding: 8px 12px; justify-content: flex-end; left: 0; background: var(--on); }
 .zoom .full { width: max-content; margin: 0 auto; display: grid; gap: 6mm; }
 .zoom .page { scroll-margin-top: 64px; }
 /* On a phone, small enough to see most of a line and large enough to read. */
 @media (max-width: 700px) { .zoom .full { zoom: .62; } .zoom .page { scroll-margin-top: 110px; } }
 
 /* The practice run: everything but one control is dimmed, and a card says what to do with it. */
-.spot { position: fixed; z-index: 3; pointer-events: none; outline: 3px solid var(--white); border-radius: var(--round); box-shadow: 0 0 0 200vmax #1a203099; }
+.spot { position: fixed; z-index: 3; pointer-events: none; outline: 2px solid var(--white); border-radius: 9px; box-shadow: 0 0 0 200vmax #1b1a1880; }
 .spot.none { left: 50%; top: 50%; width: 0; height: 0; outline: 0; }
-.tour { position: fixed; z-index: 4; width: min(23rem, 100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 12px 16px 14px; background: var(--white); border-radius: 10px; box-shadow: var(--lift); }
+.tour { position: fixed; z-index: 7; width: min(23rem, 100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 18px 20px; background: var(--white); border-radius: 14px; box-shadow: var(--lift); }
 .tour:focus { outline: 0; }
-.tour h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
-.tour p { margin: 4px 0 0; line-height: 1.35; }
-.tour .tour-part { margin: 0; font-size: 1rem; font-weight: 600; color: var(--soft); }
-.tour-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
-.tour-acts button { min-height: var(--tap); }
-.tour-acts .main { background: var(--pen); border-color: var(--pen); color: var(--white); }
+.tour h2 { margin: 0; font-size: 1.375rem; line-height: 1.3; font-weight: 600; }
+.tour p { margin: 6px 0 0; }
+.tour-acts { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tour .tour-part { margin: 0 auto 0 0; font-size: .9375rem; color: var(--soft); }
+.tour-acts button { min-height: 40px; padding: 0 16px; font-weight: 500; background: var(--fill); border-radius: var(--round); }
+.tour-acts .main { background: var(--pen); color: var(--white); }
 
-/* Laptop: left to right. Choose, check the sheet, print. */
+/* Laptop: topics beside the page, and each setting written above the sheet. */
 @media (min-width: 1080px) {
-  :root { font-size: clamp(16px, 9px + .55vw, 20px); }
-  small { font-size: 1rem; }
-  .brief, .help { display: none; }
-  #app { grid-template: minmax(0, 1fr) / minmax(330px, 25vw) minmax(0, 1fr) minmax(350px, 25vw); min-height: 600px; }
-  .board { display: flex; flex-direction: column; min-height: 0; padding: 18px 18px 16px; border-bottom: 0; border-right: 1px solid var(--rule); }
-  .who { display: block; flex: none; }
-  .brand { display: flex; flex: none; align-items: center; gap: 14px; margin-bottom: 10px; font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
-  .brand img { width: auto; height: 52px; }
-  .now, .why { display: none; }
-  .where { display: block; }
-  .roomy { display: inline; }
-  .label.about { display: block; margin: 12px 0 4px; font-size: 1.125rem; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .board > .howmany { display: block; flex: none; margin-top: 12px; }
-  .board .list { display: block; position: relative; flex: 1; min-height: 0; margin: 12px 0; overflow-y: auto; border-top: 1px solid var(--rule); }
-  .board > [data-act='tour'] { display: block; flex: none; text-align: center; }
-  .board > [data-act='tour'] { margin-top: auto; }
-  .board > .credit { display: block; flex: none; margin-top: 6px; }
-  .credit a { padding: 2px 0; }
-  .wallbar { padding: 14px 20px 0; justify-content: center; gap: 12px; font-size: 1.0625rem; }
-  .tabs { margin-right: 8px; }
-  .wallbar .icon { order: 1; }
-  .notices { align-self: center; margin: 10px 20px 0; gap: 16px; }
-  .stage { padding: 12px 20px 18px; }
-  .dado { padding: 18px 20px; border-top: 0; border-left: 1px solid var(--rule); }
-  .dado { flex-direction: column; gap: 0; min-height: 0; }
-  .fix { min-height: 54px; padding: 6px 6px 6px 14px; }
-  .fix button { min-height: var(--tap); }
-  .wall .fix { position: static; flex: none; align-self: center; height: auto; min-width: 25rem; margin: 0 12px 14px; border: var(--rim) solid var(--edge); border-radius: var(--round); }
-  .wall .fix.hint { display: flex; min-height: 0; padding-block: 0; border: 0; background: none; color: var(--soft); }
-  .zoom .fix { left: 0; width: auto; margin: 0 20px 12px; }
-  .dado > .lines svg { display: block; }
-  .dado > .lines { flex: none; }
-  .dado > .lines.solo { display: none; }
-  .lines .summary { display: none; }
-  .lines [data-act='letters'] svg { transform: rotate(-90deg); }
-  .options, .options.open { display: block; flex: 1; min-height: 0; max-height: none; overflow-y: auto; margin: 6px -20px 0 0; padding-right: 20px; border-top: 0; }
-  .finish { flex: none; }
-  .print { min-height: 58px; margin-top: 14px; }
-  dialog { width: min(35rem, 92vw); height: fit-content; min-height: 0; max-height: 92vh; margin: auto; border-radius: 10px; }
+  /* A mouse needs less room than a thumb. */
+  :root { --tap: 34px; }
+  body { font-size: .9375rem; }
+  #app { min-height: 520px; grid-template: 'side wall' minmax(0, 1fr) / 288px minmax(0, 1fr); }
+  .dado, .mast .brand, .now { display: none; }
+  .topics { grid-area: side; min-height: 0; display: flex; flex-direction: column; background: var(--side); }
+  .topics .ways { flex: none; padding: 18px 12px 8px; }
+  .topics .brand { padding: 0 10px 16px; }
+  .topics .brand img { height: 46px; }
+  .topics .toggle { min-height: 38px; gap: 6px; margin-top: 10px; padding: 0 10px; border-radius: var(--round); }
+  .toggle i { width: 34px; height: 20px; }
+  .toggle i::after { width: 14px; height: 14px; }
+  .toggle[aria-checked='true'] i::after { transform: translateX(14px); }
+  .topics .list { position: relative; flex: 1; min-height: 0; padding: 10px 12px 16px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b5b3ad transparent; }
+  .topics .foot { flex: none; margin: 0 12px; padding: 8px 0 14px; border-top: 1px solid var(--rule); }
+  .foot button { width: 100%; }
+
+  .mast { display: flex; align-items: flex-start; gap: 20px; padding: 22px 40px 0; }
+  .title { display: block; flex: 1; min-width: 0; }
+  .title h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; font-weight: 600; letter-spacing: -.018em; }
+  .title p { margin: 3px 0 0; color: var(--soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .mast > .print { display: flex; flex: none; width: auto; min-height: 50px; }
+
+  .props { flex: none; display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 10px 0 0; padding: 0 30px; }
+  .props > div { position: relative; }
+  .prop { min-height: 34px; padding: 0 10px; font-weight: 500; white-space: nowrap; border-radius: var(--round); }
+  .prop span { margin-right: 5px; font-weight: 400; color: var(--soft); }
+  .prop[aria-expanded='true'], .prop[aria-expanded='true'] span { color: var(--ink); background: var(--on); }
+  .pop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: 20rem; max-height: min(26rem, 60vh); overflow-y: auto; padding: 6px 16px; background: var(--white); border-radius: 9px; box-shadow: 0 0 0 1px #2f2e2b1f, 0 10px 34px #2f2e2b2b; animation: fade .14s var(--ease); }
+  .pop .choice.wrap > div { grid-template-columns: 1fr; }
+  .choice button, .stepper input { min-height: 34px; }
+
+  .wallbar { padding: 10px 40px 8px; }
+  .wallbar button { min-height: 34px; }
+  .tabs { margin-left: -9px; }
+  .wallbar .icon { width: 34px; margin-right: -8px; }
+  .notices { margin: 0 40px 8px; }
+  .stage { padding: 4px 40px 12px; }
+  .stage.note { place-content: start; padding-top: 20px; }
+  .wall .fix { position: absolute; z-index: 4; inset: auto auto 18px 50%; height: auto; min-width: 25rem; padding: 7px 7px 7px 16px; transform: translateX(-50%); border-radius: 9px; box-shadow: 0 0 0 1px #2f2e2b1f, 0 10px 34px #2f2e2b33; }
+  .fix button { min-height: 38px; }
+  .wall .fix.hint { display: flex; inset: auto 0 9px; min-width: 0; padding: 0; transform: none; font-size: .875rem; background: none; box-shadow: none; }
+  .wall { padding-bottom: 36px; }
+  .zoom .fix { left: 0; width: fit-content; min-width: 25rem; margin: 0 auto 12px; }
+  .zoom .fix.hint { min-width: 0; }
+  dialog { width: min(35rem, 92vw); height: fit-content; min-height: 0; max-height: 92vh; margin: auto; border-radius: 14px; }
   .set { padding-bottom: 12px; }
   dialog.letters { width: min(48rem, 92vw); }
   dialog.zoom { width: min(840px, 94vw); height: fit-content; max-height: 92vh; }
-  .sheetboard, .letters > div { padding: 10px 26px 30px; }
-  .letters section { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+  .sheetboard, .letters > div { padding: 10px 30px 30px; }
+  .letters section { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start; }
   .letters header.bar { grid-column: 1 / -1; }
 }
+@keyframes fade { from { opacity: 0; transform: translateY(-4px); } }
+/* The narrowest laptops: less room at the edges, so the settings take fewer lines. */
+@media (min-width: 1080px) and (max-width: 1199.9px) {
+  .mast, .wallbar { padding-inline: 24px; }
+  .notices { margin-inline: 24px; }
+  .props { padding-inline: 16px; gap: 2px 0; }
+  .prop { padding-inline: 8px; }
+}
+/* Wide enough for the tabs and New questions to sit either side of the sheet, which leaves it more height. */
+@media (min-width: 1200px) {
+  .wallbar { order: 1; position: relative; z-index: 1; height: 0; padding-block: 0; margin-top: 14px; align-items: flex-start; }
+  .stage { order: 2; padding: 2px 210px 12px; }
+  .stage.note { padding-inline: 40px; }
+  .notices { margin-top: 12px; }
+}
+@media (min-width: 1600px) { :root { font-size: 112.5%; } #app { grid-template-columns: 330px minmax(0, 1fr); } }
 
-/* A narrow laptop screen has less room above the sheet. */
-@media (min-width: 1080px) and (max-width: 1199.9px) { .wallbar { gap: 8px; padding-inline: 12px; } .wallbar [data-act='reseed'] svg { display: none; } }
-
-/* A short laptop screen keeps the room for the list of sheets. */
-@media (min-width: 1080px) and (max-height: 700px) { .brand { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 @media print {
   html, body { height: auto; background: none; }

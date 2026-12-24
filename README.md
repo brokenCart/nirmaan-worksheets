@@ -35,7 +35,7 @@ Everything a sheet says is JSON in `src/packs/<subject>/`.
 
 Each subject has its own levels, easiest first, so a child can be at Level 4 in Hindi and Level 2 in maths. Their names are `levels` in the pack's `index.ts` (up to about 16 letters, to fit a small phone), and `rung` in `skills.json` says which one a skill belongs to. Skills are listed in teaching order. A skill can move to another level at any time, because its `code` says nothing about levels. A new skill takes the next free number in its subject (`H29`, `M27`), wherever it goes in the list. In Hindi, `taught.ticks` says which levels share their ticked letters.
 
-In `skills.json`, `kinds` lists the question types a skill offers, and `settings` lists the rest of its panel: a `range` of numbers, `one` choice or `many`. `easier` and `harder` are only starting values. A range with `follows` (the answers to a sum) is worked out again, by a rule in the pack's `index.ts`, whenever the settings it follows change. All sums and answers are made by code from these settings.
+In `skills.json`, `kinds` lists the question types a skill offers, and `settings` lists its other settings: a `range` of numbers, `one` choice or `many`. `easier` and `harder` are only starting values. A range with `follows` (the answers to a sum) is worked out again, by a rule in the pack's `index.ts`, whenever the settings it follows change. All sums and answers are made by code from these settings.
 
 `row` in `kinds.json` is the least height of a question in mm. Sheets fill pages from these heights (`src/core/generate.ts`), so if a question is given too little, `npm run pdfs:all` reports it.
 
@@ -48,7 +48,7 @@ In `pairs.json`, `notWith` lists words that could also pass as an answer, so the
 
 ## Sheets with several topics
 
-"Several topics", above the list of sheets (on a phone, tap the sheet's name first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
+"Several topics on one sheet", above the list of topics (on a phone, tap the topic name first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
 
 - Questions with the same instruction share one heading, so adding and subtracting can sit under one. A story or price list keeps its own questions below it.
 - A topic starts with only the first question type in its `easier` or `harder` list, because every type takes a heading and an example. `"together": true` in a skill's `kinds` keeps them all, as for questions about one story.
@@ -68,7 +68,7 @@ Make `src/packs/english/` with an `index.ts` that exports a `SubjectPack` (see `
 
 ## The practice run
 
-On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" (the ? at the top on a phone) starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end.
+On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" ("How to use" at the top on a phone) starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end.
 
 The steps are the list at the top of `src/app/tour.ts`. Each one points at a real control by its selector and waits for it to be used, so after renaming or moving a control, go through the run once on a phone-sized screen and once on a wide one.
 
@@ -82,4 +82,4 @@ The steps are the list at the top of `src/app/tour.ts`. Each one points at a rea
 
 ## Licence
 
-[MIT](LICENSE): anyone may use, change and share this. The bundled fonts (Noto Sans Devanagari, IBM Plex Sans Devanagari) are under the SIL Open Font License instead; see `public/fonts`.
+[MIT](LICENSE): anyone may use, change and share this. The bundled fonts (Noto Sans Devanagari, Inter) are under the SIL Open Font License instead; see `public/fonts`.

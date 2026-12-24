@@ -47,7 +47,7 @@ export interface State {
   devanagariDigits: boolean;
   example: boolean;
   withKey: boolean;
-  /** The skill last used in each subject, e.g. "hindi", and in each of its levels, e.g. "hindi:3", so switching back returns to it. */
+  /** The skill last used in each subject, e.g. "hindi", so switching back returns to it. Older versions also kept one for each level. */
   last: Record<string, string>;
   /** Ticks by subject and the first of the levels that share them, e.g. "hindi:4". Never anything about a child. */
   taught: Record<string, string[]>;
@@ -119,10 +119,9 @@ export function saveState(s: State) {
 }
 
 const key = (pack: SubjectPack, rung: number) => `${pack.id}:${rung}`;
-/** Notes the skill as the one to return to, in its subject and in its level. */
+/** Notes the skill as the one to return to in its subject. */
 export function remember(s: State, code: string) {
-  const { pack, skill } = findSkill(code);
-  s.last[pack.id] = s.last[key(pack, skill.rung)] = code;
+  s.last[findSkill(code).pack.id] = code;
 }
 
 /** The ticks a level uses, which it may share with others. */
