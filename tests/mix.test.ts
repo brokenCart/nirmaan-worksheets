@@ -104,8 +104,18 @@ describe('choosing topics in the app', () => {
     expect(specsFor(s).map((x) => (x.values.kinds as string[]).length)).toEqual([1, 1]);
     removeTopic(s.mix!, 'M08');
     expect(specsFor(s)[0].values).toEqual(fillValues('M07', 'easier'));
+  });
+
+  test('every topic can be taken off, and another added after', () => {
+    const s = begin('M07');
     removeTopic(s.mix!, 'M07');
-    expect(s.mix!.topics.length).toBe(1);
+    expect(specsFor(s)).toEqual([]);
+    const paper = makePaper([]);
+    expect([paper.topics, paper.pages]).toEqual([[], []]);
+    settle(s.mix!, []);
+    addTopic(s.mix!, 'M08');
+    expect(specsFor(s)[0].values).toEqual(fillValues('M08', 'easier'));
+    expect(makePaper(specsFor(s).map(generateSheet)).pages.length).toBe(1);
   });
 
   test('no topic comes twice', () => {
@@ -153,6 +163,9 @@ describe('choosing topics in the app', () => {
     const after = specsFor(loadState());
     expect(generateSheet(after[1]).stream.blocked).toBeUndefined();
     expect(after[0]).toEqual(specsFor(s)[0]);
+    s.mix!.topics = [];
+    saveState(s);
+    expect(specsFor(loadState())).toEqual([]);
     delete (globalThis as any).localStorage;
   });
 });

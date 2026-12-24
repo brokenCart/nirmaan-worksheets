@@ -50,6 +50,7 @@ In `pairs.json`, `notWith` lists words that could also pass as an answer, so the
 
 "Several topics on one sheet", above the list of topics (on a phone, tap the topic name first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
 
+- Every topic can be taken off, one by one or with "Clear all". Print is then off until one is chosen.
 - Questions with the same instruction share one heading, so adding and subtracting can sit under one. A story or price list keeps its own questions below it.
 - A topic starts with only the first question type in its `easier` or `harder` list, because every type takes a heading and an example. `"together": true` in a skill's `kinds` keeps them all, as for questions about one story.
 - The sheet starts with the fewest pages that give each topic about three questions, and shares the room equally.

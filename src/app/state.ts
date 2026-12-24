@@ -89,8 +89,9 @@ export function loadState(): State {
     const isSetup = (x: Pick<Setup, 'level' | 'values'>) => isMap(x) && isMap(x.values) && ['easier', 'harder'].includes(x.level);
     const isCount = (x: unknown) => x === undefined || (Number.isInteger(x) && Number(x) > 0);
     const { mix } = saved;
-    const codes = isMap(mix) && Array.isArray(mix!.topics) ? mix!.topics.map((t) => t?.skill) : [];
-    if (codes.length && new Set(codes).size === codes.length && isSeed(mix!.seed) && isCount(mix!.pages)
+    // Every topic may have been taken off, so an empty list is kept.
+    const codes = isMap(mix) && Array.isArray(mix!.topics) ? mix!.topics.map((t) => t?.skill) : undefined;
+    if (codes && new Set(codes).size === codes.length && isSeed(mix!.seed) && isCount(mix!.pages)
       && mix!.topics.every((t) => skillCodes.includes(t.skill) && isSetup(t) && isCount(t.count))) {
       for (const t of mix!.topics) if (!isPicks(t.picks)) unsettle(t);
     } else saved.mix = undefined;
@@ -243,9 +244,8 @@ export function addTopic(mix: Mix, skill: string) {
   mix.topics.push({ skill, level: 'easier', values: sharedStart(skill, 'easier') });
   relax(mix);
 }
-/** The last one stays: a sheet needs at least one. */
+/** All of them can go. There is then nothing to print until another is added. */
 export function removeTopic(mix: Mix, skill: string) {
-  if (mix.topics.length < 2) return;
   mix.topics = mix.topics.filter((t) => t.skill !== skill);
   relax(mix);
 }

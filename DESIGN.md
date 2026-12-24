@@ -169,6 +169,7 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 - **Level:** its number at 600 and its name in Soft Ink, with a line above it. The heading stays at the top while its topics scroll by.
 - **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed level by level.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
+- **Help and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone they are at the top, where GitHub is only its icon.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.
 - **Choice:** two or three short options on one Control Grey ground. The chosen one is white with an outline.
 - **Switch:** the whole row can be tapped. Outline Grey is off and Pen Blue is on.

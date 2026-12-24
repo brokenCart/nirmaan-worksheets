@@ -317,6 +317,7 @@ export function generateSheet(spec: SheetSpec): Sheet {
 
 /** Prints topics together, numbered straight through. Topics with no questions yet are left out. */
 export function makePaper(sheets: Sheet[]): Paper {
+  if (!sheets.length) return { topics: [], groups: [], pages: [], label: '', reviewed: true, fmt: { n: String } };
   const topics = sheets.filter((s) => !s.stream.blocked);
   if (topics.length < 2) {
     const only = topics[0] ?? sheets[0];

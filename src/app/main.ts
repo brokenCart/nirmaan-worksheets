@@ -6,7 +6,7 @@ import type { Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
 import { search } from './search.ts';
-import { addTopic, freshState, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
+import { addTopic, freshState, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
 import * as tour from './tour.ts';
 
 const state = loadState();
@@ -76,6 +76,8 @@ const icon = {
   more: line('M6 12h12M12 6v12'),
   enlarge: line('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'),
   again: line('M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5'),
+  help: line('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6v.1'),
+  github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.298-.54-1.497.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.398 1.02.006 2.04.136 3 .398 2.28-1.525 3.285-1.209 3.285-1.209.645 1.624.24 2.823.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.56C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>',
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -86,7 +88,8 @@ let paper: Paper;
 
 const isMixed = () => Boolean(state.mixed && state.mix);
 const chosen = () => (isMixed() ? state.mix!.topics.map((t) => t.skill) : [state.skill]);
-const current = () => findSkill(chosen().includes(focus) ? focus : chosen()[0]);
+/** With every topic taken off, the single sheet's stands in, so there is always a subject to list. */
+const current = () => findSkill(chosen().includes(focus) ? focus : chosen()[0] ?? state.skill);
 /** The topic being changed, on a sheet that can have several. */
 const topic = (): Topic | undefined => (isMixed() ? state.mix?.topics.find((t) => t.skill === current().skill.code) : undefined);
 const listed = () => (isMixed() && shelf) || current().pack;
@@ -100,7 +103,7 @@ function render() {
   const refocus = active && ['act', 'num', 'set', 'pick'].filter((k) => active.dataset[k]).map((k) => `[data-${k}="${active.dataset[k]!.replace('unset', 'set')}"]${k === 'set' || k === 'pick' ? '' : `[data-v="${active.dataset.v}"]`}`)[0];
 
   sheets = specsFor(state).map(generateSheet);
-  sheet = sheets.find((s) => s.skill === current().skill)!;
+  sheet = sheets.find((s) => s.skill === current().skill) ?? generateSheet(specFor(state));
   paper = makePaper(sheets);
   const ready = paper.topics.length > 0;
   if (!state.withKey) showKey = false;
@@ -115,7 +118,7 @@ function render() {
   $('.notices').innerHTML = ready ? [...leftOut(), ...(sheet.stream.notice ? [notice(sheet.stream.notice)] : [])].map((n) => `<div>${n}</div>`).join('') : '';
   $('.stage').classList.toggle('note', !ready);
   $('.stage').innerHTML = !ready
-    ? `<div class="paper blank">${leftOut().map((n) => `<div>${n}</div>`).join('')}</div>`
+    ? `<div class="paper blank">${(sheets.length ? leftOut() : [noTopics]).map((n) => `<div>${n}</div>`).join('')}</div>`
     : (showKey ? keyPages(paper) : sheetPages(paper)).map((html) => `<div class="paper">${html}</div>`).join('');
   $('#print').innerHTML = ready ? [...sheetPages(paper), ...(state.withKey ? keyPages(paper) : [])].join('') : '';
   makeTappable($('.stage'));
@@ -137,6 +140,9 @@ function render() {
   }
   tour.place();
 }
+
+/** Shown when every topic is taken off. A laptop has the list beside it, so it hides the button. */
+const noTopics = `<p>Choose topics and your sheet will show here.</p><div class="acts">${button('pick', '', 'Choose topics')}</div>`;
 
 /** With "about", the notice names the topics it is for. */
 function notice(n: Notice, blocked = false, code = sheet.skill.code, about = '') {
@@ -202,6 +208,15 @@ function inWords(s: Setting, value: Value): string {
 interface Prop { id: string; label: string; value: string; html: string; act?: string }
 
 function renderControls() {
+  if (!sheets.length) {
+    // No topic, so no settings.
+    optionsOpen = false;
+    openProp = '';
+    $('#app').classList.remove('choosing');
+    $('.props').innerHTML = '';
+    $('.dado').innerHTML = `<div class="finish">${printButton()}</div>`;
+    return;
+  }
   const { skill, settings } = current();
   const { spec, stream } = sheet;
   const several = sheets.length > 1;
@@ -274,7 +289,7 @@ function printButton() {
   const nothing = !paper.topics.length;
   const pages = paper.pages.length;
   const draft = !nothing && !paper.reviewed;
-  return `<button type="button" class="print" data-act="print" data-v="" ${nothing ? 'disabled' : ''}>${icon.print}<span>Print${draft ? ' draft' : ''}<small>${pages > 1 ? `${pages} pages${state.withKey ? ' + answers' : ''}` : state.withKey ? 'With answers' : 'Sheet only'}</small></span></button>`;
+  return `<button type="button" class="print" data-act="print" data-v="" ${nothing ? 'disabled' : ''}>${icon.print}<span>Print${draft ? ' draft' : ''}<small>${!sheets.length ? 'Choose a topic first' : pages > 1 ? `${pages} pages${state.withKey ? ' + answers' : ''}` : state.withKey ? 'With answers' : 'Sheet only'}</small></span></button>`;
 }
 
 /** Lets each question on a page be tapped to change it. */
@@ -356,7 +371,8 @@ function renderList(list: HTMLElement) {
   const several = isMixed();
   const typed = query.trim();
   const holds = typed ? `search ${typed}` : pack.id;
-  const shown = `${holds} ${on.join(' ')}`;
+  // While topics are ticked one after another, or picked from a search, the list stays where it is.
+  const shown = several || typed ? `${holds} ${several}` : `${holds} ${on.join(' ')}`;
   const field = list.parentElement!.querySelector('input')!;
   if (field.value !== query) field.value = query;
   list.parentElement!.querySelector<HTMLElement>('[data-act="unseek"]')!.hidden = !query;
@@ -368,10 +384,7 @@ function renderList(list: HTMLElement) {
   }
   list.classList.toggle('several', several);
   list.querySelectorAll<HTMLButtonElement>('[data-act="skill"]').forEach((el) => {
-    const mine = on.includes(el.dataset.v!);
-    el.setAttribute('aria-pressed', String(mine));
-    // The last one stays on: a sheet needs at least one.
-    el.disabled = several && mine && on.length === 1;
+    el.setAttribute('aria-pressed', String(on.includes(el.dataset.v!)));
   });
   if (list.dataset.on === shown || !list.offsetParent) return;
   list.dataset.on = shown;
@@ -403,17 +416,18 @@ function howMany() {
   const several = isMixed();
   const n = chosen().length;
   return `<div class="howmany">${toggle('mode', 'Several topics on one sheet', '', several)}
-    ${several ? `<p role="status"><span>${n > 1 ? `${n} topics chosen` : 'Tap more topics to add them'}</span>${n > 1 ? button('restart', '', 'Start again') : ''}</p>` : ''}</div>`;
+    ${several ? `<p role="status"><span>${n > 1 ? `${n} topics chosen` : n ? 'Tap more topics to add them' : 'Tap topics to add them'}</span>${n > 1 ? button('restart', '', 'Clear all') : ''}</p>` : ''}</div>`;
 }
 
-const contribute = '<p class="credit"><a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener">Help improve this app on GitHub</a></p>';
+const github = (label: string, extra = '') => `<a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener" ${extra}>${icon.github}${label}</a>`;
+const contribute = github('Improve this app on GitHub');
 
 function renderMast() {
   const on = sheets.map((s) => s.skill);
   const names = (lang: 'en' | 'hi') => on.map((k) => k.name[lang]).join(', ');
-  const title = on.length > 1 ? `${on.length} topics` : names('en');
-  const under = on.length > 1 ? names('en') : `${levelName(current().pack, on[0].rung)} <span lang="hi">${names('hi')}</span>`;
-  $('.mast').innerHTML = `<div class="brand">${logo}${button('tour', 'start', 'How to use', undefined, 'class="quiet" aria-label="How to use this app"')}</div>
+  const title = !on.length ? 'No topics chosen' : on.length > 1 ? `${on.length} topics` : names('en');
+  const under = !on.length ? 'Choose at least one' : on.length > 1 ? names('en') : `${levelName(current().pack, on[0].rung)} <span lang="hi">${names('hi')}</span>`;
+  $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${button('tour', 'start', `${icon.help}How to use`, undefined, 'aria-label="How to use this app"')}${github('', 'aria-label="Improve this app on GitHub"')}</div></div>
     <div class="title"><h1>${title}</h1><p>${under}</p></div>
     <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span class="name"><b>${title}</b><span>${under}</span></span>${icon.down}</button>
     ${printButton()}`;
@@ -423,7 +437,7 @@ const logo = '<img src="./nirmaan-logo.png" alt="Nirmaan" width="458" height="18
 function renderSide() {
   $('.topics .ways').innerHTML = `<div class="brand">${logo}</div>${subjects(listed())}${howMany()}`;
   renderList($('.topics .list'));
-  if (!$('.topics .foot').innerHTML) $('.topics .foot').innerHTML = `${button('tour', 'start', 'How to use this app')}${contribute}`;
+  if (!$('.topics .foot').innerHTML) $('.topics .foot').innerHTML = `${button('tour', 'start', `${icon.help}How to use this app`)}${contribute}`;
 }
 
 const shut = button('close', '', icon.close, undefined, 'class="icon" aria-label="Close"');
@@ -647,13 +661,14 @@ const actions: Record<string, (v: string) => void> = {
     selected = undefined;
     showKey = false;
     toTop = true;
-    // The last sheet with several topics comes back. The first time, it starts from the sheet that is open.
-    if (several && !state.mix) startMix(state);
+    // The last sheet with several topics comes back. The first time, or if all were taken off, it starts from the sheet that is open.
+    if (several && !state.mix?.topics.length) startMix(state);
     state.mixed = several;
   },
   restart() {
-    const { code } = sheet.skill;
-    state.mix = { seed: newSeed(), topics: [{ skill: code, level: sheet.spec.level, values: startFrom(code, sheet.spec.level).values }] };
+    shelf = listed();
+    state.mix = { seed: newSeed(), topics: [] };
+    showKey = false;
     selected = undefined;
     toTop = true;
   },
