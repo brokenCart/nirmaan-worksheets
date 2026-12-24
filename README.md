@@ -60,6 +60,12 @@ The code on a sheet holds the skill, settings, chosen questions, ticked letters 
 
 Make `src/packs/english/` with an `index.ts` that exports a `SubjectPack` (see `src/core/types.ts`, and `maths/` for a small example). The app finds it by itself.
 
+## The practice run
+
+On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end. A shared link opens its sheet without the offer.
+
+The steps are the list at the top of `src/app/tour.ts`. Each one points at a real control by its selector and waits for it to be used, so after renaming or moving a control, go through the run once on a phone-sized screen and once on a wide one.
+
 ## Where things are
 
 - `src/core`: types, random generator, sheet codes, generation. Knows nothing about any subject.

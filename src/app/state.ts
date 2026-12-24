@@ -38,10 +38,12 @@ export interface State {
 const STORE = 'nirmaan-worksheets';
 export const newSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
 
+export const freshState = (): State => ({
+  skill: 'M01', setups: {}, seed: newSeed(), devanagariDigits: false, example: true, withKey: true, last: {}, taught: {}, kept: {},
+});
+
 export function loadState(): State {
-  const fresh: State = {
-    skill: 'M01', setups: {}, seed: newSeed(), devanagariDigits: false, example: true, withKey: true, last: {}, taught: {}, kept: {},
-  };
+  const fresh = freshState();
   try {
     const { code, ...stored } = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     const saved: State = { ...fresh, ...stored, pinned: (typeof code === 'string' && decodeSpec(code)) || undefined };

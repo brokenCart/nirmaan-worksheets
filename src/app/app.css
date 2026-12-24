@@ -40,7 +40,7 @@ small { font-size: 1rem; }
 .now span span { font-size: 1.125rem; font-weight: 600; }
 .now em { flex: none; display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 12px; font-style: normal; font-weight: 700; font-size: 1.0625rem; border: 2px solid var(--ink); background: var(--white); }
 .now svg, .lines svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; }
-.board .list, .board > [data-act='code'] { display: none; }
+.board .list, .board > [data-act='code'], .board > [data-act='tour'] { display: none; }
 
 .board ol, .picker ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .board li, .picker li { counter-increment: step; border-bottom: 1px solid var(--rule); }
@@ -50,7 +50,7 @@ li [data-act='skill'] b { font-weight: 600; font-size: 1.125rem; line-height: 1.
 li [data-act='skill'] span { font-size: 1.125rem; line-height: 1.4; color: var(--soft); }
 li [data-act='skill'][aria-pressed='true'] { background: var(--yellow); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 li [aria-pressed='true'] b, li [aria-pressed='true'] span { font-weight: 700; color: var(--ink); }
-[data-act='code'] { min-height: 50px; padding: 0 14px; font-weight: 600; border: 2px solid var(--edge); background: var(--white); }
+[data-act='code'], [data-act='tour'] { min-height: 50px; padding: 0 14px; font-weight: 600; border: 2px solid var(--edge); background: var(--white); }
 
 /* The wall, with its green band. No text ever sits on the band. */
 .wall { min-height: 0; display: flex; flex-direction: column; background: linear-gradient(transparent 74%, var(--green) 74%) var(--wall); }
@@ -157,7 +157,8 @@ dialog > header, dialog > div > header { position: sticky; top: 0; z-index: 1; d
 dialog h2 { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 700; }
 dialog > header button, dialog > div > header button { min-height: 50px; padding: 0 18px; font-weight: 700; background: var(--green); color: var(--white); }
 .sheetboard, .letters > div { min-height: 100%; padding: 14px 16px 28px; }
-.sheetboard > [data-act='code'] { margin-top: 20px; width: 100%; text-align: center; }
+.sheetboard > [data-act='code'], .sheetboard > [data-act='tour'] { margin-top: 20px; width: 100%; text-align: center; }
+.sheetboard > [data-act='tour'] { margin-top: 10px; }
 .codeform { margin-top: 6px; }
 .codeform label { font-weight: 600; }
 .codeform div { display: flex; gap: 8px; margin-top: 8px; }
@@ -189,6 +190,18 @@ dialog > header button, dialog > div > header button { min-height: 50px; padding
 /* On a phone, small enough to see most of a line and large enough to read. */
 @media (max-width: 700px) { .zoom .full { zoom: .62; } .zoom .page { scroll-margin-top: 110px; } }
 
+/* The practice run: everything but one control is dimmed, and a card says what to do with it. */
+.spot { position: fixed; z-index: 3; pointer-events: none; outline: 4px solid var(--white); box-shadow: 0 0 0 200vmax #111a17a6; }
+.spot.none { left: 50%; top: 50%; width: 0; height: 0; outline: 0; }
+.tour { position: fixed; z-index: 4; width: min(23rem, 100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 12px 16px 14px; background: var(--white); border: 2px solid var(--ink); }
+.tour:focus { outline: 0; }
+.tour h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; font-weight: 700; }
+.tour p { margin: 4px 0 0; line-height: 1.35; }
+.tour .tour-part { margin: 0; font-size: 1rem; font-weight: 600; color: var(--soft); }
+.tour-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.tour-acts button { min-height: 46px; }
+.tour-acts .main { background: var(--green); border-color: var(--green); color: var(--white); }
+
 /* Laptop: left to right. Choose, check the sheet, print. */
 @media (min-width: 1080px) {
   #app { grid-template: minmax(0, 1fr) / minmax(330px, 25vw) minmax(0, 1fr) minmax(350px, 25vw); min-height: 600px; }
@@ -198,7 +211,9 @@ dialog > header button, dialog > div > header button { min-height: 50px; padding
   .roomy { display: inline; }
   .label.about { display: block; margin: 12px 0 4px; font-size: 1.125rem; }
   .board .list { display: block; position: relative; flex: 1; min-height: 0; margin: 12px 0; overflow-y: auto; border-top: 1px solid var(--rule); }
-  .board > [data-act='code'] { display: block; flex: none; margin-top: auto; text-align: center; }
+  .board > [data-act='code'], .board > [data-act='tour'] { display: block; flex: none; text-align: center; }
+  .board > [data-act='code'] { margin-top: auto; }
+  .board > [data-act='tour'] { margin-top: 8px; }
   .wallbar { padding: 14px 20px 0; justify-content: center; gap: 20px; }
   .notices { align-self: center; margin: 10px 20px 0; gap: 16px; }
   .stage { padding: 12px 20px 18px; }

@@ -6,7 +6,8 @@ import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
 import type { Notice, Setting, SubjectPack, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
-import { loadState, newSeed, presetOf, remember, saveState, setTaught, setupFor, skillsFor, specFor, startFrom, taughtFor, ticksOf, unpin } from './state.ts';
+import { freshState, loadState, newSeed, presetOf, remember, saveState, setTaught, setupFor, skillsFor, specFor, startFrom, taughtFor, ticksOf, unpin, type State } from './state.ts';
+import * as tour from './tour.ts';
 
 const state = loadState();
 let showKey = false;
@@ -21,6 +22,8 @@ let toTop = true;
 let tooFar: { id: string; text: string } | undefined;
 /** Set when a link held a code that cannot be read. */
 let linkError = false;
+/** The volunteer's own work, put away while they practise. It stays saved, so closing the app cannot lose it. */
+let putAway: State | undefined;
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const PAGE_W = 210 * 96 / 25.4;
@@ -93,13 +96,14 @@ function render() {
   if ($<HTMLDialogElement>('.zoom').open) renderZoom();
   renderFix();
   fit(at);
-  saveState(state);
+  if (!putAway) saveState(state);
   if (refocus) {
     // With a dialog open, only what is inside it can hold the focus.
     const again = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll<HTMLElement>(refocus)].find((el) => el.offsetParent);
     const off = again?.matches(':disabled') && again.closest('.stepper')?.querySelector<HTMLElement>('button:enabled');
     (off || again)?.focus({ preventScroll: true });
   }
+  tour.place();
 }
 
 /** True if changing a sheet opened from a code would change what is ticked for its level. */
@@ -236,6 +240,8 @@ function skillList() {
 
 const chevron = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
 
+const howTo = button('tour', 'start', 'How to use this app');
+
 function renderBoard() {
   const { pack, skill } = current();
   const list = $('.board .list');
@@ -249,7 +255,7 @@ function renderBoard() {
     </div>
     <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span><span lang="hi">${skill.name.hi}</span><b>${skill.name.en}</b></span><em>All sheets ${chevron}</em></button>
     <div class="list">${skillList()}</div>
-    ${button('code', '', 'Reprint from a sheet code')}`;
+    ${button('code', '', 'Reprint from a sheet code')}${howTo}`;
   const fresh = $('.board .list');
   if (!fresh) return;
   if (scroll >= 0) fresh.scrollTop = scroll;
@@ -263,7 +269,7 @@ function renderPicker() {
   $('.picker').setAttribute('aria-label', pickerMode === 'list' ? 'All sheets' : 'Reprint a sheet');
   $('.picker').innerHTML = pickerMode === 'list'
     ? `<div class="sheetboard"><header><h2>${pack.name.en}, ${levelName(pack, skill.rung)}</h2>${button('close', '', 'Close')}</header>
-        ${skillList()}${button('code', '', 'Reprint from a sheet code')}</div>`
+        ${skillList()}${button('code', '', 'Reprint from a sheet code')}${howTo}</div>`
     : `<div class="sheetboard"><header><h2>Reprint a sheet</h2>${button('close', '', 'Close')}</header>
         <form class="codeform"><label for="code">Type the code from the bottom left of the printed page</label>
           <div><input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="M01-…" /><button>Open sheet</button></div>
@@ -388,6 +394,27 @@ function setNumber(act: string, id: string, n: number) {
   put(name, range);
 }
 
+/** Swaps everything on the screen for another set of choices, with nothing left open. */
+function show(next: State) {
+  for (const k of Object.keys(state)) delete state[k as keyof State];
+  Object.assign(state, next);
+  showKey = optionsOpen = linkError = false;
+  selected = undefined;
+  tooFar = undefined;
+  toTop = true;
+  actions.close('');
+}
+function startTour() {
+  putAway ??= structuredClone(state);
+  show(freshState());
+  tour.begin();
+}
+function endTour() {
+  tour.end();
+  if (putAway) show(putAway);
+  putAway = undefined;
+}
+
 const actions: Record<string, (v: string) => void> = {
   pick() {
     pickerMode = 'list';
@@ -475,6 +502,11 @@ const actions: Record<string, (v: string) => void> = {
     if (at) document.querySelectorAll('.zoom .page')[at]?.scrollIntoView();
   },
   print,
+  tour(v) {
+    if (v === 'start') startTour();
+    else if (v === 'next') tour.next();
+    if (v === 'stop' || tour.finished()) endTour();
+  },
 };
 
 const split = (v: string): [string, string] => [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
@@ -506,16 +538,20 @@ document.addEventListener('click', (e) => {
   if (act === 'select' && hit.closest('.stage') && matchMedia('(max-width: 1079.9px)').matches) {
     actions.zoom('');
     selected = Number(v);
+    tour.did(act);
     render();
     document.querySelector(`.zoom li[data-slot="${v}"]`)?.scrollIntoView({ block: 'center' });
     return;
   }
   actions[act!](v);
+  tour.did(act!);
   if (act !== 'print') render();
 });
 
 $('.zoom').addEventListener('close', () => { selected = undefined; render(); });
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
+  // Closed with Esc or a tap outside, the page is not drawn again, but the practice run has to move out of the dialog.
+  tour.place();
   const active = document.activeElement;
   const elsewhere = active && active !== document.body && !active.closest('dialog');
   if (!opener || elsewhere || document.querySelector('dialog[open]')) return;
@@ -549,6 +585,7 @@ addEventListener('mouseup', () => { pressing = false; setTimeout(finishTyping); 
 document.addEventListener('change', (e) => {
   const target = e.target as HTMLInputElement;
   tooFar = undefined;
+  if (target.dataset.num) tour.did(target.dataset.num);
   if (target.dataset.num) setNumber(target.dataset.num, target.dataset.v!, parseInt(target.value.replace(/[,\s]/g, '').replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)), 10));
   else if (target.dataset.set) put(target.dataset.set, target.value);
   else return;
@@ -586,6 +623,8 @@ document.addEventListener('submit', (e) => {
 // A link ending in #CODE opens that sheet, so codes can be shared in a message.
 function fromLink() {
   if (location.hash.length < 2) return;
+  // Someone opening a sheet wants that sheet.
+  if (tour.touring()) endTour();
   let text = '';
   try { text = decodeURIComponent(location.hash.slice(1)); } catch { /* Cut short on its way here. */ }
   if (openCode(text)) document.querySelectorAll('dialog').forEach((d) => d.close());
@@ -599,6 +638,7 @@ addEventListener('hashchange', () => {
 });
 
 fromLink();
+if (tour.firstTime() && !state.pinned && !linkError) tour.welcome();
 render();
 // The answer key and the sheet use different letters. Fetch them all, so nothing prints blank.
 for (const weight of [400, 600]) document.fonts?.load(`${weight} 16px Sheet`, 'Aक');
