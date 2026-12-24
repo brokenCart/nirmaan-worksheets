@@ -29,6 +29,8 @@ const steps: Step[] = [
     text: 'It opens the list of all sheets.' },
   { part: 2, at: '.levels', title: 'Each subject has five levels',
     text: 'Level 1 is the easiest. A child can be at Level 4 in Hindi and Level 2 in maths.' },
+  { part: 2, at: '.modes', title: 'One topic, or several',
+    text: 'Several topics puts as many as you like on one sheet, even Hindi and maths together. For now, stay with one.' },
   { part: 2, at: '.picker ol, .board .list ol', done: ['skill'], title: 'Choose a sheet',
     text: 'They are in teaching order. Pick any one for now.' },
   { part: 3, at: '.dado [data-act="letters"]', done: ['letters'], title: 'Tap Letters',
@@ -56,7 +58,7 @@ const steps: Step[] = [
   { part: 6, at: '.stage .match', title: 'Every sheet has a label',
     text: 'Its answer key has the same one, so you can tell which answers go with which sheet.' },
   { part: 6, at: '.print', title: 'Print when it looks right',
-    text: () => `The answers print on a separate page. That is everything. To practise again, tap ${again()}.` },
+    text: () => `The answers print on a separate page. To keep a sheet for later, save it as a PDF when you print. To practise again, tap ${again()}.` },
 ];
 
 const SEEN = 'nirmaan-worksheets-tour';
