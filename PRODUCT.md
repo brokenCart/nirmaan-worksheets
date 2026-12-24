@@ -32,7 +32,7 @@ Used while preparing for a class, then printed or saved as a PDF. Works offline 
 - The printed sheet is a separate design with its own stylesheet. It is not part of the app's look.
 - New Hindi stays marked as a draft until a Hindi reader has approved it.
 - What volunteers have saved on their device must keep working.
-- A practice run points at real controls by selector and names them in its text.
+- A practice run points at real controls by selector and names them in its text. It never makes anyone tap something to go on.
 
 ## Brand Commitments
 

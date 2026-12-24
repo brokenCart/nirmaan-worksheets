@@ -1,79 +1,70 @@
 /**
- * The guided practice run. Each step points at a real control and waits for it to be used, so people learn
- * by making a sheet. It runs on a practice sheet: main.ts puts the volunteer's own work away and brings it back.
+ * "How to use". Each step points at a real control on a practice sheet, says what it is for, and lets it be tried.
+ * Nothing has to be tapped: Next always goes on. main.ts puts the volunteer's own work away, sets the screen up
+ * for each step, and brings their work back.
  */
+export type StepId = 'topic' | 'letters' | 'settings' | 'question' | 'new' | 'print' | 'several' | 'share' | 'label';
 interface Step {
-  /** Steps with the same part share a number, so a phone's extra taps do not make the run look longer. */
-  part: number;
   /** What to point at. The first one that can be seen is used. */
   at: string;
+  /** What it is called in the list of things to see. */
+  name: string;
   title: string;
-  text: string | (() => string);
-  /** What the volunteer does to finish the step: any of these actions, or making this true. Without either, they read it and tap Next. */
-  done?: string[] | (() => boolean);
-  /** Not needed when its control is not there, as when a phone has a button that a laptop has no use for. */
-  optional?: boolean;
+  text: () => string;
+  /** Pointed at, but not to be used here. */
+  look?: boolean;
 }
 
-const wide = () => matchMedia('(min-width: 1080px)').matches;
-/** The button that starts the run again. A phone has one at the top. */
-const again = () => (wide() ? '“How to use this app”' : '“How to use” at the top');
-const row = (n: number) => `.letters section:first-of-type .set:nth-of-type(${n})`;
-const ticked = (n: number) => () => document.querySelector(`${row(n)} .all`)?.getAttribute('aria-pressed') === 'true';
+export const wide = () => matchMedia('(min-width: 1080px)').matches;
+const tap = () => (wide() ? 'Click' : 'Tap');
 
-const PARTS = 6;
-const steps: Step[] = [
-  { part: 1, at: '.now', done: ['pick'], optional: true, title: 'Tap the topic name',
-    text: 'This opens the list of topics. It is a practice sheet. Your own sheet comes back at the end.' },
-  { part: 1, at: '[data-act="pack"][data-v="hindi"]', done: ['pack'], title: 'Tap Hindi',
-    text: 'This is a practice sheet. Your own sheet comes back at the end.' },
-  { part: 2, at: '.howmany', title: 'One topic, or several',
-    text: 'Turn this on to put several topics on one sheet, even Hindi and maths together. Leave it off for now.' },
-  { part: 2, at: '.picker .list section, .topics .list', done: ['skill'], title: 'Choose a topic',
-    text: 'Level 1 is the easiest, and topics are in the order to teach them. A child can be at Level 4 in Hindi and Level 2 in maths. Pick any one. Next time, you can also search for a topic.' },
-  { part: 3, at: '.dado [data-act="letters"], .prop[data-act="letters"]', done: ['letters'], title: 'Tap Letters',
-    text: 'The sheet is empty because no letters are ticked. Hindi sheets use only the letters you tick.' },
-  { part: 3, at: row(1), done: ticked(1), title: 'Tap Tick all',
-    text: 'This ticks the whole row. You can also tap one letter, or slide across several.' },
-  { part: 3, at: row(2), done: ticked(2), title: 'Tick the next row too',
-    text: 'For your own group, tick only what they have learnt. The app remembers it.' },
-  { part: 3, at: '.letters [data-act="close"]', done: ['close'], optional: true, title: 'Tap Done',
-    text: 'You have ticked enough letters for a sheet.' },
-  { part: 4, at: '.summary[aria-expanded="false"]', done: ['options'], optional: true, title: 'Tap Settings',
-    text: 'Change what is on the sheet here.' },
-  { part: 4, at: '.prop[data-v="count"][aria-expanded="false"]', done: ['prop'], optional: true, title: 'Click Questions',
-    text: 'Each grey button above the sheet is a setting, with what it is now. Click any of them to change it.' },
-  { part: 4, at: '.options .choice[aria-label="Questions"], .pop .choice[aria-label="Questions"]', done: ['count'], title: 'Change the number of questions',
-    text: 'Tap + or −. The other settings, such as pages and difficulty, are here too.' },
-  { part: 4, at: '.summary[aria-expanded="true"]', done: ['options'], optional: true, title: 'Tap Done',
-    text: 'The sheet now has your changes.' },
-  { part: 5, at: '[data-act="reseed"]', done: ['reseed'], title: 'Tap New questions',
-    text: 'You get new questions with the same settings. Use it for another day or another child.' },
-  { part: 5, at: '.stage li[data-slot]', done: ['select'], title: 'Tap this question',
-    text: 'You can change one and keep the rest.' },
-  { part: 5, at: '.fix:not(.hint)', done: ['swap', 'remove'], title: 'Tap Swap',
-    text: 'You get another question of the same type. Remove takes it off the sheet.' },
-  { part: 5, at: '.zoom [data-act="close"], .fix:not(.hint) [data-act="select"]', done: ['close', 'select'], optional: true,
-    title: 'That question is changed', text: () => `Tap ${openDialog() ? 'Close' : 'Done'} to go on.` },
-  { part: 6, at: '.stage .match', title: 'Every sheet has a label',
-    text: 'Its answer key has the same label, so you can match them up.' },
-  { part: 6, at: '.print', title: 'Print when it looks right',
-    text: () => `The answers print on a separate page. To keep a sheet, choose “Save as PDF” when you print. To practise again, tap ${again()}.` },
-];
+const steps: Record<StepId, Step> = {
+  topic: { at: '.dado [data-act="pick"], .topics .list', name: 'Choose a topic', title: 'Choose a topic',
+    text: () => (wide() ? 'Level 1 is the easiest. Click any topic to see its sheet.' : 'Tap Topic and pick any one. Level 1 is the easiest.') },
+  letters: { at: '.dado [data-act="letters"], .prop[data-act="letters"]', name: 'Tick the letters you have taught', title: 'Hindi: tick your letters',
+    text: () => `Hindi sheets use only the letters you have taught. ${tap()} here to tick them. The app remembers.` },
+  settings: { at: '.options .choice[aria-label="Questions"], .pop .choice[aria-label="Questions"]', name: 'Change the number of questions', title: 'Change the sheet',
+    text: () => (wide() ? 'Click + and watch the sheet. Every grey button in this row is a setting.' : 'Tap + and watch the sheet. Pages, difficulty and the rest are here too, in Settings.') },
+  question: { at: '.fix:not(.hint)', name: 'Change one question', title: 'Change one question',
+    text: () => `${tap()} any question on the sheet and these buttons appear. Try Swap: only that question changes.` },
+  new: { at: '.wallbar [data-act="reseed"]', name: 'Get new questions', title: 'Get new questions',
+    text: () => 'This changes every question and keeps your settings. Use it for another day or another child.' },
+  print: { at: '.print', name: 'Print, or save as a PDF', title: 'Print', look: true,
+    text: () => `Answers print on their own page. To keep a copy, choose “Save as PDF”. To see this again, ${tap().toLowerCase()} “${wide() ? 'How to use this app' : 'Help'}”.` },
+  several: { at: '.howmany', name: 'Put several topics on one sheet', title: 'Several topics on one sheet',
+    text: () => 'Turn this on, then tick the topics you want. Hindi and maths can share a sheet.' },
+  share: { at: '.help [data-act="share"], .mast > .share-out', name: 'Send a sheet to someone', title: 'Send a sheet', look: true,
+    text: () => 'This makes a link. Whoever opens it sees this sheet, and can change their own copy and print it.' },
+  label: { at: '.stage .match', name: 'Match a sheet to its answers', title: 'Match a sheet to its answers', look: true,
+    text: () => 'Every sheet has a small label at the bottom. Its answer page has the same one.' },
+};
+/** The whole run, in the order a sheet is made. */
+const ALL: StepId[] = ['topic', 'letters', 'settings', 'question', 'new', 'print'];
+export const LENGTH = ALL.length;
+/** What can be looked up one at a time. */
+export const things = (Object.keys(steps) as StepId[]).map((id) => ({ id, name: steps[id].name }));
 
 const SEEN = 'nirmaan-worksheets-tour';
-/** Where storage is blocked, the welcome would come back every time, so it is not shown at all. */
+/** Where storage is blocked, the offer would come back every time, so it is not made at all. */
 export function firstTime(): boolean {
   try { return localStorage.getItem(SEEN) === null; } catch { return false; }
 }
-function markSeen() {
+export function markSeen() {
   try { localStorage.setItem(SEEN, '1'); } catch { /* Private browsing. */ }
 }
 
-/** The step being shown, 'welcome' before the first one, or undefined when the run is not on. */
-let now: number | 'welcome' | undefined;
+/** The steps being shown, and the place in them. Empty when nothing is. */
+let run: StepId[] = [];
+let now = 0;
+/** Set once the screen has been set up for the step. */
+let posed = false;
+/** Set while a dialog that the step's control opened covers the page. */
+let away = false;
 /** What the card last said, so the focus moves to it only when there is something new to read. */
 let shown = '';
+let wasWide = false;
+/** Sets the screen up for a step, and draws it. */
+let pose: (id: StepId) => void = () => {};
 
 // Not a section or a div, which the dialogs these go inside have styles for.
 const card = document.createElement('aside');
@@ -82,77 +73,77 @@ card.tabIndex = -1;
 card.setAttribute('role', 'dialog');
 card.setAttribute('aria-labelledby', 'tour-title');
 card.setAttribute('aria-describedby', 'tour-text');
+const veil = document.createElement('span');
+veil.className = 'veil';
 const spot = document.createElement('span');
 spot.className = 'spot';
 
-export const touring = () => now !== undefined;
-export function welcome() { now = 'welcome'; }
-export function begin() { markSeen(); now = 0; }
-export function next() { if (typeof now === 'number') now++; }
-export const finished = () => typeof now === 'number' && now >= steps.length;
-export function end() {
+export const touring = () => run.length > 0;
+/** Shows one step, or all of them. */
+export function begin(setUp: typeof pose, only?: StepId) {
   markSeen();
-  now = undefined;
+  pose = setUp;
+  run = only ? [only] : ALL;
+  wasWide = wide();
+  go(0);
+}
+function go(to: number) { now = to; posed = away = false; }
+export const next = () => go(now + 1);
+export const back = () => go(Math.max(0, now - 1));
+export const finished = () => now >= run.length;
+export function end() {
+  run = [];
   shown = '';
   release();
-  card.remove();
-  spot.remove();
-}
-
-/** Tells the run that a control was used. */
-export function did(act: string) {
-  if (typeof now !== 'number') return;
-  const { done } = steps[now];
-  if (Array.isArray(done) && done.includes(act)) now++;
+  for (const el of [card, veil, spot]) el.remove();
 }
 
 const openDialog = () => document.querySelector<HTMLElement>('dialog[open]');
-/** The control a step points at, if it can be seen and used now. Behind an open dialog, nothing can. */
-const find = (s: Step) => [...(openDialog() ?? document).querySelectorAll<HTMLElement>(s.at)].find((el) => el.getClientRects().length > 0);
+/** The control a step points at, if it can be seen now. Behind an open dialog, nothing can. */
+const find = () => [...(openDialog() ?? document).querySelectorAll<HTMLElement>(steps[run[now]].at)].find((el) => el.getClientRects().length > 0);
 
 function release() {
   document.querySelectorAll('[data-held]').forEach((el) => { el.removeAttribute('data-held'); (el as HTMLElement).inert = false; });
 }
 function hold(el: Element) {
-  if (el === card || el === spot || (el as HTMLElement).inert) return;
+  if (el === card || el === veil || el === spot || (el as HTMLElement).inert) return;
   (el as HTMLElement).inert = true;
   el.setAttribute('data-held', '');
 }
 
 /** Shows the current step. Called each time the screen is drawn again, as that takes away what was here. */
 export function place() {
-  if (now === undefined) return;
+  if (!touring() || finished()) return;
+  // This draws the screen again, which comes back here.
+  if (!posed) { posed = true; pose(run[now]); return; }
   release();
-  let target: HTMLElement | undefined;
-  if (now !== 'welcome') {
-    // Closing a dialog early, or turning a phone, can take a step's control away. Then go back to the step that
-    // brings it, or on if it is not needed. The limit is only there so that this can never hang.
-    for (let tries = steps.length * 2; tries && now < steps.length; tries--) {
-      const step: Step = steps[now];
-      target = find(step);
-      if (target && typeof step.done === 'function' && step.done()) now++;
-      else if (target) break;
-      else now = Math.max(0, now + (step.optional ? 1 : -1));
-    }
+  let target = find();
+  const last = now === run.length - 1;
+  if (!target && openDialog()) {
+    // They are looking at what the control opens. Stay out of the way until they close it.
+    away = true;
+    for (const el of [card, veil, spot]) el.remove();
+    return;
   }
-  const step = now === 'welcome' ? undefined : steps[now];
-  const html = !step
-    ? `<h2 id="tour-title">Learn by making a sheet</h2>
-      <p id="tour-text">Make one practice sheet, step by step. Nothing is printed or saved. To do this later, tap ${again()}.</p>
-      <div class="tour-acts">${act('stop', 'Not now')}${act('start', 'Show me how', true)}</div>`
-    : `<h2 id="tour-title">${step.title}</h2>
-      <p id="tour-text">${typeof step.text === 'string' ? step.text : step.text()}</p>
-      <div class="tour-acts"><p class="tour-part">Step ${step.part} of ${PARTS}</p>${now === steps.length - 1 ? act('next', 'Finish', true) : act('stop', 'Stop') + (step.done ? '' : act('next', 'Next', true))}</div>`;
+  // Back from there, or done with the control, as when Done puts it away.
+  if ((away || !target) && !last) { next(); place(); return; }
+  if (away) { away = false; target = find(); }
+
+  const step = steps[run[now]];
+  const html = `<header><p>${run.length > 1 ? `${now + 1} of ${run.length}` : 'How to use'}</p>${act('stop', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', 'class="icon" aria-label="Stop, and go back to my sheet"')}</header>
+    <h2 id="tour-title">${step.title}</h2>
+    <p id="tour-text">${step.text()}</p>
+    <div class="tour-acts"><small>${now ? '' : 'This is a practice sheet. Yours is safe.'}</small>${now ? act('back', 'Back') : ''}${last ? act('stop', run.length > 1 ? 'Finish' : 'Got it', 'class="main"') : act('next', 'Next', 'class="main"')}</div>`;
 
   // Everything outside an open dialog is out of reach, so the card goes inside it. First, so that Tab goes from it to the control.
   const host = openDialog() ?? document.querySelector('#app')!;
   const fresh = html !== shown;
   const lost = card.parentElement !== host;
-  if (lost) host.prepend(spot, card);
+  if (lost) host.prepend(veil, spot, card);
   if (fresh) { card.innerHTML = html; shown = html; }
 
-  // Only the control being shown can be used. In a step that is only read, not even that.
-  if (target && step?.done) {
+  // Only the control being shown can be used, so a stray tap never loses the place.
+  if (target && !step.look) {
     for (let el: Element = target; el !== host && el.parentElement; el = el.parentElement) {
       for (const other of el.parentElement.children) if (other !== el) hold(other);
     }
@@ -162,33 +153,60 @@ export function place() {
   move();
   if (fresh || (lost && !host.contains(document.activeElement))) card.focus({ preventScroll: true });
 }
-const act = (v: string, label: string, main = false) => `<button type="button" data-act="tour" data-v="${v}"${main ? ' class="main"' : ''}>${label}</button>`;
+const act = (v: string, label: string, extra = '') => `<button type="button" data-act="tour" data-v="${v}" ${extra}>${label}</button>`;
 
-/** Puts the frame around the control and the card where it covers least of it. */
+interface Box { left: number; top: number; right: number; bottom: number }
+const shared = (a: Box, b: Box) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+/** Lights up the control and the sheet, and puts the card where it covers least of them. */
 function move() {
-  if (now === undefined || !card.isConnected) return;
-  const target = now === 'welcome' ? undefined : find(steps[now]);
+  if (!touring() || finished() || !card.isConnected) return;
   const W = document.documentElement.clientWidth;
   const H = innerHeight;
+  const inside = (r: Box, pad: number): Box => ({ left: Math.max(4, r.left - pad), top: Math.max(4, r.top - pad), right: Math.min(W - 4, r.right + pad), bottom: Math.min(H - 4, r.bottom + pad) });
+  const target = find();
+  const lit = target && inside(target.getBoundingClientRect(), 4);
+  // What a control does shows on the sheet, so that is never dimmed.
+  let sheet: Box | undefined;
+  if (!openDialog()) {
+    const paper = document.querySelector('.stage .paper')?.getBoundingClientRect();
+    const stage = document.querySelector('.stage')!.getBoundingClientRect();
+    if (paper) sheet = { left: Math.max(paper.left, stage.left), top: Math.max(paper.top, stage.top), right: Math.min(paper.right, stage.right), bottom: Math.min(paper.bottom, stage.bottom) };
+  }
+
+  // Joined shapes, not one with holes cut in it, so where the two overlap stays lit.
+  const holes = [lit, sheet].filter((b): b is Box => Boolean(b) && b!.right > b!.left && b!.bottom > b!.top);
+  const cuts = holes.map((b) => `<rect x="${b.left}" y="${b.top}" width="${b.right - b.left}" height="${b.bottom - b.top}" rx="${b === lit ? 9 : 2}"/>`).join('');
+  const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><mask id="m"><rect width="100%" height="100%" fill="white"/>${cuts}</mask><rect width="100%" height="100%" mask="url(#m)"/></svg>`;
+  veil.style.maskImage = `url('data:image/svg+xml,${encodeURIComponent(mask)}')`;
+  spot.hidden = !lit;
+  if (lit) Object.assign(spot.style, { left: `${lit.left}px`, top: `${lit.top}px`, width: `${lit.right - lit.left}px`, height: `${lit.bottom - lit.top}px` });
+
   const w = card.offsetWidth;
   const h = card.offsetHeight;
-  const put = (x: number, y: number) => { card.style.left = `${x}px`; card.style.top = `${y}px`; };
-  spot.classList.toggle('none', !target);
-  if (!target) { put((W - w) / 2, Math.max(12, (H - h) / 2)); return; }
-
-  const r = target.getBoundingClientRect();
-  const PAD = 5;
-  const [left, top] = [Math.max(4, r.left - PAD), Math.max(4, r.top - PAD)];
-  const [right, bottom] = [Math.min(W - 4, r.right + PAD), Math.min(H - 4, r.bottom + PAD)];
-  Object.assign(spot.style, { left: `${left}px`, top: `${top}px`, width: `${Math.max(0, right - left)}px`, height: `${Math.max(0, bottom - top)}px` });
-
-  const GAP = 14;
-  const keepX = (x: number) => Math.min(Math.max(12, x), W - w - 12);
-  const keepY = (y: number) => Math.min(Math.max(12, y), H - h - 12);
-  const places = [[left, bottom + GAP], [left, top - GAP - h], [left - GAP - w, top], [right + GAP, top]].map(([x, y]) => [keepX(x), keepY(y)]);
-  const covered = ([x, y]: number[]) => Math.max(0, Math.min(x + w, right) - Math.max(x, left)) * Math.max(0, Math.min(y + h, bottom) - Math.max(y, top));
-  const best = places.reduce((a, b) => (covered(b) < covered(a) ? b : a));
-  put(best[0], best[1]);
+  const GAP = 12;
+  const at = (x: number, y: number): Box => {
+    const left = Math.min(Math.max(12, x), W - w - 12);
+    const top = Math.min(Math.max(12, y), H - h - 12);
+    return { left, top, right: left + w, bottom: top + h };
+  };
+  // The first of these wins when two are as good. On a laptop the page beside the list of topics is free.
+  const beside = lit ? [at(lit.right + GAP, lit.top), at(lit.left - GAP - w, lit.top)] : [];
+  const stacked = lit ? [at(lit.left, lit.bottom + GAP), at(lit.left, lit.top - GAP - h)] : [];
+  const spots = [...(wide() ? [...beside, ...stacked] : [...stacked, ...beside]), at((W - w) / 2, H)];
+  // The question being changed matters more than the rest of the sheet.
+  const chosen = document.querySelector('.stage li[aria-pressed="true"]')?.getBoundingClientRect();
+  const cost = (b: Box) => (lit ? shared(b, lit) * 100 : 0) + (chosen ? shared(b, chosen) * 10 : 0) + (sheet ? shared(b, sheet) : 0);
+  const best = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  card.style.left = `${best.left}px`;
+  card.style.top = `${best.top}px`;
 }
-addEventListener('resize', () => place());
+addEventListener('resize', () => {
+  if (!touring()) return;
+  // Turned, or made wider, the same control can be somewhere else. A phone's keyboard also resizes the page, and changes nothing.
+  if (wide() !== wasWide) { wasWide = wide(); posed = false; }
+  place();
+});
 document.addEventListener('scroll', move, true);
+// A dialog slides in, so its controls are not in their place until it stops.
+document.addEventListener('animationend', move);

@@ -56,7 +56,7 @@ In `pairs.json`, `notWith` lists words that could also pass as an answer, so the
 
 ## Sheets with several topics
 
-"Several topics on one sheet", above the list of topics (on a phone, tap the topic name first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
+"Several topics on one sheet", above the list of topics (on a phone, tap Topic first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
 
 - Every topic can be taken off, one by one or with "Clear all". Print is then off until one is chosen.
 - Questions with the same instruction share one heading, so adding and subtracting can sit under one. A story or price list keeps its own questions below it.
@@ -77,9 +77,9 @@ Make `src/packs/english/` with an `index.ts` that exports a `SubjectPack` (see `
 
 ## The practice run
 
-On the first visit the app offers to walk a volunteer through making a sheet, and "How to use this app" ("How to use" at the top on a phone) starts it again. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end.
+On the first visit a line at the top offers a look around. "How to use this app" ("Help" on a phone) has it too, and a list for seeing one thing at a time. It uses a practice sheet, so nothing done in it is saved, and their own sheet and ticks come back at the end.
 
-The steps are the list at the top of `src/app/tour.ts`. Each one points at a real control by its selector and waits for it to be used, so after renaming or moving a control, go through the run once on a phone-sized screen and once on a wide one.
+The steps are at the top of `src/app/tour.ts`. Each one points at a real control by its selector. The control works, and Next goes on without it. After renaming or moving a control, go through the run once on a phone-sized screen and once on a wide one.
 
 ## Where things are
 

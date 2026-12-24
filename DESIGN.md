@@ -161,7 +161,7 @@ The same names with other values, in the second list at the top of `app.css`.
 
 ## Layout
 
-- **Phone:** the topic at the top, the whole sheet in the middle, and Letters, Settings and Print by the thumb. Settings open below the sheet, so each change can be seen.
+- **Phone:** the topic's name at the top, the whole sheet in the middle, and a bar by the thumb in the order a sheet is made: Topic, Letters (Hindi only), Settings, Print. Settings open below the sheet, so each change can be seen, and Done, Back or a tap on the sheet puts them away.
 - **Laptop, from 1080px:** the list of topics at the left, 288px wide. The page has the title and Print, then the settings as a row of buttons, then the sheet.
 - **From 1200px:** Sheet, Answers and New questions sit either side of the sheet, which leaves it more height.
 - **From 1600px:** everything is an eighth larger.
@@ -186,9 +186,12 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 - **Level:** its number at 600 and its name in Soft Ink, with a line above it. The heading stays at the top while its topics scroll by.
 - **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed level by level.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
-- **Help, reporting and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone, help and GitHub are at the top, and reporting is also above the enlarged sheet.
-- **Light or dark:** a moon or a sun, beside the logo on a laptop and between help and GitHub on a phone. Until it is tapped, the app follows the device.
-- **Share:** beside Print on a laptop, on a grey ground so Print stays the main action. On a phone it is an icon above the sheet.
+- **Help, reporting and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone, Help is at the top and has the other two inside it. Reporting is also above the enlarged sheet.
+- **How to use:** a look around in a few steps, then a list for seeing one thing at a time. The control and the sheet stay lit and the rest is dimmed, so what a control does can be seen. The control works, and Next never waits for it.
+- **Go to a level:** 1 to 5 above the list of topics, on a phone only. Looking at another subject there does not change the sheet until a topic is chosen.
+- **Changing one question:** on a phone, two rows in place of the bar, with arrows to the question before and after, as questions are small to tap.
+- **Light or dark:** a moon or a sun, beside the logo on a laptop and at the top right on a phone. Until it is tapped, the app follows the device.
+- **Share:** beside Print on a laptop, on a grey ground so Print stays the main action. On a phone it is at the top.
 - **News:** one line on Blue Tint across the top, with one button, for a new version or a sheet from someone else.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.
 - **Choice:** two or three short options on one Control Grey ground. The chosen one is white with an outline.

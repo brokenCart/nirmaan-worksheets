@@ -19,7 +19,7 @@ let optionsOpen = false;
 let openProp = '';
 /** The topic the settings are for, on a sheet with several. */
 let focus = '';
-/** The subject whose topics are listed while several are being chosen, as looking around must not change the sheet. */
+/** The subject whose topics are listed, when it is not the sheet's own, as looking around must not change the sheet. */
 let shelf: SubjectPack | undefined;
 /** What is typed in the search above the topics. */
 let query = '';
@@ -59,11 +59,12 @@ $('#app').innerHTML = `
     <div class="stage"></div>
   </main>
   <section class="dado" aria-label="Sheet settings"></section>
-  <dialog class="picker" aria-label="All topics" tabindex="-1" autofocus><div class="ways"></div>${seek}<div class="list"></div><div class="foot"></div></dialog>
+  <dialog class="picker" aria-label="All topics" tabindex="-1" autofocus><div class="ways"></div>${seek}<div class="list"></div></dialog>
   <dialog class="letters" aria-label="Letters taught"></dialog>
   <dialog class="chooser" aria-label="Choose questions"></dialog>
   <dialog class="zoom" aria-label="Sheet, full size"></dialog>
-  <dialog class="send" aria-labelledby="send-title"></dialog>`;
+  <dialog class="send" aria-labelledby="send-title"></dialog>
+  <dialog class="guide" aria-labelledby="guide-title"></dialog>`;
 
 const button = (act: string, value: string | number, label: string, on?: boolean, extra = '') =>
   `<button type="button" data-act="${act}" data-v="${value}"${on === undefined ? '' : ` aria-pressed="${on}"`} ${extra}>${label}</button>`;
@@ -81,6 +82,11 @@ function sharing(pack: SubjectPack, rung: number) {
 }
 const icon = {
   down: line('M5 9l7 7 7-7'),
+  topics: line('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'),
+  letters: line('M4 5h16v14H4zM8 12.5l3 3 5.5-6.5'),
+  settings: line('M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5'),
+  back: line('M15 5l-7 7 7 7'),
+  next: line('M9 5l7 7-7 7'),
   print: line('M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z'),
   close: line('M5 5l14 14M19 5L5 19'),
   less: line('M6 12h12'),
@@ -107,19 +113,23 @@ const chosen = () => (isMixed() ? state.mix!.topics.map((t) => t.skill) : [state
 const current = () => findSkill(chosen().includes(focus) ? focus : chosen()[0] ?? state.skill);
 /** The topic being changed, on a sheet that can have several. */
 const topic = (): Topic | undefined => (isMixed() ? state.mix?.topics.find((t) => t.skill === current().skill.code) : undefined);
-const listed = () => (isMixed() && shelf) || current().pack;
+const listed = () => shelf ?? current().pack;
 function turnTo(code: string) {
   if (code !== current().skill.code) selected = undefined;
   focus = code;
+}
+
+function make() {
+  sheets = specsFor(state).map(generateSheet);
+  sheet = sheets.find((s) => s.skill === current().skill) ?? generateSheet(specFor(state));
+  paper = makePaper(sheets);
 }
 
 function render() {
   const active = document.activeElement as HTMLElement | null;
   const refocus = active && ['act', 'num', 'set', 'pick'].filter((k) => active.dataset[k]).map((k) => `[data-${k}="${active.dataset[k]!.replace('unset', 'set')}"]${k === 'set' || k === 'pick' ? '' : `[data-v="${active.dataset.v}"]`}`)[0];
 
-  sheets = specsFor(state).map(generateSheet);
-  sheet = sheets.find((s) => s.skill === current().skill) ?? generateSheet(specFor(state));
-  paper = makePaper(sheets);
+  make();
   const ready = paper.topics.length > 0;
   if (!state.withKey) showKey = false;
   if (selected !== undefined && selected >= sheet.spec.picks.length) selected = undefined;
@@ -130,7 +140,7 @@ function render() {
   renderNews();
   renderMast();
   renderSide();
-  $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', `${icon.again}New questions`)}${button('share', '', icon.share, undefined, 'class="icon" aria-label="Share this sheet"')}${button('zoom', '', icon.enlarge, undefined, 'class="icon" aria-label="Enlarge the sheet"')}` : '';
+  $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', `${icon.again}New questions`)}${button('zoom', '', icon.enlarge, undefined, 'class="icon" aria-label="Enlarge the sheet"')}` : '';
   $('.notices').innerHTML = ready ? [...leftOut(), ...(sheet.stream.notice ? [notice(sheet.stream.notice)] : [])].map((n) => `<div>${n}</div>`).join('') : '';
   $('.stage').classList.toggle('note', !ready);
   $('.stage').innerHTML = !ready
@@ -147,6 +157,7 @@ function render() {
   if ($<HTMLDialogElement>('.zoom').open) renderZoom();
   renderFix();
   fit(at);
+  watchBack();
   if (!putAway && !own) saveState(state);
   if (refocus) {
     // With a dialog open, only what is inside it can hold the focus.
@@ -162,6 +173,8 @@ let news = '';
 function renderNews() {
   const bar = (text: string, act: string, label: string) => `<div><p>${text}</p>${button(act, '', label)}</div>`;
   const now = putAway ? '' : [
+    // Someone sent a sheet should see it first, so this waits until they go to their own.
+    !own && tour.firstTime() ? `<div><p>New here? Take a quick look around.</p>${button('tour', 'start', 'Show me')}${button('seen', '', icon.close, undefined, 'class="icon" aria-label="Not now"')}</div>` : '',
     updated ? bar('A new version of the app is ready.', 'refresh', 'Refresh') : '',
     own ? bar('Shared with you. Your own sheets are safe.', 'mine', 'Back to mine') : '',
     badLink ? bar('This link does not open a sheet any more. Ask for a new one.', 'ok', 'OK') : '',
@@ -243,7 +256,7 @@ function renderControls() {
     openProp = '';
     $('#app').classList.remove('choosing');
     $('.props').innerHTML = '';
-    $('.dado').innerHTML = `<div class="finish">${printButton()}</div>`;
+    $('.dado').innerHTML = `<div class="lines">${topicTab}</div><div class="finish">${printButton()}</div>`;
     return;
   }
   const { skill, settings } = current();
@@ -252,7 +265,6 @@ function renderControls() {
   const blocked = Boolean(stream.blocked);
   const nothing = !paper.topics.length;
   const names = sheets.map((s) => s.skill);
-  const total = sheets.reduce((sum, s) => sum + (s.stream.blocked ? 0 : s.spec.picks.length), 0);
   const count = !blocked ? spec.picks.length : topic() ? topic()!.count ?? skill.count[topic()!.level] : setupFor(state).count;
   const full = !blocked && !withOneMore(sheet);
   const pages = nothing ? (isMixed() ? state.mix?.pages ?? 1 : setupFor(state).pages) : paper.pages.length;
@@ -292,9 +304,10 @@ function renderControls() {
 
   const part = (title: string, some: Prop[]) => { const html = some.map((x) => x.html).join(''); return html && `<section>${title && `<h2>${title}</h2>`}${html}</section>`; };
   $('.dado').innerHTML = `
-    <div class="lines${lettered ? ' lettered' : ''}">
-      ${lettered ? button('letters', lettered.skill.code, `<span>Letters<small>${tally(lettered)}</small></span>`) : ''}
-      <button type="button" class="summary" data-act="options" data-v="" aria-expanded="${optionsOpen}">${optionsOpen ? '<span>Settings</span><em>Done</em>' : `<span>Settings<small>${plural(total || count, 'question')}</small></span>`}</button>
+    <div class="lines">
+      ${optionsOpen
+    ? '<button type="button" class="summary" data-act="options" data-v="" aria-expanded="true"><span>Settings</span><em>Done</em></button>'
+    : `${topicTab}${lettered ? button('letters', lettered.skill.code, `${icon.letters}<span>Letters</span>`, undefined, `aria-haspopup="dialog" aria-label="Letters taught, ${tally(lettered)}"`) : ''}${button('options', '', `${icon.settings}<span>Settings</span>`, undefined, 'aria-expanded="false"')}`}
     </div>
     <div class="options${optionsOpen ? ' open' : ''}">
       ${which.map((x) => x.html).join('')}${part('', basics)}${part('This topic', own)}${part('Printing', print)}
@@ -305,6 +318,8 @@ function renderControls() {
     </div>`;
   $('.dado .options').scrollTop = scroll;
 }
+/** The first button in a phone's bar, which goes in the order a sheet is made. */
+const topicTab = button('pick', '', `${icon.topics}<span>Topic</span>`, undefined, 'aria-haspopup="dialog"');
 /** Keeps an open setting inside the page. */
 function placeProp() {
   const pop = document.querySelector<HTMLElement>('.pop');
@@ -318,7 +333,7 @@ function printButton() {
   const nothing = !paper.topics.length;
   const pages = paper.pages.length;
   const draft = !nothing && !paper.reviewed;
-  return `<button type="button" class="print" data-act="print" data-v="" ${nothing ? 'disabled' : ''}>${icon.print}<span>Print${draft ? ' draft' : ''}<small>${!sheets.length ? 'Choose a topic first' : pages > 1 ? `${pages} pages${state.withKey ? ' + answers' : ''}` : state.withKey ? 'With answers' : 'Sheet only'}</small></span></button>`;
+  return `<button type="button" class="print" data-act="print" data-v="" ${nothing ? 'disabled' : ''}>${icon.print}<span>Print${draft ? ' draft' : ''}<small>${!sheets.length ? 'Choose a topic first' : nothing ? 'Tick letters first' : pages > 1 ? `${pages} pages${state.withKey ? ' + answers' : ''}` : state.withKey ? 'With answers' : 'Sheet only'}</small></span></button>`;
 }
 
 /** Lets each question on a page be tapped to change it. */
@@ -338,8 +353,9 @@ function renderFix() {
   document.querySelectorAll('.fix').forEach((el) => el.remove());
   if (showKey || !paper.topics.length) return;
   const number = questionNumber();
+  const all = inOrder(paper).length;
   const bar = `<div class="fix${number ? '' : ' hint'}">${number
-    ? `<b>Question ${number}</b>${button('swap', '', 'Swap', undefined, withSwap(sheet, selected!) ? '' : 'disabled title="No other question of this type"')}${button('remove', '', 'Remove', undefined, sheet.spec.picks.length < 2 ? 'disabled' : '')}${button('select', '', 'Done')}`
+    ? `<div class="which">${button('along', -1, icon.back, undefined, `class="icon" aria-label="Question before" ${number === 1 ? 'disabled' : ''}`)}<b>Question ${number}</b>${button('along', 1, icon.next, undefined, `class="icon" aria-label="Next question" ${number === all ? 'disabled' : ''}`)}</div>${button('swap', '', 'Swap', undefined, withSwap(sheet, selected!) ? '' : 'disabled title="No other question of this type"')}${button('remove', '', 'Remove', undefined, sheet.spec.picks.length < 2 ? 'disabled' : '')}${button('select', '', 'Done')}`
     : '<span>Tap any question to swap or remove it</span>'}</div>`;
   $($<HTMLDialogElement>('.zoom').open ? '.zoom' : '.wall').insertAdjacentHTML('beforeend', bar);
 }
@@ -448,17 +464,16 @@ function howMany() {
     ${several ? `<p role="status"><span>${n > 1 ? `${n} topics chosen` : n ? 'Tap more topics to add them' : 'Tap topics to add them'}</span>${n > 1 ? button('restart', '', 'Clear all') : ''}</p>` : ''}</div>`;
 }
 
-const github = (label: string, extra = '') => `<a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener" ${extra}>${icon.github}${label}</a>`;
-const contribute = `${button('report', '', `${icon.flag}Report a mistake`)}${github('Improve this app on GitHub')}`;
+const contribute = `${button('report', '', `${icon.flag}Report a mistake`)}<a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener">${icon.github}Improve this app on GitHub</a>`;
 
 function renderMast() {
   const on = sheets.map((s) => s.skill);
   const names = (lang: 'en' | 'hi') => on.map((k) => k.name[lang]).join(', ');
   const title = !on.length ? 'No topics chosen' : on.length > 1 ? `${on.length} topics` : names('en');
   const under = !on.length ? 'Choose at least one' : on.length > 1 ? names('en') : `${levelName(current().pack, on[0].rung)} <span lang="hi">${names('hi')}</span>`;
-  $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${button('tour', 'start', `${icon.help}How to use`, undefined, 'aria-label="How to use this app"')}${themeButton}${github('', 'aria-label="Improve this app on GitHub"')}</div></div>
+  $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${paper.topics.length ? button('share', '', `${icon.share}Share`, undefined, 'aria-label="Share this sheet"') : ''}${button('guide', '', `${icon.help}Help`, undefined, 'aria-haspopup="dialog"')}${themeButton}</div></div>
     <div class="title"><h1>${title}</h1><p>${under}</p></div>
-    <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span class="name"><b>${title}</b><span>${under}</span></span>${icon.down}</button>
+    <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><b>${title}${icon.down}</b><span>${under}</span></button>
     ${paper.topics.length ? button('share', '', `${icon.share}Share`, undefined, 'class="share-out" aria-label="Share this sheet"') : ''}${printButton()}`;
 }
 /** Has both pictures, and app.css shows one, so it is right even when the device changes by itself. */
@@ -468,16 +483,39 @@ const logo = '<img src="./nirmaan-logo.png" alt="Nirmaan" width="458" height="18
 function renderSide() {
   $('.topics .ways').innerHTML = `<div class="brand">${logo}${themeButton}</div>${subjects(listed())}${howMany()}`;
   renderList($('.topics .list'));
-  if (!$('.topics .foot').innerHTML) $('.topics .foot').innerHTML = `${button('tour', 'start', `${icon.help}How to use this app`)}${contribute}`;
+  if (!$('.topics .foot').innerHTML) $('.topics .foot').innerHTML = `${button('guide', '', `${icon.help}How to use this app`, undefined, 'aria-haspopup="dialog"')}${contribute}`;
 }
 
 const shut = button('close', '', icon.close, undefined, 'class="icon" aria-label="Close"');
 
 function renderPicker() {
   const several = isMixed();
-  $('.picker .ways').innerHTML = `<div class="stay"><header><h2>${several ? 'Choose topics' : 'Choose a topic'}</h2>${several ? button('close', '', 'Done') : shut}</header>${subjects(listed())}</div>${howMany()}`;
+  $('.picker .ways').innerHTML = `<div class="stay"><header><h2>${several ? 'Choose topics' : 'Choose a topic'}</h2>${several ? button('close', '', 'Done') : shut}</header>${subjects(listed())}<div class="rungs" role="group" aria-label="Go to a level"><span>Level</span>${listed().levels.map((name, i) => button('rung', i, String(i + 1), undefined, `aria-label="Level ${i + 1}, ${name}"`)).join('')}</div></div>${howMany()}`;
+  renderPickerList();
+}
+function renderPickerList() {
+  const picker = $('.picker');
+  // What is found comes from every subject and level, so there is no level to go to.
+  picker.classList.toggle('seeking', Boolean(query.trim()));
+  picker.style.setProperty('--stay', `${$('.stay').offsetHeight}px`);
   renderList($('.picker .list'));
-  if (!$('.picker .foot').innerHTML) $('.picker .foot').innerHTML = contribute;
+  markRung();
+}
+/** Shows which level is at the top of the list. */
+function markRung() {
+  const line = $('.stay').getBoundingClientRect().bottom + 60;
+  const at = [...document.querySelectorAll('.picker .list section')].filter((s) => s.getBoundingClientRect().top < line).length - 1;
+  document.querySelectorAll('.rungs button').forEach((b, i) => { if (i === Math.max(0, at)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+}
+$('.picker').addEventListener('scroll', markRung);
+
+/** "How to use": the whole run, or one thing at a time. */
+function renderGuide() {
+  $('.guide').innerHTML = `<div><header><h2 id="guide-title">How to use</h2>${shut}</header>
+    ${button('tour', 'start', `Show me around<small>${tour.LENGTH} short steps on a practice sheet</small>`, undefined, 'class="around"')}
+    <h3>Or see one thing</h3>
+    <ul>${tour.things.map(({ id, name }) => `<li>${button('tour', `see:${id}`, `<span>${name}</span>${icon.next}`)}</li>`).join('')}</ul>
+    <div class="foot">${contribute}</div></div>`;
 }
 
 function renderLetters() {
@@ -676,10 +714,34 @@ function show(next: State) {
   toTop = true;
   actions.close('');
 }
-function startTour() {
+/** Hindi, with every letter ticked, so whichever topic is tried has a sheet to show. */
+function practice(): State {
+  const next = freshState();
+  const pack = packs.find((p) => p.taught)!;
+  next.skill = pack.skills[0].code;
+  const every = pack.taught!.sections.flatMap((s) => s.sets.flatMap((x) => x.tokens.map((t) => t.id)));
+  for (const { rungs } of pack.taught!.ticks) setTaught(next, pack, rungs[0], every);
+  return next;
+}
+function startTour(only?: tour.StepId) {
   putAway ??= structuredClone(state);
-  show(freshState());
-  tour.begin();
+  show(practice());
+  tour.begin(poseFor, only);
+}
+/** Sets the screen up so that what a step talks about is there to see. */
+function poseFor(id: tour.StepId) {
+  actions.close('');
+  // They may have taken every topic off, or every tick.
+  if (!paper.topics.length) { show(practice()); make(); }
+  showKey = optionsOpen = false;
+  openProp = '';
+  selected = shelf = undefined;
+  if (id === 'letters' && !current().pack.taught) useSkill(practice().skill);
+  if (id === 'settings') { if (tour.wide()) openProp = 'count'; else optionsOpen = true; }
+  if (id === 'question') { const [first] = inOrder(paper); turnTo(first.topic); selected = first.slot; }
+  if (id === 'several' && !tour.wide()) { actions.pick(''); $('.picker').scrollTop = 0; }
+  toTop = true;
+  render();
 }
 function endTour() {
   tour.end();
@@ -696,6 +758,21 @@ function openLink() {
   if (!shared) { dropLink(); return; }
   own ??= structuredClone(state);
   show(shared);
+}
+/**
+ * On a phone, Back puts away what is open over the sheet, and does not leave the app. Browsers already do this for a dialog.
+ */
+let watcher: CloseWatcher | undefined;
+function watchBack() {
+  const open = (optionsOpen || selected !== undefined) && !tour.wide();
+  if (open && !watcher && 'CloseWatcher' in window) {
+    watcher = new CloseWatcher();
+    watcher.onclose = () => { watcher = undefined; optionsOpen = false; selected = undefined; render(); };
+  } else if (!open && watcher) {
+    watcher.onclose = null;
+    watcher.destroy();
+    watcher = undefined;
+  }
 }
 const dropLink = () => history.replaceState(null, '', location.pathname + location.search);
 
@@ -720,7 +797,6 @@ const actions: Record<string, (v: string) => void> = {
     if (own) show(own);
     own = undefined;
     dropLink();
-    if (tour.firstTime()) tour.welcome();
   },
   ok() { badLink = false; },
   refresh() {
@@ -738,13 +814,19 @@ const actions: Record<string, (v: string) => void> = {
   pack(v) {
     query = '';
     const code = state.last[v] ?? packs.find((p) => p.id === v)!.skills[0].code;
-    if (!isMixed()) { useSkill(code); return; }
+    // On a phone the sheet is behind the list, so it must not change until a topic is chosen.
+    if (!isMixed() && !$<HTMLDialogElement>('.picker').open) { useSkill(code); return; }
     shelf = findSkill(code).pack;
   },
   skill(v) {
     if (isMixed()) { shelf = listed(); toggleTopic(v); return; }
+    shelf = undefined;
     useSkill(v);
     $<HTMLDialogElement>('.picker').close();
+  },
+  rung(v) {
+    const section = document.querySelectorAll('.picker .list section')[Number(v)];
+    $('.picker').scrollTop += section.getBoundingClientRect().top - $('.stay').getBoundingClientRect().bottom;
   },
   unseek() {
     query = '';
@@ -813,6 +895,13 @@ const actions: Record<string, (v: string) => void> = {
     if (v) turnTo(code);
     selected = !v || same ? undefined : Number(slot);
   },
+  /** To the question before or after, as they are small to tap on a phone. */
+  along(v) {
+    const to = inOrder(paper)[questionNumber() - 1 + Number(v)];
+    if (!to) return;
+    turnTo(to.topic);
+    selected = to.slot;
+  },
   swap() { if (selected !== undefined) putPicks(withSwap(sheet, selected), topic() ? state.mix!.full : setupFor(state).full); },
   remove() {
     if (selected === undefined || sheet.spec.picks.length < 2) return;
@@ -850,9 +939,13 @@ const actions: Record<string, (v: string) => void> = {
     if (at) document.querySelectorAll('.zoom .page')[at]?.scrollIntoView();
   },
   print,
+  guide() { openDialog('guide'); renderGuide(); },
+  seen: tour.markSeen,
   tour(v) {
     if (v === 'start') startTour();
+    else if (v.startsWith('see:')) startTour(v.slice(4) as tour.StepId);
     else if (v === 'next') tour.next();
+    else if (v === 'back') tour.back();
     if (v === 'stop' || tour.finished()) endTour();
   },
 };
@@ -947,26 +1040,22 @@ document.addEventListener('click', (e) => {
   const hit = target.closest<HTMLElement>('[data-act]');
   // A tap anywhere else puts an open setting away.
   if (openProp && !target.closest('.pop, .tour') && hit?.dataset.act !== 'prop') { openProp = ''; if (!hit) render(); }
+  // The sheet still shows above a phone's settings, and tapping it goes back to it.
+  if (!hit && optionsOpen && !tour.touring() && target.closest('.wall')) { optionsOpen = false; render(); }
   if (!hit) return;
   const { act, v = '' } = hit.dataset;
   finishTyping();
   tooFar = undefined;
-  // Where the preview is too small to pick the right question from, that happens in the enlarged sheet.
-  if (act === 'select' && hit.closest('.stage') && hit.getBoundingClientRect().height < 24 && matchMedia('(max-width: 1079.9px)').matches) {
-    actions.zoom('');
-    turnTo(split(v)[0]);
-    selected = Number(split(v)[1]);
-    tour.did(act);
-    render();
-    document.querySelector(`.zoom li[data-v="${v}"]`)?.scrollIntoView({ block: 'center' });
-    return;
-  }
   actions[act!](v);
-  tour.did(act!);
   if (act !== 'print') render();
+  if (act === 'select' || act === 'along') document.querySelector(`${$<HTMLDialogElement>('.zoom').open ? '.zoom' : '.stage'} li[aria-pressed="true"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
 
 $('.zoom').addEventListener('close', () => { selected = undefined; render(); });
+$('.picker').addEventListener('close', () => {
+  // Looked at another subject and chose nothing: the list goes back to the sheet's own.
+  if (shelf && !isMixed()) { shelf = undefined; renderSide(); }
+});
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
   // Closed with Esc or a tap outside, the page is not drawn again, but the practice run has to move out of the dialog.
   tour.place();
@@ -980,7 +1069,8 @@ document.addEventListener('input', (e) => {
   const target = e.target as HTMLInputElement;
   if (!target.matches('.seek input')) return;
   query = target.value;
-  renderList(target.closest<HTMLElement>('.topics, .picker')!.querySelector<HTMLElement>('.list')!);
+  if (target.closest('.picker')) renderPickerList();
+  else renderList($('.topics .list'));
 });
 
 document.addEventListener('keydown', (e) => {
@@ -991,6 +1081,7 @@ document.addEventListener('keydown', (e) => {
     // Puts a phone's keyboard away, so the topics can be seen.
     if (e.key === 'Enter' && matchMedia('(pointer: coarse)').matches) target.blur();
   }
+  if (e.key === 'Escape' && tour.touring() && !document.querySelector('dialog[open]')) { endTour(); render(); return; }
   if (e.key === 'Escape' && openProp && !document.querySelector('dialog[open]')) {
     const was = openProp;
     openProp = '';
@@ -1022,7 +1113,6 @@ addEventListener('mouseup', () => { pressing = false; setTimeout(finishTyping); 
 document.addEventListener('change', (e) => {
   const target = e.target as HTMLInputElement;
   tooFar = undefined;
-  if (target.dataset.num) tour.did(target.dataset.num);
   if (target.dataset.num) setNumber(target.dataset.num, target.dataset.v!, parseInt(target.value.replace(/[,\s]/g, '').replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)), 10));
   else if (target.dataset.pick) turnTo(target.value);
   else if (target.dataset.set) put(target.dataset.set, target.value);
@@ -1032,8 +1122,6 @@ document.addEventListener('change', (e) => {
 });
 
 openLink();
-// Someone sent a sheet should see it first. The practice run is offered when they go to their own.
-if (!own && tour.firstTime()) tour.welcome();
 render();
 addEventListener('hashchange', () => { openLink(); render(); });
 // The answer key and the sheet use different letters. Fetch them all, so nothing prints blank.
