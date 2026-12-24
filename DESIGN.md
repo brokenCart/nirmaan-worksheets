@@ -120,6 +120,23 @@ Warm greys and one blue.
 - **Line Grey** (#cfcdc7): The line between two levels.
 - **Outline Grey** (#85827b): Outlines of tick boxes, and a switch that is off.
 
+### Dark
+
+The same names with other values, in the second list at the top of `app.css`.
+
+| | Dark | |
+|---|---|---|
+| Ink, Soft Ink | #eceae5, #c9c6bf | |
+| Page | #1e1d1b | |
+| Raised | #282724 | Dialogs and what opens over the page. White in light |
+| Side Grey, and a control on it | #171614, #262522 | |
+| Control Grey, Chosen Grey | #33312e, #403e39 | |
+| Picked | #504d47 | The chosen one of a few short options. White in light |
+| Pen Blue, Deep Blue | #9cc5f8, #c0dbfc | Light, so it can be read as a link too. Text on it is #10233b |
+| Blue Tint | #1f3550 | News only |
+
+**The Paper Stays White Rule.** The sheet, and the question marked on it, look the same in both themes, as that is what will be printed. The logo has a file of its own for dark, `public/nirmaan-logo-dark.png`, where the dark blue letters are Ink and the see-through parts of the four pictures are filled white.
+
 ### Named Rules
 
 **The One Blue Rule.** Blue means Print, on, or a link. It never decorates.
@@ -170,6 +187,7 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 - **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed level by level.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
 - **Help, reporting and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone, help and GitHub are at the top, and reporting is also above the enlarged sheet.
+- **Light or dark:** a moon or a sun, beside the logo on a laptop and between help and GitHub on a phone. Until it is tapped, the app follows the device.
 - **Share:** beside Print on a laptop, on a grey ground so Print stays the main action. On a phone it is an icon above the sheet.
 - **News:** one line on Blue Tint across the top, with one button, for a new version or a sheet from someone else.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.

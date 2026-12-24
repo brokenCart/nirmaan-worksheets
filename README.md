@@ -18,10 +18,11 @@ Every push to `main` is tested and, if it passes, published by Vercel (`vercel.j
 
 `npm run pdfs` prints every skill to `pdf-out/` and checks for clipped or overlapping content. `npm run pdfs:all` also checks full pages of every question type and 25 random settings per skill. Both need `npx playwright install chromium` once.
 
-## Links, reports and updates
+## Links, reports, updates and the dark theme
 
 - **Share** makes a link that holds the whole sheet (`src/app/link.ts`), so no server is needed. Opening one never touches the volunteer's own sheets or ticks. A link may stop working, or show other questions, after an update to the app.
 - **Report a mistake** writes an email with the sheet's link in it, to the address in `REPORT_TO` in `src/app/send.ts`. A WhatsApp number can be added there too. That file is public. With both empty, the volunteer chooses who to send it to.
+- **Light or dark** follows the device until someone taps the moon or sun at the top. Sheets are always white, and print the same in both.
 - When a new version has been published, the app says so and offers Refresh.
 - The description and picture shown when the site's link is sent in a message are in `index.html` and `public/preview.png`. They hold the site's address, so change it there if the site moves.
 

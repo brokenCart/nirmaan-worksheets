@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Before anything is drawn, so a dark screen never flashes white. src/app/theme.ts takes over from here.
+      try { document.documentElement.dataset.theme = localStorage.getItem('nirmaan-worksheets-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { /* Storage is blocked. */ }
+    </script>
     <title>Nirmaan Worksheets</title>
     <meta name="description" content="Make printable A4 worksheets in Hindi and maths, with answer keys. Free, with no login, and it works offline." />
     <!-- Shown when the link is sent in a message. The image needs its full address. -->

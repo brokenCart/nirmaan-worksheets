@@ -9,6 +9,7 @@ import { MARK, readLink, writeLink } from './link.ts';
 import { search } from './search.ts';
 import { address, REPORT_TO, toReport, toShare, type Way } from './send.ts';
 import { addTopic, freshState, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
+import { switchTheme } from './theme.ts';
 import * as tour from './tour.ts';
 
 const state = loadState();
@@ -89,6 +90,8 @@ const icon = {
   share: line('M12 15V3.5M7.5 8L12 3.5 16.5 8M7 11.5H5V20h14v-8.5h-2'),
   flag: line('M6 21V4M6 4.5h12l-3 4 3 4H6'),
   help: line('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6v.1'),
+  moon: line('M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z'),
+  sun: line('M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7'),
   github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.298-.54-1.497.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.398 1.02.006 2.04.136 3 .398 2.28-1.525 3.285-1.209 3.285-1.209.645 1.624.24 2.823.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.56C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>',
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -453,15 +456,17 @@ function renderMast() {
   const names = (lang: 'en' | 'hi') => on.map((k) => k.name[lang]).join(', ');
   const title = !on.length ? 'No topics chosen' : on.length > 1 ? `${on.length} topics` : names('en');
   const under = !on.length ? 'Choose at least one' : on.length > 1 ? names('en') : `${levelName(current().pack, on[0].rung)} <span lang="hi">${names('hi')}</span>`;
-  $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${button('tour', 'start', `${icon.help}How to use`, undefined, 'aria-label="How to use this app"')}${github('', 'aria-label="Improve this app on GitHub"')}</div></div>
+  $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${button('tour', 'start', `${icon.help}How to use`, undefined, 'aria-label="How to use this app"')}${themeButton}${github('', 'aria-label="Improve this app on GitHub"')}</div></div>
     <div class="title"><h1>${title}</h1><p>${under}</p></div>
     <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span class="name"><b>${title}</b><span>${under}</span></span>${icon.down}</button>
     ${paper.topics.length ? button('share', '', `${icon.share}Share`, undefined, 'class="share-out" aria-label="Share this sheet"') : ''}${printButton()}`;
 }
+/** Has both pictures, and app.css shows one, so it is right even when the device changes by itself. */
+const themeButton = button('theme', '', `${icon.moon}${icon.sun}`, undefined, 'class="icon theme" aria-label="Switch between light and dark" title="Switch between light and dark"');
 const logo = '<img src="./nirmaan-logo.png" alt="Nirmaan" width="458" height="185" />';
 
 function renderSide() {
-  $('.topics .ways').innerHTML = `<div class="brand">${logo}</div>${subjects(listed())}${howMany()}`;
+  $('.topics .ways').innerHTML = `<div class="brand">${logo}${themeButton}</div>${subjects(listed())}${howMany()}`;
   renderList($('.topics .list'));
   if (!$('.topics .foot').innerHTML) $('.topics .foot').innerHTML = `${button('tour', 'start', `${icon.help}How to use this app`)}${contribute}`;
 }
@@ -834,6 +839,7 @@ const actions: Record<string, (v: string) => void> = {
     markAll.token(tokens, !tokens.every((t) => sheet.spec.taught.includes(t)));
   },
   unset: (v) => markAll.token(tokensIn(v), false),
+  theme: switchTheme,
   zoom() {
     // Opens at the page being looked at.
     const paper = $('.paper');
