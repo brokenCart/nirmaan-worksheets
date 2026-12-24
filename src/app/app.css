@@ -105,6 +105,9 @@ button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentC
 .wall .fix.hint { display: none; }
 .zoom .fix { position: sticky; left: 12px; bottom: 12px; width: calc(100vw - 24px); border-radius: 9px; box-shadow: var(--lift); }
 li[data-act='select'] { cursor: pointer; border-radius: 1mm; }
+/* The topic just turned to, for a moment. */
+li.lit { animation: lit 1.6s var(--ease); }
+@keyframes lit { from, 45% { background: var(--tint); box-shadow: 0 0 0 1.5mm var(--tint); } }
 li[data-act='select'][aria-pressed='true'] { background: var(--tint); box-shadow: 0 0 0 1.5mm var(--tint); }
 
 /* Settings */
@@ -121,6 +124,7 @@ li[data-act='select'][aria-pressed='true'] { background: var(--tint); box-shadow
 .options { display: none; }
 .options h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; font-weight: 600; }
 .options section { padding: 14px 0; }
+.options section > p { margin: 0; color: var(--soft); }
 .options.open { display: block; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .choice, .toggle { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 54px; line-height: 1.3; }
 .choice > div { display: flex; flex: none; align-items: center; }
@@ -155,6 +159,17 @@ select { min-height: var(--tap); padding: 0 10px; font: inherit; color: inherit;
 .toggle i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); transition: transform .18s var(--ease); }
 .toggle[aria-checked='true'] i { background: var(--pen); }
 .toggle[aria-checked='true'] i::after { transform: translateX(16px); }
+/* A topic among several: its name opens its settings, and its questions can be changed without opening it. */
+.fold > div:first-child { display: flex; align-items: center; gap: 8px; min-height: 60px; }
+.fold [data-act='topic'] { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; line-height: 1.3; text-align: left; }
+.fold [data-act='topic'] svg { flex: none; transform: rotate(-90deg); }
+.fold [aria-expanded='true'] svg { transform: none; }
+.fold [aria-expanded='true'] { font-weight: 600; }
+.fold small { display: block; font-weight: 400; color: var(--soft); }
+.fold .stepper { flex: none; }
+.fold .stepper button { min-width: 40px; min-height: 40px; display: grid; place-items: center; }
+.fold .stepper button:disabled { color: var(--edge); }
+.fold .inside { margin: 0 0 12px; padding: 4px 0 4px 30px; }
 .lines.pick { padding: 8px 0; }
 .lines.pick svg { transform: rotate(-90deg); }
 
@@ -165,7 +180,7 @@ select { min-height: var(--tap); padding: 0 10px; font: inherit; color: inherit;
 .print:disabled { color: var(--soft); background: var(--fill); }
 
 @media (hover: hover) {
-  .wallbar button:hover, .list [aria-pressed='false']:hover, .several [data-act='skill']:enabled:hover, .subjects [aria-pressed='false']:hover, .foot button:hover, .foot a:hover, .topics .toggle:hover, .prop:hover, .choice.wrap button:hover { background: var(--fill); }
+  .wallbar button:hover, .list [aria-pressed='false']:hover, .several [data-act='skill']:enabled:hover, .subjects [aria-pressed='false']:hover, .foot button:hover, .foot a:hover, .topics .toggle:hover, .prop:hover, .eachtopic [aria-pressed='false']:hover, .choice.wrap button:hover { background: var(--fill); }
   .topics :is(.list [aria-pressed='false'], .several [data-act='skill']:enabled, .subjects [aria-pressed='false'], .toggle, .foot button, .foot a):hover { background: #efeeeb; }
   .choice:not(.wrap) button:enabled:not([aria-pressed='true']):hover, .keys button:enabled:not([aria-pressed='true']):hover, .bulk button:enabled:hover, .fix button:enabled:not([data-act='swap']):hover, .lines button:hover { background: var(--on); }
   .print:enabled:hover, .acts button:first-child:hover, .fix button[data-act='swap']:enabled:hover, dialog header > button:not(.icon):hover { background: var(--deep); }
@@ -315,8 +330,19 @@ dialog header > .icon, dialog header > .icon:hover { flex: none; width: 40px; pa
   .title p { margin: 3px 0 0; color: var(--soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .mast > .print { display: flex; flex: none; width: auto; min-height: 50px; }
 
-  .props { flex: none; display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 10px 0 0; padding: 0 30px; }
-  .props > div { position: relative; }
+  .props { display: block; flex: none; margin: 10px 0 0; padding: 0 30px; }
+  .propline { display: flex; flex-wrap: wrap; gap: 2px 4px; }
+  .propline > div { position: relative; }
+  /* Beside Print there is room for it under the title, which leaves the sheet more height. */
+  .propline.whole { position: relative; width: fit-content; margin-top: -24px; }
+  /* The topics on the sheet, and under them the settings of the chosen one. */
+  .eachtopic { position: relative; display: flex; flex-wrap: wrap; gap: 2px 4px; max-height: 106px; margin-top: 8px; overflow-y: auto; }
+  .eachtopic button { min-height: 34px; padding: 0 10px; white-space: nowrap; border-radius: var(--round); }
+  .eachtopic span { margin-left: 5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .eachtopic [aria-pressed='true'] { font-weight: 600; background: var(--on); }
+  .eachtopic [aria-pressed='true'] span { color: var(--ink); }
+  .propline.ofone { margin-top: 4px; padding: 4px 0; background: var(--fill); border-radius: 9px; }
+  .ofone .prop:hover { background: var(--on); }
   .prop { min-height: 34px; padding: 0 10px; font-weight: 500; white-space: nowrap; border-radius: var(--round); }
   .prop span { margin-right: 5px; font-weight: 400; color: var(--soft); }
   .prop[aria-expanded='true'], .prop[aria-expanded='true'] span { color: var(--ink); background: var(--on); }
@@ -350,7 +376,8 @@ dialog header > .icon, dialog header > .icon:hover { flex: none; width: 40px; pa
 @media (min-width: 1080px) and (max-width: 1199.9px) {
   .mast, .wallbar { padding-inline: 24px; }
   .notices { margin-inline: 24px; }
-  .props { padding-inline: 16px; gap: 2px 0; }
+  .props { padding-inline: 16px; }
+  .propline { column-gap: 0; }
   .prop { padding-inline: 8px; }
 }
 /* Wide enough for the tabs and New questions to sit either side of the sheet, which leaves it more height. */

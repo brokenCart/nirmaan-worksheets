@@ -107,7 +107,7 @@ Warm greys and one blue.
 
 - **Pen Blue** (#17549b): Print, what is ticked or on, and links.
 - **Deep Blue** (#0f3f78): Print while pointed at or pressed.
-- **Blue Tint** (#e4eefa): The question being changed.
+- **Blue Tint** (#e4eefa): The question being changed, and for a moment the topic just turned to.
 
 ### Neutral
 
@@ -164,6 +164,7 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 ## Components
 
 - **Setting:** its name in Soft Ink and its value in Ink. Pointed at, it has a Control Grey ground, and open, Chosen Grey. It opens a small box under it, and Escape or a tap elsewhere closes it.
+- **Settings with several topics:** what is for the whole sheet stands apart from what is for one topic. On a laptop, Pages and Print with are under the title, then each topic is a tab with its number of questions, bold on Chosen Grey when chosen, and its settings are under the tabs on Control Grey. On a phone, Settings lists every topic with a stepper for its questions, and tapping a name opens the rest. Turning to a topic brings it into view on the sheet and tints its questions for a moment.
 - **Topic:** one line of text. The chosen one is bold on Chosen Grey. With several topics on one sheet, each has a tick box.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.
