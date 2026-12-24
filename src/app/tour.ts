@@ -24,41 +24,41 @@ const ticked = (n: number) => () => document.querySelector(`${row(n)} .all`)?.ge
 const PARTS = 6;
 const steps: Step[] = [
   { part: 1, at: '[data-act="pack"][data-v="hindi"]', done: ['pack'], title: 'Tap Hindi',
-    text: 'This is a practice sheet. Anything you made before comes back at the end.' },
-  { part: 2, at: '.now', done: ['pick'], optional: true, title: 'Tap the sheet’s name',
-    text: 'It opens the list of all sheets.' },
+    text: 'This is a practice sheet. Your own sheet comes back at the end.' },
+  { part: 2, at: '.now', done: ['pick'], optional: true, title: 'Tap the topic name',
+    text: 'This opens the list of topics.' },
   { part: 2, at: '.levels', title: 'Each subject has five levels',
     text: 'Level 1 is the easiest. A child can be at Level 4 in Hindi and Level 2 in maths.' },
   { part: 2, at: '.modes', title: 'One topic, or several',
-    text: 'Several topics puts as many as you like on one sheet, even Hindi and maths together. For now, stay with one.' },
-  { part: 2, at: '.picker ol, .board .list ol', done: ['skill'], title: 'Choose a sheet',
-    text: 'They are in teaching order. Pick any one for now.' },
+    text: 'You can put several topics on one sheet, even Hindi and maths together. Stay with one for now.' },
+  { part: 2, at: '.picker ol, .board .list ol', done: ['skill'], title: 'Choose a topic',
+    text: 'They are listed in the order to teach them. Pick any one.' },
   { part: 3, at: '.dado [data-act="letters"]', done: ['letters'], title: 'Tap Letters',
-    text: 'The sheet is empty because no letters are ticked yet. Hindi sheets only use letters you have taught.' },
+    text: 'The sheet is empty because no letters are ticked. Hindi sheets use only the letters you tick.' },
   { part: 3, at: row(1), done: ticked(1), title: 'Tap Tick all',
-    text: 'This ticks the whole row. You can also tap letters one by one, or slide across them.' },
+    text: 'This ticks the whole row. You can also tap one letter, or slide across several.' },
   { part: 3, at: row(2), done: ticked(2), title: 'Tick the next row too',
     text: 'For your own group, tick only what they have learnt. The app remembers it.' },
   { part: 3, at: '.letters [data-act="close"]', done: ['close'], optional: true, title: 'Tap Done',
-    text: 'Now there are enough letters to make a sheet.' },
+    text: 'You have ticked enough letters for a sheet.' },
   { part: 4, at: '.summary[aria-expanded="false"]', done: ['options'], optional: true, title: 'Tap Settings',
-    text: 'Here you change what is on the sheet.' },
+    text: 'Change what is on the sheet here.' },
   { part: 4, at: '.options .choice[aria-label="Questions"]', done: ['count'], title: 'Change the number of questions',
-    text: 'Tap + or −. You can also set the pages, the question types, and an easier or harder start.' },
+    text: 'Tap + or −. The other settings, such as pages and difficulty, are here too.' },
   { part: 4, at: '.summary[aria-expanded="true"]', done: ['options'], optional: true, title: 'Tap Done',
-    text: 'This takes you back to the sheet.' },
+    text: 'The sheet now has your changes.' },
   { part: 5, at: '[data-act="reseed"]', done: ['reseed'], title: 'Tap New questions',
-    text: 'The settings stay the same and the questions change. Use it for another day or another child.' },
+    text: 'You get new questions with the same settings. Use it for another day or another child.' },
   { part: 5, at: '.stage li[data-slot]', done: ['select'], title: 'Tap this question',
-    text: 'You can change one question and keep the rest.' },
+    text: 'You can change one and keep the rest.' },
   { part: 5, at: '.fix:not(.hint)', done: ['swap', 'remove'], title: 'Tap Swap',
     text: 'You get another question of the same type. Remove takes it off the sheet.' },
   { part: 5, at: '.zoom [data-act="close"], .fix:not(.hint) [data-act="select"]', done: ['close', 'select'], optional: true,
     title: 'That question is changed', text: () => `Tap ${openDialog() ? 'Close' : 'Done'} to go on.` },
   { part: 6, at: '.stage .match', title: 'Every sheet has a label',
-    text: 'Its answer key has the same one, so you can tell which answers go with which sheet.' },
+    text: 'Its answer key has the same label, so you can match them up.' },
   { part: 6, at: '.print', title: 'Print when it looks right',
-    text: () => `The answers print on a separate page. To keep a sheet for later, save it as a PDF when you print. To practise again, tap ${again()}.` },
+    text: () => `The answers print on a separate page. To keep a sheet, choose “Save as PDF” when you print. To practise again, tap ${again()}.` },
 ];
 
 const SEEN = 'nirmaan-worksheets-tour';
@@ -138,7 +138,7 @@ export function place() {
   const step = now === 'welcome' ? undefined : steps[now];
   const html = !step
     ? `<h2 id="tour-title">Learn by making a sheet</h2>
-      <p id="tour-text">Make one practice sheet, step by step. Nothing is printed or kept. You can also do this later: tap ${again()}.</p>
+      <p id="tour-text">Make one practice sheet, step by step. Nothing is printed or saved. To do this later, tap ${again()}.</p>
       <div class="tour-acts">${act('stop', 'Not now')}${act('start', 'Show me how', true)}</div>`
     : `<p class="tour-part">Step ${step.part} of ${PARTS}</p>
       <h2 id="tour-title">${step.title}</h2>

@@ -193,11 +193,11 @@ export function stories(ctx: Ctx): Stream {
   };
   const stream = lineUp(ctx, make);
   const made = stream.items as StoryItem[];
-  if (!made.length) return { ...stream, blocked: { text: 'No stories fit these settings. Choose more topics, or change the numbers.' } };
+  if (!made.length) return { ...stream, blocked: { text: 'No stories fit these settings. Tick more under “Stories about”, or change the numbers.' } };
   const missing = ops.filter((op) => op !== '2' && !made.some((i) => i.op === op)).map((op) => SIGNS[op]);
-  const text = missing.length ? `No ${missing.join(' or ')} stories fit these settings. Try a higher limit, or more topics.`
-    : rem !== 'no' && !made.some((i) => i.steps.some((s) => s.rem)) ? 'No stories with something left over fit these settings. Choose more topics.'
-    : made.length < 5 ? `Only ${made.length} different ${made.length === 1 ? 'story fits' : 'stories fit'} these settings. Choose more topics.` : '';
+  const text = missing.length ? `No ${missing.join(' or ')} stories fit these settings. Try a higher limit, or tick more under “Stories about”.`
+    : rem !== 'no' && !made.some((i) => i.steps.some((s) => s.rem)) ? 'No stories with something left over fit these settings. Tick more under “Stories about”.'
+    : made.length < 5 ? `Only ${made.length} different ${made.length === 1 ? 'story fits' : 'stories fit'} these settings. Tick more under “Stories about”.` : '';
   return text ? { ...stream, notice: { text } } : stream;
 }
 const SIGNS: Record<string, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };

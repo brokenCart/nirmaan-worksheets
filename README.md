@@ -82,4 +82,4 @@ The steps are the list at the top of `src/app/tour.ts`. Each one points at a rea
 
 ## Licence
 
-[MIT](LICENSE): anyone may use, change and share this. The bundled fonts (Noto Sans Devanagari, Mukta) are under the SIL Open Font License instead; see `public/fonts`.
+[MIT](LICENSE): anyone may use, change and share this. The bundled fonts (Noto Sans Devanagari, IBM Plex Sans Devanagari) are under the SIL Open Font License instead; see `public/fonts`.

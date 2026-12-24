@@ -31,14 +31,14 @@ const PAGE_W = 210 * 96 / 25.4;
 const PAGE_H = 297 * 96 / 25.4;
 
 $('#app').innerHTML = `
-  <nav class="board" aria-label="Choose a sheet"></nav>
+  <nav class="board" aria-label="Choose a topic"></nav>
   <main class="wall">
     <div class="wallbar"></div>
     <div class="notices" role="status"></div>
     <div class="stage"></div>
   </main>
   <section class="dado" aria-label="Sheet settings"></section>
-  <dialog class="picker" aria-label="All sheets"></dialog>
+  <dialog class="picker" aria-label="All topics"></dialog>
   <dialog class="letters" aria-label="Letters taught"></dialog>
   <dialog class="chooser" aria-label="Choose questions"></dialog>
   <dialog class="zoom" aria-label="Sheet, full size"></dialog>`;
@@ -141,7 +141,7 @@ function leftOut(): string[] {
     if (sheets.length < 2) return notice(stream.blocked!, true);
     const names = some.map((s) => s.skill.name.en).join(', ');
     if (some.length < 2) return notice(stream.blocked!, true, skill.code, names);
-    return notice({ text: 'Not on the sheet yet, because they need letters or signs that are not ticked.', tick: [...new Set(some.flatMap((s) => s.stream.blocked!.tick!))] }, true, skill.code, names);
+    return notice({ text: 'Not on the sheet yet. These need letters or signs you have not ticked.', tick: [...new Set(some.flatMap((s) => s.stream.blocked!.tick!))] }, true, skill.code, names);
   });
 }
 
@@ -204,7 +204,7 @@ function renderControls() {
       ${stream.choose && !blocked ? `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(count, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${icon.down}`)}</div>` : ''}
       <div class="choice" role="group" aria-label="Questions"><span>Questions${full && count < MAX_QUESTIONS ? '<small>No more to add</small>' : ''}</span><div>${stepper('count', '', count, 1, MAX_QUESTIONS, 'Questions', full, blocked)}</div></div>
       ${several ? '' : pagesControl}
-      ${choice('Start from', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you')}
+      ${choice('Difficulty', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you')}
       ${inPanelOrder(settings).filter((s) => [s.when ?? []].flat().every((w) => w.is.some((v) => spec.values[w.id].includes(v as never)))).map((s) => control(s, spec.values[s.id])).join('')}
       ${several ? `<h2>Whole sheet</h2>${pagesControl}` : ''}
       ${choice('Solved example', button('example', '1', 'Yes', spec.example) + button('example', '', 'No', !spec.example))}
@@ -259,7 +259,7 @@ function renderChooser() {
   const long = Math.max(...list.map((x) => x.label.length)) > 14;
   $('.chooser').innerHTML = `<div class="sheetboard">
     <header><h2>Choose the ${stream.choose}</h2>${button('close', '', 'Done')}</header>
-    <p role="status">${emptied ? 'Nothing chosen yet. The sheet stays as it is until you choose.' : `${plural(on.size, 'question')} on the sheet.${on.size === list.length ? ' That is all of them.' : full ? ' That is the most a sheet can hold: take one off to add another.' : ' Tap to add or take off, or slide across several.'}`}</p>
+    <p role="status">${emptied ? 'Nothing chosen. The sheet will not change until you choose one.' : `${plural(on.size, 'question')} on the sheet.${on.size === list.length ? ' That is all there are.' : full ? ' The sheet is full. Take one off to add another.' : ' Tap to add or take off, or slide across several.'}`}</p>
     <div class="bulk">${button('fill', '', list.length > MAX_QUESTIONS ? `Choose ${MAX_QUESTIONS}` : 'Choose all', undefined, full ? 'disabled' : '')}${button('clear', '', 'Clear all', undefined, emptied ? 'disabled' : '')}</div>
     <div class="keys${long ? ' longkeys' : ' wordkeys'}" lang="hi">${list.sort((a, b) => a.label.localeCompare(b.label, 'hi', { numeric: true })).map(({ i, label }) => button('item', i, label, on.has(i), !on.has(i) && full ? 'disabled' : '')).join('')}</div></div>`;
 }
@@ -303,7 +303,7 @@ function howMany() {
 }
 
 const howTo = button('tour', 'start', 'How to use this app');
-const contribute = '<p class="credit">Want to contribute? <a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener">See the project on GitHub</a></p>';
+const contribute = '<p class="credit"><a href="https://github.com/brokenCart/nirmaan-worksheets" target="_blank" rel="noopener">Help improve this app on GitHub</a></p>';
 
 function renderBoard() {
   const { pack, rung } = listed();
@@ -312,6 +312,7 @@ function renderBoard() {
   const list = $('.board .list');
   const scroll = list?.scrollTop ?? -1;
   $('.board').innerHTML = `
+    <div class="brand"><img src="./nirmaan-logo.png" alt="Nirmaan" width="458" height="185" />Worksheets</div>
     <div class="who">
       <div><span class="label">Subject</span>
         ${subjects(pack)}</div>
@@ -337,7 +338,7 @@ function renderPicker() {
   const { pack, rung } = listed();
   const several = isMixed();
   const scroll = $('.picker').scrollTop;
-  $('.picker').innerHTML = `<div class="sheetboard"><header><h2>${several ? 'Choose topics' : `${pack.name.en} sheets`}</h2>${several ? button('close', '', 'Done') : shut}</header>
+  $('.picker').innerHTML = `<div class="sheetboard"><header><h2>${several ? 'Choose topics' : `${pack.name.en} topics`}</h2>${several ? button('close', '', 'Done') : shut}</header>
     ${howMany()}${several ? subjects(pack) : ''}${levels(pack, rung)}<h3>${levelName(pack, rung)}</h3>
     ${skillList()}${contribute}</div>`;
   $('.picker').scrollTop = scroll;
@@ -354,7 +355,7 @@ function renderLetters() {
   };
   $('.letters').innerHTML = `<div>
     <header><h2>${pack.taught!.title}, ${sharing(pack, skill.rung)}</h2>${button('close', '', 'Done')}</header>
-    <p>Tick what has been learnt so far. Sheets at ${ticksOf(pack, skill.rung).rungs.length > 1 ? 'these levels' : 'this level'} will only use these. Tap a letter, or slide across several.</p>
+    <p>Tick what your group has learnt. Sheets at ${ticksOf(pack, skill.rung).rungs.length > 1 ? 'these levels' : 'this level'} use nothing else. Tap one, or slide across several.</p>
     ${pack.taught!.sections.map((s) => `<section><header class="bar"><h3>${s.label}</h3>${both(s.id, s.label, s.sets.flatMap((x) => x.tokens))}</header>${s.sets.map((set, i) =>
       `<div class="set"><div class="bar">${both(`${s.id}:${i}`, set.label, set.tokens, `<span>${set.label}</span>`)}</div>
         <div class="keys" lang="hi">${set.tokens.map((t) => button('token', t.id, t.show ?? t.id, taught.has(t.id))).join('')}</div></div>`).join('')}</section>`).join('')}</div>`;
@@ -493,7 +494,7 @@ function setNumber(act: string, id: string, n: number) {
   const s = current().settings.find((x) => x.id === name)!;
   const [min, max] = widest(current().skill.code, s, sheet.spec.values) ?? (s.type === 'range' ? [s.min, s.max] : range);
   // Say why, when a typed number is not kept.
-  if (n > max || n < min) tooFar = { id: name, text: n > max ? `${max} is the most here` : `${min} is the least here` };
+  if (n > max || n < min) tooFar = { id: name, text: n > max ? `The most is ${max}` : `The least is ${min}` };
   n = Math.min(max, Math.max(min, n));
   range[Number(end)] = n;
   // Pushing one end past the other takes it along.

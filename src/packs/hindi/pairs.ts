@@ -47,7 +47,7 @@ export function pairs(ctx: Ctx): Stream {
   // Each kind that has too few words is left out, and the notice says what to tick.
   const kinds = ctx.kinds.filter((k) => (k === 'mera' ? nouns : known).list.length >= LEAST);
   const short: Notice | undefined = (uses('mera') ? nouns.short : undefined) ?? (ctx.kinds.some((k) => k !== 'mera') ? known.short : undefined);
-  if (!kinds.length) return { items: [], examples: [], blocked: short ?? { text: 'Too few words fit these settings. Allow more kinds of words.' } };
+  if (!kinds.length) return { items: [], examples: [], blocked: short ?? { text: 'Too few words fit these settings. Tick more kinds of words.' } };
 
   let left = [...known.list];
   /** The next pair in line. Each is used once. */
@@ -118,6 +118,6 @@ export function pairs(ctx: Ctx): Stream {
   const second = stream.examples.filter((e, i, all) => all.findIndex((x) => x.kind === e.kind) !== i);
   stream.examples = stream.examples.filter((e) => !second.includes(e));
   stream.items.unshift(...second);
-  if (!stream.items.length) return { ...stream, blocked: short ?? { text: 'Words like घर do not change, so there is nothing to choose from. Allow other words, or use “Write the word for many”.' } };
+  if (!stream.items.length) return { ...stream, blocked: short ?? { text: 'Words like घर do not change, so there is nothing to choose from. Tick other words, or use “Write the word for many”.' } };
   return { ...stream, notice: short };
 }

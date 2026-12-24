@@ -244,7 +244,7 @@ export function generateSheet(spec: SheetSpec): Sheet {
   const { pack, skill } = findSkill(spec.skill);
   let stream = streamFor(spec, lined(spec.picks));
   if (!stream.blocked && !spec.picks.some((p) => stream.items[p])) {
-    stream = { ...stream, blocked: stream.notice ?? { text: 'No questions fit these settings. Change the numbers or turn on more question types.' } };
+    stream = { ...stream, blocked: stream.notice ?? { text: 'No questions fit these settings. Change the numbers or tick more question types.' } };
   }
   const groups = stream.blocked ? [] : group(spec, stream, spec.picks);
   const shown = groups.flatMap((g) => g.parts.flatMap((p) => [...p.slots.map((s) => s.item), ...(p.example ? [p.example] : [])]));

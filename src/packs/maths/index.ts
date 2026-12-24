@@ -12,14 +12,14 @@ const telling = (make: (ctx: Ctx) => Stream) => (ctx: Ctx): Stream => {
   const got = new Set([...stream.items, ...stream.examples].map((i) => i.kind));
   const none = ctx.kinds.filter((k) => !got.has(k)).map((k) => `“${(kinds as Record<string, KindSpec>)[k].label}”`);
   if (!stream.items.length || !none.length) return stream;
-  return { ...stream, notice: { text: `Left out, because nothing fits these settings: ${none.join(', ')}.` } };
+  return { ...stream, notice: { text: `Left out, because no questions fit these settings: ${none.join(', ')}.` } };
 };
 
 const pack: SubjectPack = {
   id: 'maths',
   order: 2,
   name: { en: 'Maths', hi: 'गणित' },
-  levels: ['Numbers to 10', 'Numbers to 100', 'Bigger sums', 'Multiply, divide', 'Mixed problems'],
+  levels: ['Numbers to 10', 'Numbers to 100', 'Bigger sums', 'Multiply and divide', 'Mixed problems'],
   skills: skills as unknown as SubjectPack['skills'],
   kinds: kinds as Record<string, KindSpec>,
   views,

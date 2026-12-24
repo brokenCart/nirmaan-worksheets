@@ -75,8 +75,8 @@ export const LEAST = 4;
 export function choose<T extends Entry>(ctx: Ctx, pool: T[], noun: string, label = 'pool'): { list: T[]; short?: Notice } {
   const usable = pool.filter((e) => known(ctx, e));
   const text = usable.length < LEAST
-    ? `${usable.length ? `Only ${usable.length} of these ${noun} can be read` : `None of these ${noun} can be read yet`} with just what you ticked. Tick more letters, matras or signs you have taught.`
-    : `Only ${usable.length} ${noun} use just the ticked letters.`;
+    ? `${usable.length ? `Only ${usable.length} of these ${noun} can be read` : `None of these ${noun} can be read yet`} with what you ticked. Tick more that you have taught.`
+    : `Only ${usable.length} ${noun} can be read with what you ticked.`;
   return { list: ctx.rng(label).shuffle(usable), short: usable.length < 12 && usable.length < pool.length ? { text, tick: suggest(ctx, pool) } : undefined };
 }
 
@@ -151,7 +151,7 @@ export function words(ctx: Ctx): Stream {
   const rng = ctx.rng('words');
   const large = ctx.one('size') === 'large';
   const { list, short } = choose(ctx, wordPool(ctx), 'words');
-  if (list.length < LEAST) return { items: [], examples: [], blocked: short ?? { text: 'Too few words fit these settings. Allow more word lengths.' } };
+  if (list.length < LEAST) return { items: [], examples: [], blocked: short ?? { text: 'Too few words fit these settings. Tick more under “Letters in each word”.' } };
   /** Every word the children can read, for wrong choices. */
   const readable = WORDS.map(({ w }) => w).filter((w) => known(ctx, w));
   // Sheets for words without matras keep the wrong choices free of them too.
@@ -199,9 +199,9 @@ export function words(ctx: Ctx): Stream {
   const { items, examples, without: none } = deal(ctx, list, make);
   const noPictures = none.some((k) => k.startsWith('pic')) || (ctx.kinds.some((k) => k.startsWith('pic')) && items.filter((i) => i.kind.startsWith('pic')).length < 2);
   if (!items.length) return { items, examples, blocked: noPictures && ctx.kinds.every((k) => k.startsWith('pic'))
-    ? { text: 'Too few of these words have a drawing. Turn on another question type.' }
-    : short ?? { text: 'Too few words fit these settings. Turn on another question type.' } };
-  const notice = short ?? (noPictures ? { text: 'Few of these words can be drawn, so the sheet uses other questions instead.' } : undefined);
+    ? { text: 'Too few of these words have a drawing. Tick another question type.' }
+    : short ?? { text: 'Too few words fit these settings. Tick another question type.' } };
+  const notice = short ?? (noPictures ? { text: 'Few of these words have a drawing, so other question types fill the sheet.' } : undefined);
   return { items, examples, notice, choose: 'words' };
 }
 
@@ -297,8 +297,8 @@ export function bigNames(ctx: Ctx): Stream {
     return undefined;
   });
   const tick = [...short];
-  if (!stream.items.length) return blocked(tick.length ? `These number names need letters that are not ticked yet: ${names(tick)}.` : 'Choose a wider range of numbers.', tick);
-  return { ...stream, notice: tick.length ? { text: `Numbers whose names need ${names(tick)} are left out.`, tick } : undefined };
+  if (!stream.items.length) return blocked(tick.length ? `These number names need letters you have not ticked: ${names(tick)}.` : 'Choose a wider range of numbers.', tick);
+  return { ...stream, notice: tick.length ? { text: `Left out: numbers whose names need ${names(tick)}.`, tick } : undefined };
 }
 
 interface Sentence extends Entry { level: string; text: string; answer: string; wrong: string[] }
@@ -349,10 +349,10 @@ export function passage(ctx: Ctx): Stream {
   const [near] = from.filter((p) => !known(ctx, p)).sort((a, b) => missing(ctx, [a]).length - missing(ctx, [b]).length);
   if (!usable.length) {
     const need = missing(ctx, [near]);
-    return blocked(from.length > 1 ? `Every story needs something that is not ticked yet. The closest is “${near.title}”, which needs ${names(need)}.` : `This story needs letters that are not ticked yet: ${names(need)}.`, need);
+    return blocked(from.length > 1 ? `Every story needs something you have not ticked. The closest, “${near.title}”, needs ${names(need)}.` : `This story needs letters you have not ticked: ${names(need)}.`, need);
   }
   const few = usable.length < 3 && near && story === 'any'
-    ? { text: `Only ${usable.length} of ${from.length} stories use just what is ticked. The next, “${near.title}”, needs ${names(missing(ctx, [near]))}.`, tick: missing(ctx, [near]) } : undefined;
+    ? { text: `Only ${usable.length} of ${from.length} stories can be read with what you ticked. The next, “${near.title}”, needs ${names(missing(ctx, [near]))}.`, tick: missing(ctx, [near]) } : undefined;
   const p = ctx.rng('story').one(usable);
   const base = (kind: string, q: string) => ({ kind, key: `${p.title}:${q}`, label: q, reads: [p.title, p.text, q], reviewed: p.reviewed, q });
   const rng = ctx.rng('choices');
