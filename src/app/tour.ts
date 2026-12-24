@@ -30,7 +30,7 @@ const steps: Step[] = [
   { part: 2, at: '.howmany', title: 'One topic, or several',
     text: 'Turn this on to put several topics on one sheet, even Hindi and maths together. Leave it off for now.' },
   { part: 2, at: '.picker .list section, .topics .list', done: ['skill'], title: 'Choose a topic',
-    text: 'Level 1 is the easiest, and topics are in the order to teach them. A child can be at Level 4 in Hindi and Level 2 in maths. Pick any one.' },
+    text: 'Level 1 is the easiest, and topics are in the order to teach them. A child can be at Level 4 in Hindi and Level 2 in maths. Pick any one. Next time, you can also search for a topic.' },
   { part: 3, at: '.dado [data-act="letters"], .prop[data-act="letters"]', done: ['letters'], title: 'Tap Letters',
     text: 'The sheet is empty because no letters are ticked. Hindi sheets use only the letters you tick.' },
   { part: 3, at: row(1), done: ticked(1), title: 'Tap Tick all',

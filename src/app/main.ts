@@ -2,9 +2,10 @@ import './app.css';
 import '../sheet/sheet.css';
 import { alike, generateSheet, makePaper, MAX_QUESTIONS, mostPages, sharePages, withChosen, withCount, withOneMore, without, withPages, withSwap, type Paper, type Sheet } from '../core/generate.ts';
 import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
-import type { Notice, Setting, SubjectPack, Token, Value } from '../core/types.ts';
+import type { Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
+import { search } from './search.ts';
 import { addTopic, freshState, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
 import * as tour from './tour.ts';
 
@@ -17,6 +18,8 @@ let openProp = '';
 let focus = '';
 /** The subject whose topics are listed while several are being chosen, as looking around must not change the sheet. */
 let shelf: SubjectPack | undefined;
+/** What is typed in the search above the topics. */
+let query = '';
 /** The question being changed, by its place in its topic. */
 let selected: number | undefined;
 /** Set while every question is taken off in the chooser. A sheet cannot be empty, so it stays as it was until one is chosen. */
@@ -32,8 +35,12 @@ const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector
 const PAGE_W = 210 * 96 / 25.4;
 const PAGE_H = 297 * 96 / 25.4;
 
+const line = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+/** Drawn once, not at every render, so typing is never interrupted. */
+const seek = `<div class="seek" role="search"><label>${line('M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20')}<input type="search" placeholder="Search topics" aria-label="Search topics" autocomplete="off" spellcheck="false" enterkeyhint="search" /></label><button type="button" class="icon" data-act="unseek" data-v="" aria-label="Clear the search" hidden>${line('M6 6l12 12M18 6L6 18')}</button><p role="status"></p></div>`;
+
 $('#app').innerHTML = `
-  <nav class="topics" aria-label="Choose a topic"><div class="ways"></div><div class="list"></div><div class="foot"></div></nav>
+  <nav class="topics" aria-label="Choose a topic"><div class="ways"></div>${seek}<div class="list"></div><div class="foot"></div></nav>
   <main class="wall">
     <div class="mast"></div>
     <div class="props"></div>
@@ -42,7 +49,7 @@ $('#app').innerHTML = `
     <div class="stage"></div>
   </main>
   <section class="dado" aria-label="Sheet settings"></section>
-  <dialog class="picker" aria-label="All topics"><div class="ways"></div><div class="list"></div><div class="foot"></div></dialog>
+  <dialog class="picker" aria-label="All topics" tabindex="-1" autofocus><div class="ways"></div>${seek}<div class="list"></div><div class="foot"></div></dialog>
   <dialog class="letters" aria-label="Letters taught"></dialog>
   <dialog class="chooser" aria-label="Choose questions"></dialog>
   <dialog class="zoom" aria-label="Sheet, full size"></dialog>`;
@@ -61,7 +68,6 @@ function sharing(pack: SubjectPack, rung: number) {
   const { rungs } = ticksOf(pack, rung);
   return rungs.length > 1 ? `Levels ${rungs[0]} to ${rungs[rungs.length - 1]}` : `Level ${rung}`;
 }
-const line = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 const icon = {
   down: line('M5 9l7 7 7-7'),
   print: line('M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z'),
@@ -329,18 +335,36 @@ function tally({ spec, skill }: Sheet) {
 }
 
 /** Every topic in the subject, level by level in teaching order. */
-const gallery = (pack: SubjectPack) => pack.levels.map((_, i) => `<section data-rung="${i + 1}"><h3>${levelName(pack, i + 1)}</h3>
-  <ul>${skillsFor(pack, i + 1).map((k) => `<li>${button('skill', k.code, `${k.name.en}`, false, `title="${k.name.hi}"`)}</li>`).join('')}</ul></section>`).join('');
+const gallery = (pack: SubjectPack) => pack.levels.map((_, i) => shelfOf(pack, i + 1, skillsFor(pack, i + 1))).join('');
+const shelfOf = (pack: SubjectPack, rung: number, skills: Skill[], subject = '', inHindi = false) => `<section><h3>${subject}<b>Level ${rung}</b> ${pack.levels[rung - 1]}</h3>
+  <ul>${skills.map((k) => `<li>${button('skill', k.code, `${k.name.en}${inHindi ? `<small lang="hi">${k.name.hi}</small>` : ''}`, false, `title="${k.name.hi}"`)}</li>`).join('')}</ul></section>`;
+
+/** The topics that were searched for, from every subject, still level by level. */
+function results(): { html: string; count: number } {
+  const found = search(packs, query);
+  const html = packs.flatMap((pack) => pack.levels.map((_, i) => {
+    const mine = found.filter((x) => x.pack === pack && x.skill.rung === i + 1).map((x) => x.skill);
+    return mine.length ? shelfOf(pack, i + 1, mine, `${pack.name.en}, `, /[\u0900-\u097f]/.test(query)) : '';
+  })).join('');
+  return { html, count: found.length };
+}
 
 /** Lists the topics and shows which are chosen. */
 function renderList(list: HTMLElement) {
   const pack = listed();
   const on = chosen();
   const several = isMixed();
-  const shown = `${pack.id} ${on.join(' ')}`;
-  if (list.dataset.pack !== pack.id) {
-    list.innerHTML = gallery(pack);
-    list.dataset.pack = pack.id;
+  const typed = query.trim();
+  const holds = typed ? `search ${typed}` : pack.id;
+  const shown = `${holds} ${on.join(' ')}`;
+  const field = list.parentElement!.querySelector('input')!;
+  if (field.value !== query) field.value = query;
+  list.parentElement!.querySelector<HTMLElement>('[data-act="unseek"]')!.hidden = !query;
+  if (list.dataset.pack !== holds) {
+    const { html, count } = typed ? results() : { html: gallery(pack), count: 0 };
+    list.innerHTML = html;
+    list.dataset.pack = holds;
+    list.parentElement!.querySelector('.seek p')!.textContent = !typed ? '' : count ? `${plural(count, 'topic')} found` : 'No topic found. Try another word, such as add, tables or story.';
   }
   list.classList.toggle('several', several);
   list.querySelectorAll<HTMLButtonElement>('[data-act="skill"]').forEach((el) => {
@@ -354,10 +378,13 @@ function renderList(list: HTMLElement) {
   // Bring the chosen topic into view without moving the page.
   const row = list.querySelector<HTMLElement>('[aria-pressed="true"]');
   const box = scroller(list);
+  // While someone types, the search stays where it is.
+  if (typed || document.activeElement === field) { list.scrollTop = 0; return; }
   if (!row) { box.scrollTop = 0; return; }
   const [t, b] = [row.getBoundingClientRect(), box.getBoundingClientRect()];
   const covered = list === box ? 0 : list.closest('dialog')!.querySelector<HTMLElement>('.stay')!.offsetHeight;
-  if (t.top < b.top + covered || t.bottom > b.bottom) box.scrollTop += t.top - b.top - covered - 48;
+  // The heading of the level stays at the top, so a topic can be behind that too.
+  if (t.top < b.top + covered + 40 || t.bottom > b.bottom) box.scrollTop += t.top - b.top - covered - 48;
 }
 /** What scrolls the topics: the list itself on a laptop, and the whole dialog on a phone. */
 const scroller = (list: HTMLElement) => list.closest('dialog') ?? list;
@@ -465,6 +492,8 @@ function openDialog(name: string) {
     const from = document.activeElement as HTMLElement | null;
     opener = from?.dataset.act ? `[data-act="${from.dataset.act}"][data-v="${from.dataset.v}"]` : '';
     d.showModal();
+    // Not in the search, or a phone would bring up its keyboard over the topics.
+    if (document.activeElement?.matches('.seek input')) d.focus();
   }
   d.scrollTop = 0;
 }
@@ -568,6 +597,7 @@ function setNumber(act: string, id: string, n: number) {
 
 /** Swaps everything on the screen for another set of choices, with nothing left open. */
 function show(next: State) {
+  query = '';
   for (const k of Object.keys(state)) delete state[k as keyof State];
   Object.assign(state, next);
   showKey = optionsOpen = false;
@@ -590,12 +620,14 @@ function endTour() {
 
 const actions: Record<string, (v: string) => void> = {
   pick() {
+    query = '';
     openDialog('picker');
     delete $('.picker .list').dataset.on;
     renderPicker();
   },
   // A subject opens at the sheet last used there, or its first one.
   pack(v) {
+    query = '';
     const code = state.last[v] ?? packs.find((p) => p.id === v)!.skills[0].code;
     if (!isMixed()) { useSkill(code); return; }
     shelf = findSkill(code).pack;
@@ -604,6 +636,10 @@ const actions: Record<string, (v: string) => void> = {
     if (isMixed()) { shelf = listed(); toggleTopic(v); return; }
     useSkill(v);
     $<HTMLDialogElement>('.picker').close();
+  },
+  unseek() {
+    query = '';
+    [...document.querySelectorAll<HTMLElement>('.seek input')].find((el) => el.offsetParent)?.focus();
   },
   mode() {
     const several = !isMixed();
@@ -829,8 +865,21 @@ document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', (
   [...document.querySelectorAll<HTMLElement>(opener)].find((el) => el.offsetParent)?.focus({ preventScroll: true });
 }));
 
+document.addEventListener('input', (e) => {
+  const target = e.target as HTMLInputElement;
+  if (!target.matches('.seek input')) return;
+  query = target.value;
+  renderList(target.closest<HTMLElement>('.topics, .picker')!.querySelector<HTMLElement>('.list')!);
+});
+
 document.addEventListener('keydown', (e) => {
   const target = e.target as HTMLElement;
+  if (target.matches('.seek input')) {
+    // Esc clears the search first, and only then closes the list on a phone.
+    if (e.key === 'Escape' && query) { e.preventDefault(); actions.unseek(''); render(); return; }
+    // Puts a phone's keyboard away, so the topics can be seen.
+    if (e.key === 'Enter' && matchMedia('(pointer: coarse)').matches) target.blur();
+  }
   if (e.key === 'Escape' && openProp && !document.querySelector('dialog[open]')) {
     const was = openProp;
     openProp = '';

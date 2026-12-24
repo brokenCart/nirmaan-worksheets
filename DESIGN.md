@@ -117,6 +117,7 @@ Warm greys and one blue.
 - **Side Grey** (#f7f7f5): The list of topics, and behind the sheet while settings are open on a phone.
 - **Control Grey** (#f1f1ee): The ground of a control.
 - **Chosen Grey** (#e6e5e1): The chosen topic or subject, and an open setting.
+- **Line Grey** (#cfcdc7): The line between two levels.
 - **Outline Grey** (#85827b): Outlines of tick boxes, and a switch that is off.
 
 ### Named Rules
@@ -165,6 +166,8 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 
 - **Setting:** its name in Soft Ink, its value in Ink and a small down arrow, on a Control Grey ground, so it is plain that it can be changed. Pointed at or open it is Chosen Grey, and open its arrow points up. It opens a small box under it, and Escape or a tap elsewhere closes it.
 - **Topic:** one line of text. The chosen one is bold on Chosen Grey. With several topics on one sheet, each has a tick box.
+- **Level:** its number at 600 and its name in Soft Ink, with a line above it. The heading stays at the top while its topics scroll by.
+- **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed level by level.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.
 - **Choice:** two or three short options on one Control Grey ground. The chosen one is white with an outline.

@@ -43,6 +43,8 @@ export interface Skill {
   /** The level it belongs to, counted from 1 in the pack's "levels". Not to be confused with Level, the easier or harder start. */
   rung: number;
   name: Bilingual;
+  /** Other words people may search for it by. Never printed or shown. */
+  also?: string;
   generator: string;
   /** Fixed choices for the generator that a volunteer cannot change. */
   params?: Record<string, unknown>;
