@@ -14,7 +14,7 @@ npm test           # maths, Hindi letters, page layout
 npm run build      # makes dist/, ready to upload
 ```
 
-Every push to `main` is tested and, if it passes, published to GitHub Pages (`.github/workflows/pages.yml`). To host it elsewhere, upload `dist/` to any free static host (Netlify, Cloudflare Pages). It works from any folder. Offline use needs https.
+Every push to `main` is tested and, if it passes, published by Vercel (`vercel.json`). The tests are part of the build there, so a version that fails them never goes live. To host it elsewhere, upload `dist/` to any free static host (Netlify, Cloudflare Pages). It works from any folder. Offline use needs https.
 
 `npm run pdfs` prints every skill to `pdf-out/` and checks for clipped or overlapping content. `npm run pdfs:all` also checks full pages of every question type and 25 random settings per skill. Both need `npx playwright install chromium` once.
 
