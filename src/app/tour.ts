@@ -42,7 +42,7 @@ const steps: Step[] = [
   { part: 4, at: '.summary[aria-expanded="false"]', done: ['options'], optional: true, title: 'Tap Settings',
     text: 'Change what is on the sheet here.' },
   { part: 4, at: '.prop[data-v="count"][aria-expanded="false"]', done: ['prop'], optional: true, title: 'Click Questions',
-    text: 'Each setting is written above the sheet. Click one to change it.' },
+    text: 'Each grey button above the sheet is a setting, with what it is now. Click any of them to change it.' },
   { part: 4, at: '.options .choice[aria-label="Questions"], .pop .choice[aria-label="Questions"]', done: ['count'], title: 'Change the number of questions',
     text: 'Tap + or −. The other settings, such as pages and difficulty, are here too.' },
   { part: 4, at: '.summary[aria-expanded="true"]', done: ['options'], optional: true, title: 'Tap Done',

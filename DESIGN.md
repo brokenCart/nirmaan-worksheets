@@ -86,14 +86,14 @@ components:
 
 **Creative North Star: "The Quiet Page"**
 
-The app is a quiet page that a worksheet sits on. The list of topics is plain text on light grey, the page is white, and every setting is a line of words that opens only when it is needed. The sheet is the one picture on the screen.
+The app is a quiet page that a worksheet sits on. The list of topics is plain text on light grey, the page is white, and every setting is a small grey button that says what it is now and opens only when it is needed. The sheet is the one picture on the screen.
 
 It is used by volunteers, many of them new, on phones in daylight and on laptops. So text is dark, controls are easy to hit, and each screen has one main action: Print. Earlier rounds with small pictures of sheets, a panel of settings beside the sheet, and several colours were turned down as crowded, boxy and childish.
 
 **Key Characteristics:**
 
 - One blue, for Print and for what is switched on
-- Settings read as text: “Questions 5”, “Difficulty Easier”
+- Settings say what they are now, “Questions 5”, “Difficulty Easier”, and an arrow shows that they open
 - No borders around controls, only a grey ground
 - The printed sheet is the only picture
 
@@ -107,7 +107,7 @@ Warm greys and one blue.
 
 - **Pen Blue** (#17549b): Print, what is ticked or on, and links.
 - **Deep Blue** (#0f3f78): Print while pointed at or pressed.
-- **Blue Tint** (#e4eefa): The question being changed, and for a moment the topic just turned to.
+- **Blue Tint** (#e4eefa): The question being changed.
 
 ### Neutral
 
@@ -144,7 +144,7 @@ Warm greys and one blue.
 ## Layout
 
 - **Phone:** the topic at the top, the whole sheet in the middle, and Letters, Settings and Print by the thumb. Settings open below the sheet, so each change can be seen.
-- **Laptop, from 1080px:** the list of topics at the left, 288px wide. The page has the title and Print, then the settings as lines of text, then the sheet.
+- **Laptop, from 1080px:** the list of topics at the left, 288px wide. The page has the title and Print, then the settings as a row of buttons, then the sheet.
 - **From 1200px:** Sheet, Answers and New questions sit either side of the sheet, which leaves it more height.
 - **From 1600px:** everything is an eighth larger.
 
@@ -163,8 +163,7 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 
 ## Components
 
-- **Setting:** its name in Soft Ink and its value in Ink. Pointed at, it has a Control Grey ground, and open, Chosen Grey. It opens a small box under it, and Escape or a tap elsewhere closes it.
-- **Settings with several topics:** what is for the whole sheet stands apart from what is for one topic. On a laptop, Pages and Print with are under the title, then each topic is a tab with its number of questions, bold on Chosen Grey when chosen, and its settings are under the tabs on Control Grey. On a phone, Settings lists every topic with a stepper for its questions, and tapping a name opens the rest. Turning to a topic brings it into view on the sheet and tints its questions for a moment.
+- **Setting:** its name in Soft Ink, its value in Ink and a small down arrow, on a Control Grey ground, so it is plain that it can be changed. Pointed at or open it is Chosen Grey, and open its arrow points up. It opens a small box under it, and Escape or a tap elsewhere closes it.
 - **Topic:** one line of text. The chosen one is bold on Chosen Grey. With several topics on one sheet, each has a tick box.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
 - **Stepper:** minus, a number that can also be typed, and plus, on one Control Grey ground.
@@ -175,7 +174,7 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 
 ### Do:
 
-- **Do** put a new setting in as a `Prop` in `main.ts`, so it is a line of text on a laptop and a row in Settings on a phone.
+- **Do** put a new setting in as a `Prop` in `main.ts`, so it is a button above the sheet on a laptop and a row in Settings on a phone.
 - **Do** keep button height at 44px on a phone and 34px with a mouse (`--tap`).
 - **Do** check at 320, 390, 1080 and 1366 px wide.
 

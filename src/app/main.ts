@@ -11,14 +11,10 @@ import * as tour from './tour.ts';
 const state = loadState();
 let showKey = false;
 let optionsOpen = false;
-/** The setting that is open on a laptop, where each is a line of text above the sheet. */
+/** The setting that is open on a laptop, where each is a button above the sheet. */
 let openProp = '';
 /** The topic the settings are for, on a sheet with several. */
 let focus = '';
-/** On a phone, set while the settings of that topic are open in the list of topics. */
-let unfolded = false;
-/** The topic to bring into view on the sheet, at its last question or, lit up for a moment, wherever it is. */
-let reveal: { code: string; last?: boolean } | undefined;
 /** The subject whose topics are listed while several are being chosen, as looking around must not change the sheet. */
 let shelf: SubjectPack | undefined;
 /** The question being changed, by its place in its topic. */
@@ -91,15 +87,6 @@ const listed = () => (isMixed() && shelf) || current().pack;
 function turnTo(code: string) {
   if (code !== current().skill.code) selected = undefined;
   focus = code;
-  sheet = sheets.find((s) => s.skill.code === code) ?? sheet;
-}
-/** Does something to one topic without turning the settings to it. */
-function inTopic(code: string, run: () => void) {
-  const was = current().skill.code;
-  turnTo(code || was);
-  run();
-  if (sheets.length > 1) reveal = { code: code || was, last: true };
-  focus = was;
 }
 
 function render() {
@@ -119,7 +106,7 @@ function render() {
   renderMast();
   renderSide();
   $('.wallbar').innerHTML = ready ? `<div class="tabs" role="group" aria-label="Pages">${button('page', '', 'Sheet', !showKey)}${state.withKey ? button('page', '1', 'Answers', showKey) : ''}</div>${button('reseed', '', `${icon.again}New questions`)}${button('zoom', '', icon.enlarge, undefined, 'class="icon" aria-label="Enlarge the sheet"')}` : '';
-  $('.notices').innerHTML = ready ? [...leftOut(), ...(sheet.stream.notice ? [notice(sheet.stream.notice, false, sheet.skill.code, sheets.length > 1 ? sheet.skill.name.en : '')] : [])].map((n) => `<div>${n}</div>`).join('') : '';
+  $('.notices').innerHTML = ready ? [...leftOut(), ...(sheet.stream.notice ? [notice(sheet.stream.notice)] : [])].map((n) => `<div>${n}</div>`).join('') : '';
   $('.stage').classList.toggle('note', !ready);
   $('.stage').innerHTML = !ready
     ? `<div class="paper blank">${leftOut().map((n) => `<div>${n}</div>`).join('')}</div>`
@@ -135,7 +122,6 @@ function render() {
   if ($<HTMLDialogElement>('.zoom').open) renderZoom();
   renderFix();
   fit(at);
-  bringUp();
   if (!putAway) saveState(state);
   if (refocus) {
     // With a dialog open, only what is inside it can hold the focus.
@@ -144,25 +130,6 @@ function render() {
     (off || again)?.focus({ preventScroll: true });
   }
   tour.place();
-}
-
-/** Shows on the sheet the topic that was just turned to or changed. */
-function bringUp() {
-  if (!reveal) return;
-  const { code, last } = reveal;
-  reveal = undefined;
-  const stage = $('.stage');
-  const mine = [...stage.querySelectorAll<HTMLElement>(`li[data-topic="${code}"]`)];
-  if (!mine.length) return;
-  const box = stage.getBoundingClientRect();
-  const inView = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top >= box.top && r.bottom <= box.bottom; };
-  const at = last ? mine[mine.length - 1] : mine.find(inView) ?? mine[0];
-  if (!inView(at)) {
-    const r = at.getBoundingClientRect();
-    // Low down for the last question, so the ones before it show too. Otherwise near the top, below its heading.
-    stage.scrollTop += last ? r.bottom - box.bottom + 24 : r.top - box.top - box.height / 3;
-  }
-  if (!last) mine.forEach((el) => el.classList.add('lit'));
 }
 
 /** With "about", the notice names the topics it is for. */
@@ -234,6 +201,7 @@ function renderControls() {
   const several = sheets.length > 1;
   const blocked = Boolean(stream.blocked);
   const nothing = !paper.topics.length;
+  const names = sheets.map((s) => s.skill);
   const total = sheets.reduce((sum, s) => sum + (s.stream.blocked ? 0 : s.spec.picks.length), 0);
   const count = !blocked ? spec.picks.length : topic() ? topic()!.count ?? skill.count[topic()!.level] : setupFor(state).count;
   const full = !blocked && !withOneMore(sheet);
@@ -243,73 +211,49 @@ function renderControls() {
   const scroll = $('.dado .options')?.scrollTop ?? 0;
   const preset = presetOf(skill.code, spec.values, several ? sharedStart : undefined);
   // The letters of the topic being changed, or of the first one that has any.
-  const hasLetters = (s: Sheet) => Boolean(findSkill(s.skill.code).pack.taught);
-  const lettered = [sheet, ...sheets].find(hasLetters);
-  const started = (p: typeof preset) => (p ? { easier: 'Easier', harder: 'Harder' }[p] : 'Changed by you');
+  const lettered = [sheet, ...sheets].find((s) => findSkill(s.skill.code).pack.taught);
 
+  const which: Prop[] = !several ? [] : [{ id: 'topic', label: 'Topic', value: skill.name.en, html: `<div class="choice wrap menu" role="group" aria-label="Topic to change"><span>Topic to change</span><div>${names.map((k) => button('topic', k.code, k.name.en, k === skill)).join('')}</div></div>` }];
   const pageProp: Prop = { id: 'pages', label: 'Pages', value: String(pages), html: `<div class="choice" role="group" aria-label="Pages"><span>Pages</span><div>${stepper('pages', '', pages, 1, most, 'Pages', false, nothing)}</div></div>` };
-  const countProp: Prop = { id: 'count', label: 'Questions', value: String(count), html: `<div class="choice" role="group" aria-label="Questions"><span>Questions${full && count < MAX_QUESTIONS ? '<small>No more to add</small>' : ''}</span><div>${stepper('count', '', count, 1, MAX_QUESTIONS, 'Questions', full, blocked)}</div></div>` };
-  const levelProp: Prop = { id: 'level', label: 'Difficulty', value: started(preset), html: choice('Difficulty', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you') };
+  const basics: Prop[] = [
+    { id: 'count', label: 'Questions', value: String(count), html: `<div class="choice" role="group" aria-label="Questions"><span>Questions${full && count < MAX_QUESTIONS ? '<small>No more to add</small>' : ''}</span><div>${stepper('count', '', count, 1, MAX_QUESTIONS, 'Questions', full, blocked)}</div></div>` },
+    ...(several ? [] : [pageProp]),
+    { id: 'level', label: 'Difficulty', value: preset ? { easier: 'Easier', harder: 'Harder' }[preset] : 'Changed by you', html: choice('Difficulty', button('level', 'easier', 'Easier', preset === 'easier') + button('level', 'harder', 'Harder', preset === 'harder'), preset ? '' : 'Changed by you') },
+  ];
   const picked = stream.choose ? choices().filter(({ i }) => isOn(i)).length : 0;
   const own: Prop[] = [
-    ...(lettered && (!several || hasLetters(sheet)) ? [{ id: 'letters', act: 'letters', label: 'Letters taught', value: tally(lettered), html: '' }] : []),
+    ...(lettered ? [{ id: 'letters', act: 'letters', label: 'Letters taught', value: tally(lettered), html: '' }] : []),
     ...(stream.choose && !blocked ? [{ id: 'choose', act: 'choose', label: stream.choose[0].toUpperCase() + stream.choose.slice(1), value: `${picked} chosen`,
       html: `<div class="lines pick">${button('choose', '', `<span>Choose the ${stream.choose}<small>${plural(picked, stream.choose.replace(/s$/, ''))} on this sheet</small></span>${icon.down}`)}</div>` }] : []),
     ...inPanelOrder(settings).filter((s) => [s.when ?? []].flat().every((w) => w.is.some((v) => spec.values[w.id].includes(v as never))))
       .map((s) => ({ id: `own-${s.id}`, label: s.label, value: inWords(s, spec.values[s.id]), html: control(s, spec.values[s.id]) })),
   ];
-  const printProp: Prop = {
+  const print: Prop[] = [...(several ? [pageProp] : []), {
     id: 'paper', label: 'Print with', value: [spec.example && 'example', state.withKey && 'answers'].filter(Boolean).join(', ') || 'questions only',
     html: toggle('example', 'Solved example', 'Shows children what to do', spec.example) + toggle('key', 'Answer key', 'Prints on a separate page', state.withKey)
       + choice('Print numbers as', button('digits', '', '1 2 3', !spec.devanagariDigits) + button('digits', '1', '<span lang="hi">१ २ ३</span>', spec.devanagariDigits)),
-  };
+  }];
 
-  // With several topics, what is for the whole sheet stands apart from what is for one topic.
-  const whole = several ? [pageProp, printProp] : [countProp, pageProp, levelProp, ...own, printProp];
-  const mine = several ? [countProp, levelProp, ...own] : [];
-  if (![...whole, ...mine].some((x) => x.id === openProp)) openProp = '';
-  const asLine = (some: Prop[]) => some.map((x) => (x.act
-    ? `<div>${button(x.act, x.act === 'letters' ? lettered!.skill.code : '', `<span>${x.label}</span> ${x.value}`, undefined, 'class="prop" aria-haspopup="dialog"')}</div>`
-    : `<div>${button('prop', x.id, `<span>${x.label}</span> ${x.value}`, undefined, `class="prop" aria-expanded="${x.id === openProp}"`)}${x.id === openProp ? `<div class="pop">${x.html}</div>` : ''}</div>`)).join('');
-  const asked = (s: Sheet) => (s.stream.blocked ? 0 : s.spec.picks.length);
-  const tabsAt = $('.eachtopic')?.scrollTop ?? 0;
-  $('.props').innerHTML = `<div class="propline${several ? ' whole' : ''}">${asLine(whole)}</div>${several ? `
-    <div class="eachtopic" role="group" aria-label="Topic to change">${sheets.map((s) => button('topic', s.skill.code, `${s.skill.name.en} <span>${asked(s)}</span>`, s === sheet, `aria-label="${s.skill.name.en}, ${plural(asked(s), 'question')}"`)).join('')}</div>
-    <div class="propline ofone" role="group" aria-label="${skill.name.en}">${asLine(mine)}</div>` : ''}`;
-  if (several) {
-    // With many topics the tabs scroll. The chosen one is always in view.
-    const tabs = $('.eachtopic');
-    const { offsetTop, offsetHeight } = $('.eachtopic [aria-pressed="true"]');
-    tabs.scrollTop = Math.max(offsetTop + offsetHeight - tabs.clientHeight, Math.min(offsetTop, tabsAt));
-  }
+  const all = [...which, ...basics, ...own, ...print];
+  if (!all.some((x) => x.id === openProp)) openProp = '';
+  $('.props').innerHTML = all.map((x) => (x.act
+    ? `<div>${button(x.act, x.act === 'letters' ? lettered!.skill.code : '', `<span>${x.label}</span> ${x.value}${icon.down}`, undefined, 'class="prop" aria-haspopup="dialog"')}</div>`
+    : `<div>${button('prop', x.id, `<span>${x.label}</span> ${x.value}${icon.down}`, undefined, `class="prop" aria-expanded="${x.id === openProp}"`)}${x.id === openProp ? `<div class="pop">${x.html}</div>` : ''}</div>`)).join('');
 
   const part = (title: string, some: Prop[]) => { const html = some.map((x) => x.html).join(''); return html && `<section>${title && `<h2>${title}</h2>`}${html}</section>`; };
-  /** Every topic with its number of questions. Tapping its name opens the rest of its settings. */
-  const folds = () => sheets.map((s) => {
-    const { code, name } = s.skill;
-    const open = unfolded && s === sheet;
-    const off = Boolean(s.stream.blocked);
-    const most = !off && !withOneMore(s);
-    const hint = off ? 'Not on the sheet yet' : most && asked(s) < MAX_QUESTIONS ? 'No more to add' : started(presetOf(code, s.spec.values, sharedStart));
-    return `<div class="fold"><div>${button('topic', code, `${icon.down}<span>${name.en}<small>${hint}</small></span>`, undefined, `aria-expanded="${open}"`)}${stepper('count', code, asked(s), 1, MAX_QUESTIONS, `Questions, ${name.en}`, most, off)}</div>${open ? `<div class="inside">${[levelProp, ...own].map((x) => x.html).join('')}</div>` : ''}</div>`;
-  }).join('');
-  /** The row of the topic that was tapped, which must stay under the finger while another one closes above it. */
-  const tapped = () => document.querySelector(`.options.open .fold [data-act="topic"][data-v="${skill.code}"]`)?.getBoundingClientRect().top;
-  const before = tapped();
   $('.dado').innerHTML = `
     <div class="lines${lettered ? ' lettered' : ''}">
       ${lettered ? button('letters', lettered.skill.code, `<span>Letters<small>${tally(lettered)}</small></span>`) : ''}
       <button type="button" class="summary" data-act="options" data-v="" aria-expanded="${optionsOpen}">${optionsOpen ? '<span>Settings</span><em>Done</em>' : `<span>Settings<small>${plural(total || count, 'question')}</small></span>`}</button>
     </div>
     <div class="options${optionsOpen ? ' open' : ''}">
-      ${several ? `<section><h2>Questions in each topic</h2><p>Tap a topic for its other settings.</p>${folds()}</section>${part('Whole sheet', whole)}` : `${part('', [countProp, pageProp, levelProp])}${part('This topic', own)}${part('Printing', [printProp])}`}
+      ${which.map((x) => x.html).join('')}${part('', basics)}${part('This topic', own)}${part('Printing', print)}
     </div>
     <div class="finish">
       ${blocked && optionsOpen ? `<p class="why" role="status">${stream.blocked!.text}</p>` : ''}
       ${printButton()}
     </div>`;
   $('.dado .options').scrollTop = scroll;
-  if (before !== undefined) $('.dado .options').scrollTop += (tapped() ?? before) - before;
 }
 /** Keeps an open setting inside the page. */
 function placeProp() {
@@ -443,7 +387,7 @@ function renderMast() {
   const title = on.length > 1 ? `${on.length} topics` : names('en');
   const under = on.length > 1 ? names('en') : `${levelName(current().pack, on[0].rung)} <span lang="hi">${names('hi')}</span>`;
   $('.mast').innerHTML = `<div class="brand">${logo}${button('tour', 'start', 'How to use', undefined, 'class="quiet" aria-label="How to use this app"')}</div>
-    <div class="title"><h1>${title}</h1>${on.length > 1 ? '' : `<p>${under}</p>`}</div>
+    <div class="title"><h1>${title}</h1><p>${under}</p></div>
     <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><span class="name"><b>${title}</b><span>${under}</span></span>${icon.down}</button>
     ${printButton()}`;
 }
@@ -607,7 +551,7 @@ function setPages(n: number) {
 }
 function setNumber(act: string, id: string, n: number) {
   if (!Number.isFinite(n)) return;
-  if (act === 'count') { inTopic(id, () => setCount(n)); return; }
+  if (act === 'count') { setCount(n); return; }
   if (act === 'pages') { setPages(n); return; }
   const [name, end] = id.split(':');
   const range = [...sheet.spec.values[name] as [number, number]] as [number, number];
@@ -677,15 +621,11 @@ const actions: Record<string, (v: string) => void> = {
     selected = undefined;
     toTop = true;
   },
-  topic(v) {
-    unfolded = !(unfolded && v === current().skill.code);
-    turnTo(v);
-    reveal = { code: v };
-  },
+  topic: turnTo,
   close: () => document.querySelectorAll('dialog').forEach((d) => d.close()),
   page: (v) => { showKey = Boolean(v); selected = undefined; toTop = true; },
   reseed: () => (isMixed() ? reseedMix() : reseed()),
-  options: () => { optionsOpen = !optionsOpen; unfolded = false; },
+  options: () => { optionsOpen = !optionsOpen; },
   prop: (v) => { openProp = openProp === v ? '' : v; },
   level(v) {
     const t = topic();
@@ -702,7 +642,7 @@ const actions: Record<string, (v: string) => void> = {
     state.picks = undefined;
     selected = undefined;
   },
-  count(v) { const [code, by] = split(v); inTopic(code, () => setCount(sheet.spec.picks.length + Number(by))); },
+  count: (v) => setCount(sheet.spec.picks.length + Number(v.split(':')[1])),
   pages: (v) => setPages(paper.pages.length + Number(v.split(':')[1])),
   num(v) {
     const [name, end, by] = v.split(':');
@@ -745,7 +685,7 @@ const actions: Record<string, (v: string) => void> = {
   },
   digits: (v) => { state.devanagariDigits = Boolean(v); },
   key: () => { state.withKey = !state.withKey; },
-  letters(v) { turnTo(v); openDialog('letters'); renderLetters(); },
+  letters(v) { turnTo(v); openDialog('letters'); sheet = sheets.find((s) => s.skill.code === v)!; renderLetters(); },
   tick(v) { const [code, ids] = v.split('|'); turnTo(code); changeTaught((set) => ids.split(' ').forEach((t) => set.add(t))); },
   token: (v) => markAll.token([v], !sheet.spec.taught.includes(v)),
   set(v) {
