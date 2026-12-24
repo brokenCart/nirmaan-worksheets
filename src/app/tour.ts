@@ -34,7 +34,7 @@ const steps: Step[] = [
   { part: 3, at: '.dado [data-act="letters"]', done: ['letters'], title: 'Tap Letters taught',
     text: 'The sheet is empty because no letters are ticked yet. Hindi sheets only use letters you have taught.' },
   { part: 3, at: row(1), done: ticked(1), title: 'Tap Tick all',
-    text: 'This ticks the whole row. You can also tap letters one by one.' },
+    text: 'This ticks the whole row. You can also tap letters one by one, or slide across them.' },
   { part: 3, at: row(2), done: ticked(2), title: 'Tick the next row too',
     text: 'For your own group, tick only what they have learnt. The app remembers it.' },
   { part: 3, at: '.letters [data-act="close"]', done: ['close'], optional: true, title: 'Tap Done',

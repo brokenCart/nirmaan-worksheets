@@ -3,7 +3,7 @@ import '../sheet/sheet.css';
 import { decodeSpec } from '../core/code.ts';
 import { generateSheet, MAX_QUESTIONS, mostPages, withCount, withOneMore, withPages, withSwap, type Sheet } from '../core/generate.ts';
 import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
-import type { Notice, Setting, SubjectPack, Value } from '../core/types.ts';
+import type { Notice, Setting, SubjectPack, Token, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
 import { freshState, loadState, newSeed, presetOf, remember, saveState, setTaught, setupFor, skillsFor, specFor, startFrom, taughtFor, ticksOf, unpin, type State } from './state.ts';
@@ -16,6 +16,8 @@ let codeError = '';
 let pickerMode: 'list' | 'code' = 'list';
 /** The question being changed, by its place on the sheet. */
 let selected: number | undefined;
+/** Set while every question is taken off in the chooser. A sheet cannot be empty, so it stays as it was until one is chosen. */
+let emptied = false;
 /** Set when the next page shown is a different one, so it opens at the top. */
 let toTop = true;
 /** Set when a number that was typed is outside what a setting allows. */
@@ -61,7 +63,7 @@ const current = () => findSkill(state.pinned?.skill ?? state.skill);
 
 function render() {
   const active = document.activeElement as HTMLElement | null;
-  const refocus = active && ['act', 'num', 'set'].filter((k) => active.dataset[k]).map((k) => `[data-${k}="${active.dataset[k]}"]${k === 'set' ? '' : `[data-v="${active.dataset.v}"]`}`)[0];
+  const refocus = active && ['act', 'num', 'set'].filter((k) => active.dataset[k]).map((k) => `[data-${k}="${active.dataset[k]!.replace('unset', 'set')}"]${k === 'set' ? '' : `[data-v="${active.dataset.v}"]`}`)[0];
   // Once a linked sheet has been left, reloading must not bring it back over newer work.
   if (!state.pinned && location.hash) history.replaceState(null, '', location.pathname + location.search);
 
@@ -100,7 +102,7 @@ function render() {
   if (refocus) {
     // With a dialog open, only what is inside it can hold the focus.
     const again = [...(document.querySelector('dialog[open]') ?? document).querySelectorAll<HTMLElement>(refocus)].find((el) => el.offsetParent);
-    const off = again?.matches(':disabled') && again.closest('.stepper')?.querySelector<HTMLElement>('button:enabled');
+    const off = again?.matches(':disabled') && again.closest('.stepper, .bulk')?.querySelector<HTMLElement>('button:enabled');
     (off || again)?.focus({ preventScroll: true });
   }
   tour.place();
@@ -213,14 +215,14 @@ function renderZoom() {
 
 function renderChooser() {
   const { stream, spec } = sheet;
-  const on = new Set(spec.picks);
-  const full = !withOneMore(sheet);
+  const on = new Set(emptied ? [] : spec.picks);
+  const full = !emptied && !withOneMore(sheet);
   const list = stream.items.map((item, i) => ({ i, label: item.label ?? item.key }));
   const long = Math.max(...list.map((x) => x.label.length)) > 14;
   $('.chooser').innerHTML = `<div class="sheetboard">
     <header><h2>Choose the ${stream.choose}</h2>${button('close', '', 'Done')}</header>
-    <p>${plural(spec.picks.length, 'question')} on the sheet.${on.size === list.length ? ' That is all of them.' : full ? ' That is the most a sheet can hold: take one off to add another.' : ' Tap to add or take off.'}</p>
-    ${button('clear', '', 'Clear all but the first')}
+    <p role="status">${emptied ? 'Nothing chosen yet. The sheet stays as it is until you choose.' : `${plural(on.size, 'question')} on the sheet.${on.size === list.length ? ' That is all of them.' : full ? ' That is the most a sheet can hold: take one off to add another.' : ' Tap to add or take off, or slide across several.'}`}</p>
+    <div class="bulk">${button('fill', '', list.length > MAX_QUESTIONS ? `Choose ${MAX_QUESTIONS}` : 'Choose all', undefined, full ? 'disabled' : '')}${button('clear', '', 'Clear all', undefined, emptied ? 'disabled' : '')}</div>
     <div class="keys${long ? ' longkeys' : ' wordkeys'}" lang="hi">${list.sort((a, b) => a.label.localeCompare(b.label, 'hi', { numeric: true })).map(({ i, label }) => button('item', i, label, on.has(i), !on.has(i) && full ? 'disabled' : '')).join('')}</div></div>`;
 }
 
@@ -279,14 +281,18 @@ function renderPicker() {
 function renderLetters() {
   const { pack, skill } = current();
   const taught = new Set(sheet.spec.taught);
+  // Ticks a row or a whole section, or clears it when all of it is ticked. Partly ticked, it can go either way.
+  const both = (v: string, label: string, tokens: Token[], inside = '') => {
+    const on = tokens.filter((t) => taught.has(t.id)).length;
+    const all = on === tokens.length;
+    return `${on && !all ? button('unset', v, '<u>Clear</u>', undefined, `class="partly" aria-label="Clear ${label}"`) : ''}${button('set', v, `${inside}<u>${all ? 'Clear' : 'Tick all'}</u>`, all, `class="all"${inside ? '' : ` aria-label="${label}, ${all ? 'clear' : 'tick all'}"`}`)}`;
+  };
   $('.letters').innerHTML = `<div>
     <header><h2>${pack.taught!.title}, ${sharing(pack, skill.rung)}</h2>${button('close', '', 'Done')}</header>
-    <p>Tick what has been learnt so far. Sheets at ${ticksOf(pack, skill.rung).rungs.length > 1 ? 'these levels' : 'this level'} will only use these.</p>
-    ${pack.taught!.sections.map((s) => `<section><h3>${s.label}</h3>${s.sets.map((set, i) => {
-      const all = set.tokens.every((t) => taught.has(t.id));
-      return `<div class="set"><button type="button" class="all" data-act="set" data-v="${s.id}:${i}" aria-pressed="${all}"><span>${set.label}</span><u>${all ? 'Clear' : 'Tick all'}</u></button>
-        <div class="keys" lang="hi">${set.tokens.map((t) => button('token', t.id, t.show ?? t.id, taught.has(t.id))).join('')}</div></div>`;
-    }).join('')}</section>`).join('')}</div>`;
+    <p>Tick what has been learnt so far. Sheets at ${ticksOf(pack, skill.rung).rungs.length > 1 ? 'these levels' : 'this level'} will only use these. Tap a letter, or slide across several.</p>
+    ${pack.taught!.sections.map((s) => `<section><header class="bar"><h3>${s.label}</h3>${both(s.id, s.label, s.sets.flatMap((x) => x.tokens))}</header>${s.sets.map((set, i) =>
+      `<div class="set"><div class="bar">${both(`${s.id}:${i}`, set.label, set.tokens, `<span>${set.label}</span>`)}</div>
+        <div class="keys" lang="hi">${set.tokens.map((t) => button('token', t.id, t.show ?? t.id, taught.has(t.id))).join('')}</div></div>`).join('')}</section>`).join('')}</div>`;
 }
 
 /** Scales the A4 page to the space on the wall. */
@@ -466,14 +472,10 @@ const actions: Record<string, (v: string) => void> = {
     selected = undefined;
     putPicks(next);
   },
-  choose() { openDialog('chooser'); renderChooser(); },
-  item(v) {
-    const at = Number(v);
-    const { picks } = sheet.spec;
-    const next = picks.includes(at) ? picks.filter((p) => p !== at) : [...picks, at];
-    if (next.length <= MAX_QUESTIONS) putPicks(next);
-  },
-  clear: () => putPicks(sheet.spec.picks.slice(0, 1)),
+  choose() { emptied = false; selected = undefined; openDialog('chooser'); renderChooser(); },
+  item: (v) => mark.item([v], emptied || !sheet.spec.picks.includes(Number(v))),
+  clear() { emptied = true; },
+  fill() { emptied = false; setCount(MAX_QUESTIONS); },
   example: (v) => edit(() => { 
     state.example = Boolean(v);
     // Questions not chosen by hand are fitted to the pages again, as the example takes or frees some room.
@@ -483,15 +485,12 @@ const actions: Record<string, (v: string) => void> = {
   key: (v) => { state.withKey = Boolean(v); },
   letters() { openDialog('letters'); renderLetters(); },
   tick: (v) => changeTaught((set) => v.split(' ').forEach((t) => set.add(t))),
-  token: (v) => changeTaught((set) => { if (!set.delete(v)) set.add(v); }),
+  token: (v) => mark.token([v], !sheet.spec.taught.includes(v)),
   set(v) {
-    const [id, i] = v.split(':');
-    const tokens = current().pack.taught!.sections.find((s) => s.id === id)!.sets[Number(i)].tokens.map((t) => t.id);
-    changeTaught((set) => {
-      const all = tokens.every((t) => set.has(t));
-      tokens.forEach((t) => (all ? set.delete(t) : set.add(t)));
-    });
+    const tokens = tokensIn(v);
+    mark.token(tokens, !tokens.every((t) => sheet.spec.taught.includes(t)));
   },
+  unset: (v) => mark.token(tokensIn(v), false),
   zoom() {
     // Opens at the page being looked at.
     const paper = $('.paper');
@@ -511,6 +510,25 @@ const actions: Record<string, (v: string) => void> = {
 
 const split = (v: string): [string, string] => [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
 
+/** The letters in a row, e.g. "letters:0", or in a whole section, e.g. "letters". */
+function tokensIn(v: string) {
+  const [id, i] = v.split(':');
+  const { sets } = current().pack.taught!.sections.find((s) => s.id === id)!;
+  return (i === undefined ? sets : [sets[Number(i)]]).flatMap((s) => s.tokens.map((t) => t.id));
+}
+
+/** Turns several letters, or several questions in the chooser, on or off at once. */
+const mark: Record<'token' | 'item', (ids: string[], on: boolean) => void> = {
+  token: (ids, on) => changeTaught((set) => ids.forEach((t) => (on ? set.add(t) : set.delete(t)))),
+  item(ids, on) {
+    const now = emptied ? [] : sheet.spec.picks;
+    const some = ids.map(Number);
+    const next = on ? [...new Set([...now, ...some])].slice(0, MAX_QUESTIONS) : now.filter((p) => !some.includes(p));
+    emptied = !next.length;
+    putPicks(next);
+  },
+};
+
 function changeTaught(change: (set: Set<string>) => void) {
   unpin(state);
   selected = undefined;
@@ -519,6 +537,58 @@ function changeTaught(change: (set: Set<string>) => void) {
   change(set);
   setTaught(state, pack, skill.rung, set);
 }
+
+/**
+ * Sliding across letters or words does to each what a tap would do to the first: all on, or all off.
+ * Sliding up or down on a touch screen still scrolls (see touch-action in app.css), and the browser then cancels the slide.
+ */
+let slide: { id: number; from: HTMLElement; on: boolean; x: number; y: number; over: Set<HTMLElement> } | undefined;
+let slid = false;
+document.addEventListener('pointerdown', (e) => {
+  slid = false;
+  const from = (e.target as HTMLElement).closest<HTMLElement>('.keys button:enabled');
+  if (!from || !e.isPrimary || e.button) return;
+  slide = { id: e.pointerId, from, on: from.getAttribute('aria-pressed') !== 'true', x: e.clientX, y: e.clientY, over: new Set() };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!slide || e.pointerId !== slide.id) return;
+  const { from, on, x, y, over } = slide;
+  const keys = from.closest('dialog')!;
+  const put = (key: HTMLElement) => {
+    if (over.has(key) || (key.getAttribute('aria-pressed') === 'true') === on) return;
+    // A sheet holds only so many questions.
+    if (on && key.dataset.act === 'item' && keys.querySelectorAll('.keys [aria-pressed="true"]').length >= MAX_QUESTIONS) return;
+    over.add(key);
+    key.setAttribute('aria-pressed', String(on));
+  };
+  // A fast finger moves further than a key between two events, so look at the way there too.
+  const steps = Math.ceil(Math.hypot(e.clientX - x, e.clientY - y) / 12);
+  for (let i = 1; i <= steps; i++) {
+    const key = document.elementFromPoint(x + (e.clientX - x) * i / steps, y + (e.clientY - y) * i / steps)?.closest<HTMLElement>('.keys button');
+    if (!key || !keys.contains(key) || (key === from && !over.size)) continue;
+    // Until it reaches a second key, it is a tap.
+    if (!over.size) { put(from); from.setPointerCapture(e.pointerId); }
+    put(key);
+  }
+  slide.x = e.clientX;
+  slide.y = e.clientY;
+});
+function endSlide(e: PointerEvent) {
+  if (!slide || e.pointerId !== slide.id) return;
+  const { from, on, over } = slide;
+  slide = undefined;
+  if (!over.size) return;
+  slid = true;
+  if (e.type === 'pointerup') mark[from.dataset.act as 'token' | 'item']([...over].map((key) => key.dataset.v!), on);
+  render();
+}
+document.addEventListener('pointerup', endSlide);
+document.addEventListener('pointercancel', endSlide);
+// Letting go of a mouse also clicks, which would undo the first key or close the dialog. A key pressed later has no pointer.
+document.addEventListener('click', (e) => {
+  if (slid && e.detail) e.stopPropagation();
+  slid = false;
+}, true);
 
 document.addEventListener('click', (e) => {
   const target = e.target as HTMLElement;

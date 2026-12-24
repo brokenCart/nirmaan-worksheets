@@ -170,16 +170,24 @@ dialog > header button, dialog > div > header button { min-height: 50px; padding
 .codeform p { margin: 10px 0 0; font-weight: 600; }
 
 .letters p { margin: 0; }
-.letters h3 { margin: 24px 0 2px; font-size: 1.3125rem; }
+.letters h3 { margin: 0 auto 0 0; font-size: 1.3125rem; }
+.bar { display: flex; align-items: center; gap: 20px; }
+.letters header.bar { margin-top: 18px; border-bottom: 1px solid var(--rule); }
 .set { padding: 2px 0 14px; }
-.set .all { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
-.set u { text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.bar button { min-height: 48px; font-weight: 600; white-space: nowrap; }
+/* The row's name is part of the button that ticks it. */
+.set .all { flex: 1; display: flex; justify-content: space-between; align-items: center; }
+.bar .partly { order: 1; }
+.bar u { text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.keys button { min-height: 60px; padding-top: 4px; text-align: center; font-size: 1.9375rem; line-height: 1.2; font-weight: 600; background: var(--white); border: 2px solid var(--edge); }
+/* Sideways slides tick, up and down still scrolls. */
+.keys button { touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; min-height: 60px; padding-top: 4px; text-align: center; font-size: 1.9375rem; line-height: 1.2; font-weight: 600; background: var(--white); border: 2px solid var(--edge); }
 .keys [aria-pressed='true'] { border-color: var(--green); }
 .keys button:disabled { color: var(--soft); border-style: dashed; }
 .chooser p { margin: 0 0 12px; }
-.chooser [data-act='clear'] { min-height: 46px; padding: 0 14px; margin-bottom: 14px; font-weight: 600; border: 2px solid var(--edge); }
+.bulk { display: flex; gap: 10px; margin-bottom: 14px; }
+.bulk button { min-height: 46px; padding: 0 14px; font-weight: 600; border: 2px solid var(--edge); }
+.bulk button:disabled { color: var(--soft); border-style: dashed; }
 .wordkeys { grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); }
 .wordkeys button { min-height: 52px; font-size: 1.375rem; }
 .longkeys { grid-template-columns: 1fr; }
@@ -238,7 +246,7 @@ dialog > header button, dialog > div > header button { min-height: 50px; padding
   dialog.zoom { width: min(840px, 94vw); }
   .sheetboard, .letters > div { min-height: 0; padding: 18px 26px 30px; }
   .letters section { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
-  .letters h3 { grid-column: 1 / -1; }
+  .letters header.bar { grid-column: 1 / -1; }
 }
 
 @media print {
