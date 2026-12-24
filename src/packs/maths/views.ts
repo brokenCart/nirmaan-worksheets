@@ -3,6 +3,7 @@ import type { Fmt, KindView } from '../../core/types.ts';
 import { box, comma, pic, ring, traceBox } from '../../sheet/parts.ts';
 import { range, type Fact, type FactItem, type GridItem } from './facts.ts';
 import type { CompareItem, CountItem, RowItem, ShareItem } from './numbers.ts';
+import type { OrderItem, Sum } from './order.ts';
 import type { StoryItem } from './stories.ts';
 
 export const SIGN: Record<string, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
@@ -205,6 +206,20 @@ const story = (signs: boolean, lines: boolean, spare = false) => view<StoryItem>
     ${signs ? `<div class="signs">${i.signs.map((o) => ring(SIGN[o], solved && o === i.op)).join('')}</div>` : ''}${under}</div>`;
 }, (i, plain) => { const f = commas(i, plain); return `${signs ? `Sign ${SIGN[i.op]}: ` : ''}${i.spare === undefined ? '' : `Not needed: ${f.n(i.spare)}. `}${i.steps.map((s) => written({ op: s.op, nums: [s.x, s.y], r: s.r, rem: s.rem || undefined }, f)).join('; ')} ${i.unit}`; });
 
+/** Its signs are drawn by "sign", so that they can be plain, ringed or spread out. */
+const chain = ({ nums, ops, wrap }: Sum, f: Fmt, sign = (at: number) => op(SIGN[ops[at]])) =>
+  nums.map((n, at) => `<b>${wrap?.[0] === at ? '(' : ''}${f.n(n)}${wrap?.[1] === at ? ')' : ''}</b>${at < ops.length ? sign(at) : ''}`).join('');
+/** 8 + 6 × 2, for keys. */
+const plainSum = ({ nums, ops, wrap }: Sum, f: Fmt) =>
+  nums.map((n, at) => `${wrap?.[0] === at ? '(' : ''}${f.n(n)}${wrap?.[1] === at ? ')' : ''}${at < ops.length ? ` ${SIGN[ops[at]]} ` : ''}`).join('');
+const inSteps = (i: OrderItem, f: Fmt, solved: boolean) => (i.lines
+  ? `<div class="insteps"><div class="sum">${chain(i.sum, f)}</div>${i.steps.map((s) => `<div class="stepline"><i>=</i><span>${solved ? plainSum(s, f) : ''}</span></div>`).join('')}</div>`
+  : `<div class="sum">${chain(i.sum, f)}${op('=')}${box(solved ? f.n(i.r) : '', size(i.r))}</div>`);
+const orderCheck = (i: OrderItem, f: Fmt, solved: boolean) => {
+  const right = i.claim === i.r;
+  return `<div class="check${String(i.sum.nums).length > 9 ? ' packed' : ''}"><div class="sum"><b>${plainSum(i.sum, f)} = ${f.n(i.claim)}</b></div><span>${ring('सही', solved && right)}${ring('गलत', solved && !right)}</span></div>`;
+};
+
 export const views: Record<string, KindView> = {
   count: view<CountItem>((i, f, s) => `<div class="count">${objects(i.n, i.pic)}${box(s ? f.n(i.n) : '')}</div>`, (i, f) => f.n(i.n)),
   countPick: view<CountItem>((i, f, s) => `<div class="count">${objects(i.n, i.pic)}<span class="choices">${i.choices.map((n) => ring(f.n(n), s && n === i.n)).join('')}</span></div>`, (i, f) => f.n(i.n)),
@@ -255,4 +270,10 @@ export const views: Record<string, KindView> = {
   sign: story(true, false),
   signSolve: story(true, true),
   shop: story(false, true),
+
+  firstSign: view<OrderItem>((i, f, s) => `<div class="sum signrow">${chain(i.sum, f, (at) => ring(SIGN[i.sum.ops[at]], s && at === i.first))}</div>`,
+    (i, f) => `${SIGN[i.sum.ops[i.first]]} <small>${f.n(i.sum.nums[i.first])} ${SIGN[i.sum.ops[i.first]]} ${f.n(i.sum.nums[i.first + 1])} comes first</small>`),
+  inOrder: view<OrderItem>(inSteps, (i, f) => [i.sum, ...i.steps].map((s) => plainSum(s, f)).join(' = ')),
+  orderCheck: view<OrderItem>(orderCheck, (i, f) => (i.claim === i.r ? 'सही' : `गलत <small>${plainSum(i.sum, f)} = ${f.n(i.r)}</small>`)),
+  addBrackets: view<OrderItem>((i, f, s) => `<div class="sum roomysum">${chain(s ? i.sum : { ...i.sum, wrap: undefined }, f)}${op('=')}<b>${f.n(i.r)}</b></div>`, (i, f) => `${plainSum(i.sum, f)} = ${f.n(i.r)}`),
 };

@@ -36,5 +36,9 @@
   "spare": {"label": "Cross out the extra number and solve", "instruction": {"hi": "एक संख्या काम की नहीं है। उसे काटो, फिर हल करो।", "en": "One number is not needed. Cross it out, then work out the answer."}, "cols": 1, "row": 40, "reviewed": false},
   "sign": {"label": "Choose the sign", "instruction": {"hi": "सवाल पढ़ो। सही चिह्न पर गोला लगाओ।", "en": "Read each question. Circle the sign you would use. No need to work it out."}, "cols": 1, "row": 36, "reviewed": false},
   "signSolve": {"label": "Choose the sign and solve", "instruction": {"hi": "सही चिह्न पर गोला लगाओ और हल करो।", "en": "Circle the right sign, then work out the answer."}, "cols": 1, "row": 50, "reviewed": false},
-  "shop": {"label": "Questions about the prices", "instruction": {"hi": "कीमत देखो और हल करो।", "en": "Look at the price list. Write the sum and the answer to each question."}, "cols": 1, "row": 30, "reviewed": false}
+  "shop": {"label": "Questions about the prices", "instruction": {"hi": "कीमत देखो और हल करो।", "en": "Look at the price list. Write the sum and the answer to each question."}, "cols": 1, "row": 30, "reviewed": false},
+  "firstSign": {"label": "What comes first?", "instruction": {"hi": "जो चिह्न पहले हल करना है, उस पर गोला लगाओ।", "en": "Circle the sign to work out first. No need to find the answer."}, "cols": 2, "row": 20, "reviewed": false},
+  "inOrder": {"label": "Work out in steps", "instruction": {"hi": "सही क्रम में हल करो।", "en": "Work out the brackets first, then ÷ and ×, then + and −. Go from left to right."}, "cols": 2, "row": 20, "reviewed": false},
+  "orderCheck": {"label": "Right or wrong?", "instruction": {"hi": "सही या गलत पर गोला लगाओ।", "en": "Work out each one. Circle सही if it is right, गलत if it is wrong."}, "cols": 1, "row": 21, "reviewed": false},
+  "addBrackets": {"label": "Put in the brackets", "instruction": {"hi": "कोष्ठक ( ) लगाओ ताकि जवाब सही हो।", "en": "Put in one pair of brackets to make the answer right."}, "cols": 1, "row": 21, "reviewed": false}
 }

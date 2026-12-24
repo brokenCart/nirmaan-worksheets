@@ -2,6 +2,7 @@ import type { Ctx, KindSpec, Stream, SubjectPack, Values } from '../../core/type
 import { factStream } from './facts.ts';
 import kinds from './kinds.json';
 import { compare, count, numbers, share, tens } from './numbers.ts';
+import { order } from './order.ts';
 import skills from './skills.json';
 import { shop, stories } from './stories.ts';
 import { views } from './views.ts';
@@ -30,6 +31,6 @@ const pack: SubjectPack = {
       return [a[0] + more * b[0], a[1] + more * b[1]];
     },
   },
-  generators: { count, numbers: telling(numbers), tens, compare: telling(compare), share, add: telling(factStream('+')), sub: telling(factStream('-')), mul: telling(factStream('*')), div: telling(factStream('/')), stories, shop },
+  generators: { count, numbers: telling(numbers), tens, compare: telling(compare), share, add: telling(factStream('+')), sub: telling(factStream('-')), mul: telling(factStream('*')), div: telling(factStream('/')), stories, shop, order: telling(order) },
 };
 export default pack;

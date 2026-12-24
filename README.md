@@ -33,7 +33,7 @@ Everything a sheet says is JSON in `src/packs/<subject>/`.
 | Nouns with their usual prices, names | `maths/word-parts.json` | `npm test` |
 | Letters to tick, letter pictures | `hindi/letters.json` | `npm test` |
 
-Each subject has its own levels, easiest first, so a child can be at Level 4 in Hindi and Level 2 in maths. Their names are `levels` in the pack's `index.ts` (up to about 16 letters, to fit a small phone), and `rung` in `skills.json` says which one a skill belongs to. Skills are listed in teaching order. A skill can move to another level at any time, because its `code` says nothing about levels. A new skill takes the next free number in its subject (`H29`, `M26`), wherever it goes in the list. In Hindi, `taught.ticks` says which levels share their ticked letters.
+Each subject has its own levels, easiest first, so a child can be at Level 4 in Hindi and Level 2 in maths. Their names are `levels` in the pack's `index.ts` (up to about 16 letters, to fit a small phone), and `rung` in `skills.json` says which one a skill belongs to. Skills are listed in teaching order. A skill can move to another level at any time, because its `code` says nothing about levels. A new skill takes the next free number in its subject (`H29`, `M27`), wherever it goes in the list. In Hindi, `taught.ticks` says which levels share their ticked letters.
 
 In `skills.json`, `kinds` lists the question types a skill offers, and `settings` lists the rest of its panel: a `range` of numbers, `one` choice or `many`. `easier` and `harder` are only starting values. A range with `follows` (the answers to a sum) is worked out again, by a rule in the pack's `index.ts`, whenever the settings it follows change. All sums and answers are made by code from these settings.
 

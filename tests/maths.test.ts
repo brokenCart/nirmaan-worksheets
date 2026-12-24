@@ -28,7 +28,7 @@ function isRight(written: string): boolean {
   });
 }
 const settingsOf = called;
-const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around', 'order', 'biggest', 'compare', 'compareSums', 'grid', 'sticks', 'split', 'build', 'blocks', 'split3', 'build3', 'expand', 'check'];
+const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around', 'order', 'biggest', 'compare', 'compareSums', 'grid', 'sticks', 'split', 'build', 'blocks', 'split3', 'build3', 'expand', 'check', 'firstSign', 'inOrder', 'orderCheck', 'addBrackets'];
 const sheets = [...everySheet('M', 40)].filter((s) => !s.stream.blocked);
 
 describe('maths answers', () => {
@@ -362,4 +362,101 @@ test('price list questions can be answered from the list on the page', () => {
       expect(item.steps.some((step: any) => step.x === x[1] || step.y === x[1]), `${ask.id} ${item.text}`).toBe(true);
     }
   }
+});
+
+describe('order of operations', () => {
+  /** JavaScript has the same rules for the order of working, so it checks what is printed. */
+  const worth = (line: string): number => {
+    const sum = line.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    expect(sum).toMatch(/^[\d+\-*/() ]+$/);
+    return Function(`return ${sum}`)();
+  };
+  /** Without the spaces that taking out the tags leaves next to brackets. */
+  const printed = (html: string) => text(html).replace(/\( /g, '(').replace(/ \)/g, ')');
+  const all = [...everySheet('M26', 60)].filter((s) => !s.stream.blocked);
+  const each = (kind?: string) => all.flatMap((s) => itemsOf(s).filter((x) => !kind || x.kind === kind).map((x) => ({ ...x, s })));
+
+  test('every step has the same value, and one sign fewer than the last', () => {
+    let seen = 0;
+    for (const { item, view, s } of each('inOrder')) {
+      const steps = view.answer(item, s.fmt).split(' = ');
+      expect(new Set(steps.map(worth)).size, `${called(s)}: ${steps}`).toBe(1);
+      steps.forEach((step, i) => expect(step.match(/[+−×÷]/g)?.length ?? 0).toBe(steps.length - 1 - i));
+      // The lines to write on, or the box, end with the same answer.
+      expect(printed(view.solved(item, s.fmt)).split('= ').pop()).toBe(steps[steps.length - 1]);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(500);
+  });
+
+  test('right-or-wrong questions are marked correctly, in fair shares', () => {
+    let [right, wrong] = [0, 0];
+    for (const { item, view, s } of each('orderCheck')) {
+      const [sum, claim] = printed(view.question(item, s.fmt)).replace(/ सही गलत$/, '').split(' = ');
+      const ok = worth(sum) === Number(claim);
+      expect(view.answer(item, s.fmt).startsWith(ok ? 'सही' : 'गलत'), called(s)).toBe(true);
+      if (ok) right++; else wrong++;
+    }
+    expect(Math.min(right, wrong)).toBeGreaterThan((right + wrong) * 0.35);
+  });
+
+  test('only one place for the brackets gives the answer, and the question does not show it', () => {
+    let seen = 0;
+    for (const { item, view, s } of each('addBrackets')) {
+      const [sum, r] = printed(view.question(item, s.fmt)).split(' = ');
+      expect(sum).not.toMatch(/[()]/);
+      const bits = sum.split(' ');
+      const found: string[] = [];
+      for (let from = 0; from < bits.length; from += 2) for (let to = from + 2; to < bits.length; to += 2) {
+        if (to - from === bits.length - 1) continue;
+        const tried = bits.map((b, i) => `${i === from ? '(' : ''}${b}${i === to ? ')' : ''}`).join(' ');
+        if (Math.abs(worth(tried) - Number(r)) < 1e-9) found.push(tried);
+      }
+      expect(found, called(s)).toEqual([view.answer(item, s.fmt).split(' = ')[0]]);
+      expect(worth(sum), called(s)).not.toBe(Number(r));
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(200);
+  });
+
+  test('the sign to do first is right, and is not always the first or the last one', () => {
+    let [early, late] = [0, 0];
+    for (const { item, view, s } of each('firstSign')) {
+      const { nums, ops, wrap } = item.sum;
+      const inside = ops.map((_: string, i: number) => i).filter((i: number) => !wrap || (i >= wrap[0] && i < wrap[1]));
+      const first = inside.find((i: number) => '*/'.includes(ops[i])) ?? inside[0];
+      expect(item.first, called(s)).toBe(first);
+      expect(text(view.answer(item, s.fmt))).toContain(`${nums[first]} `);
+      expect(view.solved(item, s.fmt).split('ringed').length).toBe(2);
+      if (first) late++; else early++;
+    }
+    expect(Math.min(early, late)).toBeGreaterThan((early + late) * 0.25);
+  });
+
+  test('numbers stay whole, above 0 and inside the settings', () => {
+    for (const { item, kind, s } of each()) {
+      const { ops, max, tables, brackets, terms } = s.spec.values as any;
+      const why = `${called(s)}: ${item.key}`;
+      expect(terms, why).toContain(String(item.sum.nums.length));
+      for (const op of item.sum.ops) expect(ops, why).toContain(op);
+      for (const n of [item.sum, ...item.steps].flatMap((x) => x.nums)) expect(Number.isInteger(n) && n > 0 && n <= Number(max), why).toBe(true);
+      if (kind !== 'addBrackets' && brackets !== 'mix') expect(Boolean(item.sum.wrap), why).toBe(brackets === 'yes');
+      item.sum.ops.forEach((op: string, i: number) => { if (op === '/' && !item.sum.wrap) expect(tables, why).toContain(String(item.sum.nums[i + 1])); });
+    }
+  });
+
+  test('ordinary sheets are full, use every sign, and have sums with and without brackets', () => {
+    const used = new Set<string>();
+    let [without, wrapped] = [0, 0];
+    for (const s of everySheet('M26', 40, {}, false)) {
+      expect(s.spec.picks.length, called(s)).toBe(s.spec.level === 'easier' ? 10 : 6);
+      for (const { item, kind } of itemsOf(s)) { item.sum.ops.forEach((op: string) => used.add(op)); if (kind === 'inOrder') { if (item.sum.wrap) wrapped++; else without++; } }
+    }
+    expect([...used].sort()).toEqual(['*', '+', '-', '/']);
+    expect(Math.min(without, wrapped)).toBeGreaterThan((without + wrapped) * 0.3);
+  });
+
+  test('settings where the order cannot matter are explained', () => {
+    expect(make('M26', { values: { ops: ['+'], brackets: 'no' } }).stream.blocked?.text).toContain('Tick more signs');
+  });
 });

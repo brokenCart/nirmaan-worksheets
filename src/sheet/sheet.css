@@ -190,6 +190,16 @@
 .page .dots { display: flex; gap: 1mm; margin-top: 2mm; }
 .page .dots svg { width: 6.8mm; height: 6.8mm; stroke-width: .7; }
 .page .bond { position: relative; width: 44mm; height: 38mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.page .signrow .pickme { width: 11mm; min-width: 0; height: 11mm; margin: 0 1.5mm; padding: 0; border-radius: 50%; }
+/* Room to write a bracket on either side of a number. */
+.page .roomysum .op { margin: 0 .5em; }
+/* The number stands beside the sum, not halfway down its steps. */
+.page .questions li:has(.insteps) { align-items: start; }
+.page .questions li:has(.insteps) .qn { padding-top: 1.4mm; }
+.page .insteps .sum { font-size: 8.5mm; height: 10mm; }
+.page .stepline { height: 10mm; display: flex; align-items: flex-end; gap: 2mm; font-size: 8.5mm; line-height: 1.1; white-space: nowrap; }
+.page .stepline i { font-style: normal; }
+.page .stepline span { flex: 1; height: 100%; display: flex; align-items: flex-end; border-bottom: .3mm solid; }
 .page .bond .box { width: 15mm; height: 13.5mm; font-size: 9mm; border-width: .25mm; }
 .page .bond.three .box { font-size: 7.5mm; }
 .page .bond .gapbox { border-width: .7mm; }
