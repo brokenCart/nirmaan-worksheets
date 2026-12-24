@@ -206,7 +206,9 @@ export function words(ctx: Ctx): Stream {
 }
 
 const lookalike = (a: string, b: string) => letterData.lookalikes.some((g) => g.includes(a) && g.includes(b));
-const needLetters = (n: number) => blocked(`Tick at least ${n} letters you have taught to make this sheet.`, LETTERS.slice(0, 5));
+/** Offered to tick in one tap when there are too few letters for a sheet. */
+const STARTERS = ['क', 'म', 'ल', 'न', 'र'];
+const needLetters = (n: number) => blocked(`Tick at least ${n} letters you have taught to make this sheet.`, STARTERS);
 const cycle = <T>(list: T[], n: number) => Array.from({ length: n }, (_, i) => list[i % list.length]);
 
 export interface LetterItem extends Item { letter: string; row: string[]; trace: number; pic?: string; hi?: string; en?: string }

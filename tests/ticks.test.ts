@@ -33,6 +33,14 @@ describe('ticked letters', () => {
     });
   });
 
+  test('the starter letters are enough for every letter sheet', () => {
+    for (const code of ['H01', 'H02', 'H03']) for (const level of ['easier', 'harder'] as const) {
+      const { tick } = make(code, { level, taught: [] }).stream.blocked!;
+      expect(tick, code).toEqual(['क', 'म', 'ल', 'न', 'र']);
+      expect(make(code, { level, taught: tick! }).stream.blocked, `${code} ${level}`).toBeUndefined();
+    }
+  });
+
   test('a matra sheet uses its matra in every word', () => {
     matras.forEach((m, k) => {
       for (const s of everySheet(`H${String(k + 6).padStart(2, '0')}`, 10)) for (const { item } of itemsOf(s)) expect(needs(item.word)).toContain(m);
