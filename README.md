@@ -75,4 +75,6 @@ The steps are the list at the top of `src/app/tour.ts`. Each one points at a rea
 - `src/sheet`: the printed page and line drawings.
 - `src/app`: the screen.
 
-Fonts (Noto Sans Devanagari, Mukta) are bundled under the SIL Open Font License; see `public/fonts`.
+## Licence
+
+[MIT](LICENSE): anyone may use, change and share this. The bundled fonts (Noto Sans Devanagari, Mukta) are under the SIL Open Font License instead; see `public/fonts`.
