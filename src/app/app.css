@@ -76,9 +76,15 @@ button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentC
 /* How many chosen topics a subject has. */
 .subjects sup { margin-left: 6px; font-size: .875rem; line-height: 0; font-weight: 600; color: var(--deep); }
 /* A line and a heading set each group of topics apart. The heading stays in view while its topics scroll by. */
-.list section + section { margin-top: 12px; border-top: 1px solid var(--split); }
+.list section + section { border-top: 1px solid var(--split); }
 .list h3 { position: sticky; top: var(--stay); z-index: 1; margin: 0; padding: 12px 10px 4px; background: var(--raised); font-size: .9375rem; line-height: 1.5; font-weight: 400; color: var(--soft); }
 .list h3 b { font-weight: 600; color: var(--ink); }
+.list h3 button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: calc(100% + 20px); min-height: var(--tap); margin: -8px -10px 0; padding: 4px 10px; border-radius: var(--round); }
+.list h3 span { min-width: 0; }
+.list h3 small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.list h3 svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.list h3 [aria-expanded='false'] svg { transform: rotate(-90deg); }
+.foldall button { min-height: var(--tap); padding: 0 10px; font-size: .9375rem; color: var(--pen); border-radius: var(--round); }
 .list small { display: block; font-weight: 400; color: var(--soft); }
 .seek { position: relative; }
 .seek label { display: block; }
@@ -91,7 +97,7 @@ button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentC
 .seek .icon[hidden] { display: none; }
 .seek p { margin: 9px 10px 0; font-size: .9375rem; color: var(--soft); }
 .seek p:empty { display: none; }
-.list ul { margin: 0; padding: 0; list-style: none; }
+.list ul { margin: 0; padding: 0 0 12px; list-style: none; }
 .list [data-act='skill'] { position: relative; width: 100%; min-height: var(--tap); padding: 6px 10px; line-height: 1.3; border-radius: var(--round); }
 .list [aria-pressed='true'] { font-weight: 600; background: var(--on); }
 /* A box to tick: for topics while several can be chosen, and for settings that can have several. */
@@ -215,8 +221,8 @@ select { min-height: var(--tap); padding: 0 10px; font: inherit; color: inherit;
 .print:disabled { color: var(--soft); background: var(--fill); }
 
 @media (hover: hover) {
-  .list [aria-pressed='false']:hover, .several [data-act='skill']:enabled:hover, .subjects [aria-pressed='false']:hover, .topics .toggle:hover, .choice.wrap button:hover, .guide li button:hover { background: var(--fill); }
-  .topics :is(.list [aria-pressed='false'], .several [data-act='skill']:enabled, .subjects [aria-pressed='false'], .toggle):hover { background: var(--side-fill); }
+  .list [aria-pressed='false']:hover, .list h3 button:hover, .foldall button:hover, .several [data-act='skill']:enabled:hover, .subjects [aria-pressed='false']:hover, .topics .toggle:hover, .choice.wrap button:hover, .guide li button:hover { background: var(--fill); }
+  .topics :is(.list [aria-pressed='false'], .list h3 button, .foldall button, .several [data-act='skill']:enabled, .subjects [aria-pressed='false'], .toggle):hover { background: var(--side-fill); }
   .choice:not(.wrap) button:enabled:not([aria-pressed='true']):hover, .keys button:enabled:not([aria-pressed='true']):hover, .bulk button:enabled:hover, .fix button:enabled:not([data-act='swap']):hover, .wallbar button:hover, .lines button:hover, .prop:hover, .help > *:hover, .foot > *:hover, .mast > .share-out:hover, .ways-out button:not(:first-child):hover { background: var(--on); }
   .print:enabled:hover, .acts button:first-child:hover, .ways-out button:first-child:hover, .guide .around:hover, .news button:not(.icon):hover, .fix button[data-act='swap']:enabled:hover, dialog header > button:not(.icon):hover { background: var(--deep); }
   li[data-act='select']:not([aria-pressed='true']):hover { background: var(--fill); box-shadow: 0 0 0 1.5mm var(--fill); }

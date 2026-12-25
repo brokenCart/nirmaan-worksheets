@@ -1,5 +1,5 @@
 import { firstPicks, makePaper, MAX_QUESTIONS, shareOut, stillThere, type Sheet } from '../core/generate.ts';
-import { fillValues, findSkill, sameValue, skillCodes } from '../core/packs.ts';
+import { fillValues, findSkill, packs, sameValue, skillCodes } from '../core/packs.ts';
 import type { Level, SheetSpec, SubjectPack, Value, Values } from '../core/types.ts';
 
 /** What a volunteer has chosen for one skill. Kept, so coming back to a sheet finds it as it was left. */
@@ -51,6 +51,8 @@ export interface State {
   last: Record<string, string>;
   /** Ticks by subject and set, e.g. "hindi:4". Never anything about a child. */
   taught: Record<string, string[]>;
+  /** Headings in the list of topics that have been collapsed, e.g. "maths:shapes". */
+  folded: string[];
   /** The sheet with several topics. Kept while single sheets are made, and the other way round. */
   mix?: Mix;
   /** True while the sheet with several topics is the one being made. */
@@ -64,7 +66,7 @@ export const isPicks = (x: unknown) => Array.isArray(x) && x.length > 0 && x.len
 export const newSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
 
 export const freshState = (): State => ({
-  skill: 'M01', setups: {}, seed: newSeed(), devanagariDigits: false, example: true, withKey: true, last: {}, taught: {}, kept: {},
+  skill: 'M01', setups: {}, seed: newSeed(), devanagariDigits: false, example: true, withKey: true, last: {}, taught: {}, kept: {}, folded: [],
 });
 
 export function loadState(): State {
@@ -82,6 +84,7 @@ export function loadState(): State {
     saved.setups = keep(saved.setups, (x, id) => skillCodes.includes(id) && isMap(x) && isMap(x.values) && ['easier', 'harder'].includes(x.level) && x.count > 0 && x.pages > 0);
     saved.last = keep(saved.last, (x) => skillCodes.includes(x));
     saved.taught = keep(saved.taught, (x) => Array.isArray(x));
+    saved.folded = Array.isArray(saved.folded) ? packs.flatMap(headingsOf).filter((h) => saved.folded.includes(h)) : [];
     fromGroups(saved);
     // Older versions also kept one for each level.
     saved.last = keep(saved.last, (code, id) => id === findSkill(code).pack.id);
@@ -118,6 +121,9 @@ export function saveState(s: State) {
     localStorage.setItem(STORE, JSON.stringify(s));
   } catch { /* Private browsing: the app still works, it just forgets. */ }
 }
+
+/** What each heading of a subject is kept as when it is collapsed. */
+export const headingsOf = (pack: SubjectPack) => pack.areas.map((a) => `${pack.id}:${a.id}`);
 
 /** Where a set of ticks is kept. */
 export const tickKey = (pack: SubjectPack, ticks: string) => `${pack.id}:${ticks}`;

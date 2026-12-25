@@ -32,6 +32,12 @@ describe('what a phone remembers', () => {
   test('what was kept for each level is dropped, and what was kept for each subject stays', () => {
     expect(stored({ last: { 'hindi:1': 'H27', 'hindi:5': 'H27', hindi: 'H27', maths: 'H27' } }).last).toEqual({ hindi: 'H27' });
   });
+  test('collapsed headings stay collapsed, unless the heading is gone', () => {
+    expect(stored({}).folded).toEqual([]);
+    expect(stored({ folded: 'maths:shapes' }).folded).toEqual([]);
+    const s = stored({ folded: ['maths:shapes', 'maths:gone', 7, 'hindi:letters'] });
+    expect(s.folded.sort()).toEqual(['hindi:letters', 'maths:shapes']);
+  });
   test('ticks are shared by the topics that go together, and by no others', () => {
     const s = stored({});
     const before = taughtFor(s, hindi, '4');

@@ -2,13 +2,13 @@ import './app.css';
 import '../sheet/sheet.css';
 import { alike, generateSheet, makePaper, MAX_QUESTIONS, mostPages, sharePages, withChosen, withCount, withOneMore, without, withPages, withSwap, type Paper, type Sheet } from '../core/generate.ts';
 import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
-import type { Area, Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/types.ts';
+import type { Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
 import { MARK, readLink, writeLink } from './link.ts';
 import { search } from './search.ts';
 import { address, REPORT_TO, toReport, toShare, type Way } from './send.ts';
-import { addTopic, freshState, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
+import { addTopic, freshState, headingsOf, loadState, newSeed, presetOf, remember, removeTopic, saveState, setTaught, settle, setupFor, sharedStart, skillsFor, specFor, specsFor, startFrom, startMix, taughtFor, ticksOf, unsettle, type State, type Topic } from './state.ts';
 import { switchTheme } from './theme.ts';
 import * as tour from './tour.ts';
 
@@ -388,8 +388,9 @@ function tally({ spec, skill }: Sheet) {
 }
 
 /** Every topic in the subject under its heading, easiest first. */
-const gallery = (pack: SubjectPack) => pack.areas.map((a) => areaHtml(a, skillsFor(pack, a.id))).join('');
-const areaHtml = (area: Area, skills: Skill[], subject = '', inHindi = false) => `<section><h3>${subject}<b>${area.name}</b></h3>
+const gallery = (pack: SubjectPack) => `<div class="foldall">${button('foldall', '', '')}</div>${pack.areas.map((a, i) =>
+  areaHtml(button('fold', headingsOf(pack)[i], `<span><b>${a.name}</b><small></small></span>${icon.down}`), skillsFor(pack, a.id))).join('')}`;
+const areaHtml = (heading: string, skills: Skill[], inHindi = false) => `<section><h3>${heading}</h3>
   <ul>${skills.map((k) => `<li>${button('skill', k.code, `${k.name.en}${inHindi ? `<small lang="hi">${k.name.hi}</small>` : ''}`, false, `title="${k.name.hi}"`)}</li>`).join('')}</ul></section>`;
 
 /** The topics that were searched for, from every subject, still under their headings. */
@@ -397,9 +398,22 @@ function results(): { html: string; count: number } {
   const found = search(packs, query);
   const html = packs.flatMap((pack) => pack.areas.map((a) => {
     const mine = found.filter((x) => x.pack === pack && x.skill.area === a.id).map((x) => x.skill);
-    return mine.length ? areaHtml(a, mine, `${pack.name.en}, `, /[\u0900-\u097f]/.test(query)) : '';
+    return mine.length ? areaHtml(`${pack.name.en}, <b>${a.name}</b>`, mine, /[\u0900-\u097f]/.test(query)) : '';
   })).join('');
   return { html, count: found.length };
+}
+
+const allFolded = (pack: SubjectPack) => headingsOf(pack).every((h) => state.folded.includes(h));
+/** Shows or hides the topics under each heading. A collapsed one names what is chosen under it, so that is never lost. */
+function renderFolds(list: HTMLElement) {
+  list.querySelectorAll<HTMLElement>('[data-act="fold"]').forEach((el) => {
+    const topics = el.closest('section')!.querySelector('ul')!;
+    topics.hidden = state.folded.includes(el.dataset.v!);
+    el.setAttribute('aria-expanded', String(!topics.hidden));
+    el.querySelector('small')!.textContent = topics.hidden ? [...topics.querySelectorAll('[aria-pressed="true"]')].map((t) => t.textContent).join(', ') : '';
+  });
+  const all = list.querySelector('[data-act="foldall"]');
+  if (all) all.textContent = allFolded(listed()) ? 'Expand all' : 'Collapse all';
 }
 
 /** Lists the topics and shows which are chosen. */
@@ -424,10 +438,12 @@ function renderList(list: HTMLElement) {
   list.querySelectorAll<HTMLButtonElement>('[data-act="skill"]').forEach((el) => {
     el.setAttribute('aria-pressed', String(on.includes(el.dataset.v!)));
   });
+  renderFolds(list);
   if (list.dataset.on === shown || !list.offsetParent) return;
   list.dataset.on = shown;
   // Bring the chosen topic into view without moving the page.
-  const row = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+  const chosenRow = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+  const row = chosenRow?.offsetParent ? chosenRow : chosenRow?.closest('section');
   const box = scroller(list);
   // While someone types, the search stays where it is.
   if (typed || document.activeElement === field) { list.scrollTop = 0; return; }
@@ -758,7 +774,7 @@ function openLink() {
   badLink = !shared;
   if (!shared) { dropLink(); return; }
   own ??= structuredClone(state);
-  show(shared);
+  show({ ...shared, folded: own.folded });
 }
 /**
  * On a phone, Back puts away what is open over the sheet, and does not leave the app. Browsers already do this for a dialog.
@@ -825,7 +841,25 @@ const actions: Record<string, (v: string) => void> = {
     useSkill(v);
     $<HTMLDialogElement>('.picker').close();
   },
+  fold(v) {
+    const shut = !state.folded.includes(v);
+    const list = $(`${$<HTMLDialogElement>('.picker').open ? '.picker' : '.topics'} .list`);
+    const heading = list.querySelector<HTMLElement>(`[data-v="${v}"]`)!;
+    const was = heading.getBoundingClientRect().top;
+    state.folded = shut ? [...state.folded, v] : state.folded.filter((h) => h !== v);
+    renderFolds(list);
+    // The heading stays under the finger, even if its topics had been scrolled halfway past.
+    scroller(list).scrollTop += heading.getBoundingClientRect().top - was;
+  },
+  foldall() {
+    const mine = headingsOf(listed());
+    const others = state.folded.filter((h) => !mine.includes(h));
+    state.folded = allFolded(listed()) ? others : [...others, ...mine];
+  },
   area(v) {
+    // Going to a heading is to see its topics.
+    state.folded = state.folded.filter((h) => h !== headingsOf(listed())[Number(v)]);
+    renderFolds($('.picker .list'));
     const section = document.querySelectorAll('.picker .list section')[Number(v)];
     $('.picker').scrollTop += section.getBoundingClientRect().top - $('.stay').getBoundingClientRect().bottom;
   },
