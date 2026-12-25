@@ -54,5 +54,17 @@
   "howLong": {"label": "How long did it take?", "instruction": {"hi": "कितना समय लगा? घंटे और मिनट लिखो।", "en": "Work out how much time passed. Write the hours and minutes."}, "cols": 1, "row": 23, "reviewed": false},
   "fracName": {"label": "Name the shaded part", "instruction": {"hi": "कितना हिस्सा रंगा है? भिन्न लिखो।", "en": "Write the fraction that is shaded."}, "cols": 2, "row": 36, "reviewed": false},
   "fracShade": {"label": "Shade the fraction", "instruction": {"hi": "जितनी भिन्न लिखी है, उतना हिस्सा रंगो।", "en": "Shade as much as the fraction says."}, "cols": 2, "row": 36, "reviewed": false},
-  "fracOf": {"label": "Part of a group", "instruction": {"hi": "जितनी भिन्न लिखी है, उतनी चीजों पर गोला लगाओ।", "en": "Circle that part of the group, then write how many it is."}, "cols": 1, "row": 40, "reviewed": false}
+  "fracOf": {"label": "Part of a group", "instruction": {"hi": "जितनी भिन्न लिखी है, उतनी चीजों पर गोला लगाओ।", "en": "Circle that part of the group, then write how many it is."}, "cols": 1, "row": 40, "reviewed": false},
+  "equalBars": {"label": "Equal parts, with pictures", "instruction": {"hi": "बराबर हिस्सा रंगो और खाली डिब्बा भरो।", "en": "Shade the same amount of the empty bar, then fill in the empty box."}, "cols": 1, "row": 29, "reviewed": false},
+  "equalNums": {"label": "Equal fractions, no pictures", "instruction": {"hi": "खाली डिब्बे भरो।", "en": "Fill in the empty boxes."}, "cols": 2, "row": 29, "reviewed": false},
+  "biggerBars": {"label": "Compare with pictures", "instruction": {"hi": "बीच में <, > या = लगाओ।", "en": "Write <, > or = in the circle."}, "cols": 1, "row": 25, "reviewed": false},
+  "biggerNums": {"label": "Compare without pictures", "instruction": {"hi": "बीच में <, > या = लगाओ।", "en": "Write <, > or = in the circle."}, "cols": 2, "row": 25, "reviewed": false},
+  "addBars": {"label": "With a picture", "instruction": {"hi": "चित्र में रंगकर या काटकर हल करो।", "en": "Shade more parts to add, or cross parts out to take away. Then write the answer."}, "cols": 1, "row": 32, "reviewed": false},
+  "addNums": {"label": "Without a picture", "instruction": {"hi": "खाली डिब्बे भरो।", "en": "Fill in the empty boxes."}, "cols": 2, "row": 32, "reviewed": false},
+  "shapeNext": {"label": "Draw what comes next", "instruction": {"hi": "आगे की दो आकृतियाँ बनाओ।", "en": "Draw the next two shapes."}, "cols": 1, "row": 24, "reviewed": false},
+  "shapePick": {"label": "Circle what comes next", "instruction": {"hi": "आगे क्या आएगा? सही आकृति पर गोला लगाओ।", "en": "Circle the shape that comes next."}, "cols": 1, "row": 24, "reviewed": false},
+  "shapeGap": {"label": "Draw the missing one", "instruction": {"hi": "छूटी हुई आकृति बनाओ।", "en": "Draw the missing shape."}, "cols": 1, "row": 24, "reviewed": false},
+  "numNext": {"label": "Write what comes next", "instruction": {"hi": "पैटर्न पहचानो और खाली डिब्बे भरो।", "en": "Find the pattern, then fill in the empty boxes."}, "cols": 1, "row": 25, "reviewed": false},
+  "numGap": {"label": "Fill the gaps", "instruction": {"hi": "पैटर्न पहचानो और खाली डिब्बे भरो।", "en": "Find the pattern, then fill in the empty boxes."}, "cols": 1, "row": 25, "reviewed": false},
+  "numRule": {"label": "Write the rule", "instruction": {"hi": "हर बार क्या होता है? नियम लिखो।", "en": "What happens each time? Write the rule, as in the example."}, "cols": 1, "row": 25, "reviewed": false}
 }

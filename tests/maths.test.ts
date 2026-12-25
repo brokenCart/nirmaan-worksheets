@@ -30,7 +30,9 @@ function isRight(written: string): boolean {
 const settingsOf = called;
 const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around', 'order', 'biggest', 'compare', 'compareSums', 'grid', 'sticks', 'split', 'build', 'blocks', 'split3', 'build3', 'expand', 'check', 'firstSign', 'inOrder', 'orderCheck', 'addBrackets',
   // Checked in everyday.test.ts.
-  'split5', 'build5', 'expand5', 'worth5', 'commas', 'moneyCount', 'moneyPick', 'moneyMake', 'clockRead', 'clockDraw', 'howLong', 'fracName', 'fracShade', 'fracOf'];
+  'split5', 'build5', 'expand5', 'worth5', 'commas', 'moneyCount', 'moneyPick', 'moneyMake', 'clockRead', 'clockDraw', 'howLong', 'fracName', 'fracShade', 'fracOf',
+  // Checked in patterns.test.ts.
+  'equalBars', 'equalNums', 'biggerBars', 'biggerNums', 'addBars', 'addNums', 'shapeNext', 'shapePick', 'shapeGap', 'numNext', 'numGap', 'numRule'];
 const sheets = [...everySheet('M', 40)].filter((s) => !s.stream.blocked);
 
 describe('maths answers', () => {

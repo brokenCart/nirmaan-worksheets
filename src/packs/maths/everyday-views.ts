@@ -1,9 +1,8 @@
-// How big numbers, money, clocks and fractions look on paper.
+// How big numbers, money and clocks look on paper.
 import type { Fmt, KindView } from '../../core/types.ts';
-import { box, comma, pic } from '../../sheet/parts.ts';
+import { box, comma } from '../../sheet/parts.ts';
 import type { ClockItem } from './clock.ts';
 import { range } from './facts.ts';
-import type { FractionItem } from './fractions.ts';
 import type { MoneyItem } from './money.ts';
 import type { PlaceItem } from './numbers.ts';
 import { op, view } from './views.ts';
@@ -39,40 +38,6 @@ const face = (t: number, f: Fmt, hands: boolean) => `<svg class="clock" viewBox=
   hands ? hand(t / 720, 19, 'hourhand') + hand((t % 60) / 60, 31, 'minutehand') : ''}<circle class="pin" cx="50" cy="50" r="2.4"/></svg>`;
 const lasted = ({ at, end }: ClockItem) => [Math.floor((end - at) / 60), (end - at) % 60];
 
-// Fractions
-const W = 96, H = 36, R = 30;
-/** Slanting pencil lines across a shape whose edges never turn inwards. They copy and print better than grey. */
-function pencil(inside: (x: number, y: number) => boolean): string {
-  let d = '';
-  for (let c = 2; c < W + 2 * R; c += 4) {
-    const on = range(0, 4 * R).map((k) => [c - k / 2, k / 2]).filter(([x, y]) => inside(x, y));
-    if (on.length > 1) d += `M${on[0].join(' ')}L${on[on.length - 1].join(' ')}`;
-  }
-  return `<path class="pencil" d="${d}"/>`;
-}
-function shapeOf({ shape, parts, top }: FractionItem, shaded: boolean): string {
-  if (shape === 'pie') {
-    const edge = (k: number) => { const a = (k / parts) * 2 * Math.PI; return `${(R + (R - 1) * Math.sin(a)).toFixed(2)} ${(R - (R - 1) * Math.cos(a)).toFixed(2)}`; };
-    const turn = (x: number, y: number) => ((Math.atan2(x - R, R - y) / (2 * Math.PI) + 1) % 1) * parts;
-    const fill = shaded ? range(0, top - 1).map((k) => pencil((x, y) => Math.hypot(x - R, y - R) < R - 1 && Math.floor(turn(x, y)) === k)).join('') : '';
-    return `<svg class="whole pie" viewBox="0 0 ${2 * R} ${2 * R}">${fill}<circle cx="${R}" cy="${R}" r="${R - 1}"/><path d="${range(0, parts - 1).map((k) => `M${R} ${R}L${edge(k)}`).join('')}"/></svg>`;
-  }
-  const down = shape === 'rows' ? 2 : 1;
-  const [w, h] = [W / (parts / down), H / down];
-  const cells = range(0, parts - 1).map((k) => [Math.floor(k / down) * w + 1, (k % down) * h + 1]);
-  const fill = shaded ? cells.slice(0, top).map(([l, t]) => pencil((x, y) => x >= l && x <= l + w && y >= t && y <= t + h)).join('') : '';
-  return `<svg class="whole" viewBox="0 0 ${W + 2} ${H + 2}">${fill}${cells.map(([x, y]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</svg>`;
-}
-const stacked = (top: string, bottom: string) => `<span class="fraction"><span>${top}</span><span>${bottom}</span></span>`;
-const written = ({ top, parts }: FractionItem, f: Fmt) => `${f.n(top)}/${f.n(parts)}`;
-const shared = (a: number, b: number): number => (b ? shared(b, a % b) : a);
-/** 2/4, or 1/2: a child who sees the simpler one is right too. */
-const eitherWay = (i: FractionItem, f: Fmt) => {
-  const by = shared(i.top, i.parts);
-  return written(i, f) + (by > 1 ? ` <small>or ${f.n(i.top / by)}/${f.n(i.parts / by)}</small>` : '');
-};
-const partOf = (i: FractionItem) => (i.total / i.parts) * i.top;
-
 export const everydayViews: Record<string, KindView> = {
   split5: view<PlaceItem>((i, f, s) => `<div class="places"><b>${big(i.n, f)}</b>${op('=')}${placeChart(i.n, f, s)}</div>`, inPlaces),
   build5: view<PlaceItem>((i, f, s) => `<div class="places">${placeChart(i.n, f, true)}${op('=')}${box(s ? big(i.n, f) : '', 'giant')}</div>`, inPlaces),
@@ -99,9 +64,4 @@ export const everydayViews: Record<string, KindView> = {
     const [h, m] = lasted(i);
     return `<div class="sum lasted"><b>${timeOf(i.at, f)}</b><small>से</small><b>${timeOf(i.end, f)}</b><small>तक</small><span>${box(s ? f.n(h) : '')}<small>घंटे</small>${box(s ? f.n(m) : '')}<small>मिनट</small></span></div>`;
   }, (i, f) => { const [h, m] = lasted(i); return `${f.n(h)} h ${f.n(m)} min <small>${timeOf(i.at, f)} to ${timeOf(i.end, f)}</small>`; }),
-
-  fracName: view<FractionItem>((i, f, s) => `<div class="portion">${shapeOf(i, true)}${stacked(box(s ? f.n(i.top) : ''), box(s ? f.n(i.parts) : ''))}</div>`, eitherWay),
-  fracShade: view<FractionItem>((i, f, s) => `<div class="portion">${shapeOf(i, s)}${stacked(f.n(i.top), f.n(i.parts))}</div>`, (i, f) => `${written(i, f)} <small>any ${f.n(i.top)} of the ${f.n(i.parts)} parts</small>`),
-  fracOf: view<FractionItem>((i, f, s) => `<div class="portion"><span class="things">${range(1, i.total).map((k) => `<span class="${s && k <= partOf(i) ? 'taken-out' : ''}">${pic(i.pic)}</span>`).join('')}</span>
-    <span class="sum"><b>${f.n(i.total)}</b><small>का</small>${stacked(f.n(i.top), f.n(i.parts))}${op('=')}${box(s ? f.n(partOf(i)) : '')}</span></div>`, (i, f) => `<b>${f.n(partOf(i))}</b> <small>${written(i, f)} of ${f.n(i.total)}</small>`),
 };

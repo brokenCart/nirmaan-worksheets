@@ -340,6 +340,22 @@
 .page .things .taken-out { border-color: #000; }
 .page .things .pic { width: 7.8mm; height: 7.8mm; }
 .page .portion .sum { flex: none; }
+.page .pairof { gap: 3mm; }
+.page .pairof .op { margin: 0; }
+.page .crossed { stroke-width: 1.6; }
+
+/* Patterns */
+.page .figures { display: flex; align-items: center; gap: 2.5mm; }
+.page .figure { flex: none; width: 12mm; height: 12mm; stroke-width: 1.8; }
+.page .tofill { flex: none; display: grid; place-items: center; width: 15mm; height: 15mm; border: .4mm solid; font-size: 8mm; line-height: 1; }
+.page .figures:has(.pickshape) { gap: 1.2mm; }
+.page .figures:has(.pickshape) .figure { width: 10mm; height: 10mm; }
+.page .figures:has(.pickshape) .tofill { width: 11mm; height: 11mm; }
+.page .pickshape { flex: none; display: flex; margin-left: auto; }
+.page .pickshape .pickme { min-width: 0; width: 15mm; height: 15mm; padding: 0; border-radius: 50%; }
+.page .ruleline { display: flex; align-items: center; justify-content: space-between; }
+.page .ruleline .seq { gap: 1mm; }
+.page .ruleline .wide { width: 30mm; height: 17mm; border-width: .7mm; }
 
 /* Word problems */
 .page .story { font-size: 6.3mm; line-height: 1.6; }
