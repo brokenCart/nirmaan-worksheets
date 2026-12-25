@@ -184,6 +184,8 @@
 .page .sum .box.giant { width: 38mm; }
 .page .sum.tight { font-size: 9.5mm; }
 .page .sum.tight .box:not(.wide) { width: 14mm; }
+.page .sum.tight .box.huge { width: 27mm; }
+.page .sum.tight .box.huge, .page .sum.tight .box.giant { font-size: 8mm; }
 .page .sum small { font-size: 5.4mm; margin: 0 1.5mm; }
 .page .sum.helper { font-size: 8mm; margin-bottom: 1.5mm; }
 .page .sum.helper .box { width: 13mm; height: 12mm; font-size: 8mm; }
@@ -403,8 +405,9 @@
 .page .hundred .hatchlines { stroke-width: 1.1; }
 .page .fraction .box.wide { width: 18mm; }
 .page .pointed, .page .pointed .under { grid-template-columns: var(--tracks); }
-.page .sum.packed { font-size: 8.6mm; }
+.page .sum.packed { font-size: 8.3mm; }
 .page .sum.packed .box.wide { width: 20mm; height: 14mm; font-size: 8.4mm; }
+.page .sum.tight.packed .box.huge { width: 25.5mm; font-size: 7.6mm; }
 
 /* Shapes */
 .page .naming { display: flex; align-items: center; gap: 8mm; }
@@ -445,14 +448,74 @@
 .page .askgraph p { font-size: 6.4mm; line-height: 1.4; }
 .page .askgraph .writehere { text-align: center; }
 
+/* Mixed numbers */
+.page .mixednum { display: flex; align-items: center; gap: 1.5mm; }
+.page .mixednum > .box { width: 13mm; }
+.page .wholebars .whole { width: 37mm; }
+
+/* Lakhs and crores */
+.page .lakhs { font-size: 8mm; }
+.page .lakhs > b { min-width: 45mm; }
+.page .places.lakhs .box.giant, .page .sum.lakhs .box.giant { font-size: 7.4mm; width: 44mm; }
+.page .sum.lakhs { max-width: 150mm; }
+.page .lakhs .placechart th { font-size: 3.5mm; }
+.page .lakhs .placechart th, .page .lakhs .placechart td { width: 13mm; }
+
+/* Rounding */
+.page .rounding { display: flex; align-items: center; justify-content: space-between; gap: 4mm; max-width: 78mm; font-size: 8.8mm; line-height: 1; }
+.page .rounding:has(.numline) { max-width: none; }
+.page .rounding b { font-weight: 400; }
+.page .rounding .numline { width: 118mm; height: 22mm; }
+.page .roundto { flex: none; display: grid; justify-items: center; gap: 1mm; }
+.page .roundto small, .page .roundsum small { font-size: 4.8mm; line-height: 1.35; }
+.page .roundto .giant { width: 36mm; height: 14mm; font-size: 8.4mm; }
+.page .roundsum { display: grid; gap: 2mm; }
+.page .roundsum .sum { font-size: 8.8mm; }
+.page .roundsum small { margin-left: 8mm; }
+.page .roundsum .box.giant { width: 34mm; height: 13.5mm; font-size: 8.2mm; }
+
+/* Below zero */
+.page .belowzero text { font-size: 4.3px; }
+.page .sum.longsum { font-size: 7.8mm; }
+.page .sum.longsum .box.wide { width: 19mm; height: 14mm; font-size: 8mm; }
+
+/* Algebra */
+.page .unknown { font-style: italic; }
+.page .equation { display: grid; gap: 2mm; font-size: 9.5mm; line-height: 1.2; white-space: nowrap; }
+.page .equation .box { height: 13.5mm; }
+
+/* Ratio, averages, profit and loss */
+.page .ratio { display: flex; align-items: center; }
+.page .ratiopics .few { width: 42mm; }
+.page .ratiopics .few .pic { width: 9.5mm; height: 9.5mm; }
+.page .splitup b + small { margin: 0 3mm 0 1.5mm; }
+.page .rates { width: 100%; border-collapse: collapse; font-size: 8mm; line-height: 1; text-align: center; }
+.page .rates th, .page .rates td { height: 13mm; border: .35mm solid; }
+.page .rates th { width: 26mm; font-size: 6mm; font-weight: 400; }
+.page .averaged { justify-content: space-between; font-size: 9mm; }
+.page .averaged > span { display: flex; align-items: center; white-space: pre; }
+.page .averaged > .inarow { display: block; }
+.page .averaged > span .box { width: 18mm; }
+.page .trading { justify-content: space-between; font-size: 8.6mm; }
+.page .trading > span { display: flex; align-items: center; }
+.page .gainloss { font-size: 6.6mm; line-height: 1.3; }
+.page .gainloss .pickme { height: 12mm; min-width: 20mm; }
+
+/* Calendar */
+.page .monthbox { flex: none; margin-top: 4mm; border: .5mm solid; padding: 1.5mm 5mm 3mm; text-align: center; }
+.page .monthbox h2 { font-size: 6.6mm; font-weight: 600; line-height: 1.5; }
+.page .monthbox table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.page .monthbox th { height: 8mm; font-size: 5.4mm; font-weight: 600; line-height: 1; }
+.page .monthbox td { height: 9mm; border: .25mm solid; font-size: 6.6mm; line-height: 1; padding: .5mm 0 0; }
+
 /* Word problems */
 .page .story { font-size: 6.3mm; line-height: 1.6; }
 .page .story s { position: relative; text-decoration: none; }
 .page .story s::after { content: ''; position: absolute; left: -.8mm; right: -.8mm; top: 48%; border-top: .6mm solid; transform: rotate(-24deg); }
 .page .done { font-size: 6.6mm; font-weight: 600; line-height: 1.5; }
 .page .questions .problem { height: 100%; display: flex; flex-direction: column; padding-top: 1.5mm; }
-.page [data-kind='story'] li, .page [data-kind='spare'] li, .page [data-kind='shop'] li, .page [data-kind='sign'] li, .page [data-kind='signSolve'] li { align-items: stretch; }
-.page [data-kind='story'] .qn, .page [data-kind='spare'] .qn, .page [data-kind='shop'] .qn, .page [data-kind='sign'] .qn, .page [data-kind='signSolve'] .qn { padding-top: 2.8mm; }
+.page [data-kind='story'] li, .page [data-kind='spare'] li, .page [data-kind='shop'] li, .page [data-kind='sign'] li, .page [data-kind='signSolve'] li, .page [data-kind='problem'] li { align-items: stretch; }
+.page [data-kind='story'] .qn, .page [data-kind='spare'] .qn, .page [data-kind='shop'] .qn, .page [data-kind='sign'] .qn, .page [data-kind='signSolve'] .qn, .page [data-kind='problem'] .qn { padding-top: 2.8mm; }
 .page .questions .ruled { flex: 1; min-height: calc(var(--steps) * 10mm); max-height: 40mm; overflow: hidden; }
 .page .questions .ruled { margin-bottom: 1.5mm; }
 .page .work { height: 10mm; border-bottom: .3mm solid; }

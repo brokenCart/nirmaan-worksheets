@@ -7,9 +7,9 @@ import type { MoneyItem } from './money.ts';
 import type { PlaceItem } from './numbers.ts';
 import { op, view } from './views.ts';
 
-// Numbers to 99,999. They are printed with commas, as in the children's books.
+// Numbers to 9,99,99,999. They are printed with commas, as in the children's books.
 const big = (n: number, f: Fmt) => f.n(comma(n));
-const PLACES = ['दस हजार', 'हजार', 'सैकड़ा', 'दहाई', 'इकाई'];
+const PLACES = ['करोड़', 'दस लाख', 'लाख', 'दस हजार', 'हजार', 'सैकड़ा', 'दहाई', 'इकाई'];
 const digitsOf = (n: number) => [...String(n)].map(Number);
 const worths = (n: number) => digitsOf(n).map((d, at, all) => d * 10 ** (all.length - 1 - at));
 const placeChart = (n: number, f: Fmt, filled: boolean) => {
@@ -17,6 +17,10 @@ const placeChart = (n: number, f: Fmt, filled: boolean) => {
   return `<table class="placechart"><tr>${PLACES.slice(-digits.length).map((p) => `<th>${p}</th>`).join('')}</tr><tr>${digits.map((d) => `<td>${filled ? f.n(d) : ''}</td>`).join('')}</tr></table>`;
 };
 const roomFor = (n: number) => (n > 9999 ? 'giant' : n > 999 ? 'huge' : n > 99 ? 'wide' : '');
+/** 5 लाख 20 हजार 304. */
+const said = (n: number, f: Fmt) => [[10000000, 'करोड़'], [100000, 'लाख'], [1000, 'हजार'], [1, '']].reduce(({ left, out }, [size, name]) =>
+  ({ left: left % Number(size), out: left >= Number(size) ? [...out, `${f.n(Math.floor(left / Number(size)))}${name && ` ${name}`}`] : out }), { left: n, out: [] as string[] }).out.join(' ');
+const placesRow = (n: number, html: string) => `<div class="places${n > 99999 ? ' lakhs' : ''}">${html}</div>`;
 const inPlaces = (i: PlaceItem, f: Fmt) => `${big(i.n, f)} = ${digitsOf(i.n).map((d) => f.n(d)).join(', ')}`;
 
 // Money
@@ -39,17 +43,18 @@ const face = (t: number, f: Fmt, hands: boolean) => `<svg class="clock" viewBox=
 const lasted = ({ at, end }: ClockItem) => [Math.floor((end - at) / 60), (end - at) % 60];
 
 export const everydayViews: Record<string, KindView> = {
-  split5: view<PlaceItem>((i, f, s) => `<div class="places"><b>${big(i.n, f)}</b>${op('=')}${placeChart(i.n, f, s)}</div>`, inPlaces),
-  build5: view<PlaceItem>((i, f, s) => `<div class="places">${placeChart(i.n, f, true)}${op('=')}${box(s ? big(i.n, f) : '', 'giant')}</div>`, inPlaces),
+  split5: view<PlaceItem>((i, f, s) => placesRow(i.n, `<b>${big(i.n, f)}</b>${op('=')}${placeChart(i.n, f, s)}`), inPlaces),
+  build5: view<PlaceItem>((i, f, s) => placesRow(i.n, `${placeChart(i.n, f, true)}${op('=')}${box(s ? big(i.n, f) : '', 'giant')}`), inPlaces),
   expand5: view<PlaceItem>((i, f, s) => `<div class="sum worths"><b>${big(i.n, f)}</b>${op('=')}${worths(i.n).map((w, at, all) => box(s ? big(w, f) : '', roomFor(10 ** (all.length - 1 - at)))).join(op('+'))}</div>`,
     (i, f) => `${big(i.n, f)} = ${worths(i.n).map((w) => big(w, f)).join(' + ')}`),
   worth5: view<PlaceItem>((i, f, s) => {
     let at = -1;
     // Commas are printed too, so digits are counted without them.
     const n = [...comma(i.n)].map((c) => (c === ',' ? c : ++at === i.at ? `<u>${f.n(c)}</u>` : f.n(c))).join('');
-    return `<div class="sum apart"><b>${n}</b>${box(s ? big(worths(i.n)[i.at], f) : '', 'giant')}</div>`;
+    return `<div class="sum apart${i.n > 99999 ? ' lakhs' : ''}"><b>${n}</b>${box(s ? big(worths(i.n)[i.at], f) : '', 'giant')}</div>`;
   }, (i, f) => `<b>${big(worths(i.n)[i.at], f)}</b> <small>${f.n(digitsOf(i.n)[i.at])} in ${big(i.n, f)}</small>`),
-  commas: view<PlaceItem>((i, f, s) => `<div class="sum apart"><b>${f.n(i.n)}</b>${box(s ? big(i.n, f) : '', 'giant')}</div>`, (i, f) => big(i.n, f)),
+  commas: view<PlaceItem>((i, f, s) => `<div class="sum apart${i.n > 99999 ? ' lakhs' : ''}"><b>${f.n(i.n)}</b>${box(s ? big(i.n, f) : '', 'giant')}</div>`, (i, f) => big(i.n, f)),
+  sayBig: view<PlaceItem>((i, f, s) => `<div class="sum apart lakhs"><b>${said(i.n, f)}</b>${box(s ? big(i.n, f) : '', 'giant')}</div>`, (i, f) => big(i.n, f)),
 
   moneyCount: view<MoneyItem>((i, f, s) => `<div class="money">${cash(i.cash, f)}<span class="paid">₹${box(s ? f.n(i.amount) : '', 'wide')}</span></div>`, (i, f) => rupees(i.amount, f)),
   moneyPick: view<MoneyItem>((i, f, s) => `<div class="money"><b class="target">${rupees(i.amount, f)}</b>${cash(i.cash, f, s ? i.chosen : [])}</div>`,

@@ -26,13 +26,13 @@ export const templates = templateData as unknown as Template[];
 export const things = parts.things as unknown as Record<string, Thing>;
 export const shopAsks = shopData as unknown as { id: string; ask: string; text: string; steps: string[]; unit: string; reviewed: boolean }[];
 
-type Cast = Record<string, Partial<Thing> & { hi?: string; g?: string; reviewed: boolean }>;
+export type Cast = Record<string, Partial<Thing> & { hi?: string; g?: string; reviewed: boolean }>;
 
 /**
  * {a} a number, {who} a name, {thing} the plural noun, {thing.sg} singular, {thing.ob} plural and {thing.os}
  * singular before के/में/से, {thing?थे|थीं} masculine or feminine form to agree with that noun or name.
  */
-export function fill(text: string, cast: Cast, nums: Record<string, number>): string {
+export function fill(text: string, cast: Cast, nums: Record<string, number | string>): string {
   return text.replace(/\{(\w+)(?:\.(sg|ob|os))?(?:\?([^|}]*)\|([^}]*))?\}/g, (_, id, form: 'sg' | 'ob' | 'os' | undefined, masc, fem) => {
     if (id in nums) return String(nums[id]);
     const word = cast[id];

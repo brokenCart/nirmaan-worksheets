@@ -38,7 +38,10 @@ const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around
   // Checked in fractions.test.ts.
   'addBars', 'addNums', 'unlikeSteps', 'unlikeNums', 'decName', 'decWrite', 'decSplit', 'decBigger', 'decColumn', 'decSum', 'pctName', 'pctFrac', 'pctOf',
   // Checked in factors.test.ts and shapes.test.ts.
-  'multiplesOf', 'factorsOf', 'multiplePick', 'primePick', 'hcf', 'lcm', 'nameShape', 'countSides', 'angleName', 'angleRead', 'angleDraw', 'rimSquares', 'rimSides', 'areaSquares', 'areaSides', 'graph'];
+  'multiplesOf', 'factorsOf', 'multiplePick', 'primePick', 'hcf', 'lcm', 'nameShape', 'countSides', 'angleName', 'angleRead', 'angleDraw', 'rimSquares', 'rimSides', 'areaSquares', 'areaSides', 'graph',
+  // Checked in numbers.test.ts and problems.test.ts.
+  'mixedBars', 'toMixed', 'fromMixed', 'timesFrac', 'divideFrac', 'flipFrac', 'decShift', 'decTimes', 'decDivide', 'roundLine', 'roundTo', 'roundSum', 'sayBig', 'negBigger', 'negOrder', 'negJump', 'negSum',
+  'ratioName', 'ratioSimple', 'ratioEqual', 'ratioShare', 'rateTable', 'meanOf', 'meanGap', 'problem', 'trade', 'calendar', 'dateLater', 'spans', 'valueX', 'solveX'];
 const sheets = [...everySheet('M', 40)].filter((s) => !s.stream.blocked);
 
 describe('maths answers', () => {

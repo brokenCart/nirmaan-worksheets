@@ -97,15 +97,21 @@ export function tens(ctx: Ctx): Stream {
 /** Numbers in the thousands. There can be too many to list, so a wide range is drawn from at random. */
 export function places(ctx: Ctx): Stream {
   const rng = ctx.rng('places');
-  const [lo, hi] = ctx.range('num');
+  // Past a lakh the limit is chosen from a list, as nobody wants to tap their way up to a crore.
+  const [lo, hi] = ctx.params.big ? [100000, Number(ctx.one('max'))] : ctx.range('num');
   const dull = (n: number) => n % 1000 === 0;
   const few = hi - lo < 1000 ? range(lo, hi) : undefined;
   const mixed = few?.filter((n) => !dull(n));
   const next = few ? rounds(rng, mixed!.length ? mixed! : few) : () => { let n = rng.int(lo, hi); while (dull(n)) n = rng.int(lo, hi); return n; };
   return lineUp(ctx, (kind): PlaceItem => {
-    const n = next();
+    let n = next();
+    if (ctx.params.big) {
+      // As many short numbers as long ones, and zeros in the middle, which are what children leave out.
+      n = Math.max(lo, Math.floor(n / 10 ** rng.int(0, String(hi).length - 6)));
+      for (let zeros = rng.int(0, 2); zeros > 0; zeros--) { const at = 10 ** rng.int(1, 4); n -= (Math.floor(n / at) % 10) * at; }
+    }
     // A 0 is worth nothing wherever it stands.
-    return { ...base(kind, `${n}`), n, at: rng.one([...String(n)].flatMap((d, at) => (d === '0' ? [] : [at]))) };
+    return { ...base(kind, `${n}`), n, at: rng.one([...String(n)].flatMap((d, at) => (d === '0' ? [] : [at]))), ...(ctx.params.big && { cols: 1 }) };
   });
 }
 

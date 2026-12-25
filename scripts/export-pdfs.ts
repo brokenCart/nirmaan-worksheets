@@ -92,6 +92,7 @@ function audit(): string[] {
         if (next && next.parentElement === el.parentElement && (el.getBoundingClientRect().right > next.getBoundingClientRect().left + 1 && el.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1 || el.scrollWidth > el.clientWidth + 1 && el.classList.contains('word'))) problems.push(`page ${n + 1}: question ${i + 1} overlaps at <${el.className}>`);
       });
     });
+    page.querySelectorAll<HTMLElement>('.box').forEach((el) => { if (el.scrollWidth > el.clientWidth + 2) problems.push(`page ${n + 1}: "${el.textContent}" does not fit in its box`); });
     // Every step of a word problem needs its own whole line to write on.
     page.querySelectorAll<HTMLElement>('.ruled').forEach((box) => {
       const bottom = box.getBoundingClientRect().bottom + 1;
