@@ -112,12 +112,12 @@ Warm greys and one blue.
 ### Neutral
 
 - **Ink** (#2f2e2b): All main text.
-- **Soft Ink** (#4f4d48): Labels, hints and headings of levels.
+- **Soft Ink** (#4f4d48): Labels, hints, and the subject in headings of search results.
 - **White** (#ffffff): The page, dialogs and the sheet.
 - **Side Grey** (#f7f7f5): The list of topics, and behind the sheet while settings are open on a phone.
 - **Control Grey** (#f1f1ee): The ground of a control.
 - **Chosen Grey** (#e6e5e1): The chosen topic or subject, and an open setting.
-- **Line Grey** (#cfcdc7): The line between two levels.
+- **Line Grey** (#cfcdc7): The line between two groups of topics.
 - **Outline Grey** (#85827b): Outlines of tick boxes, and a switch that is off.
 
 ### Dark
@@ -155,7 +155,7 @@ The same names with other values, in the second list at the top of `app.css`.
 - **Lead** (600, 1.125rem, 1.4): the parts of Settings and of the letters. At 400 it is the message on an empty page.
 - **Side note** (400, 0.9375rem, 1.45): short lines beside something else, such as “3 topics chosen”.
 - **Letter key** (400, 1.5rem, 1.2): one Hindi letter to tick.
-- **Label** (400, 0.875rem, 1.35): hints under a control. Names of levels are the same size at 500.
+- **Label** (400, 0.875rem, 1.35): hints under a control. Headings in the list of topics are the same size at 500.
 
 **The Bold Means Chosen Rule.** Weight 600 is for headings, values that are chosen, and Print. Nothing else.
 
@@ -183,12 +183,12 @@ Corners are 7px on controls, 9px on the large buttons and what opens over the pa
 
 - **Setting:** its name in Soft Ink, its value in Ink and a small down arrow, on a Control Grey ground, so it is plain that it can be changed. Pointed at or open it is Chosen Grey, and open its arrow points up. It opens a small box under it, and Escape or a tap elsewhere closes it.
 - **Topic:** one line of text. The chosen one is bold on Chosen Grey. With several topics on one sheet, each has a tick box.
-- **Level:** its number at 600 and its name in Soft Ink, with a line above it. The heading stays at the top while its topics scroll by.
-- **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed level by level.
+- **Heading in the list:** a name such as Matras at 600, with a line above it. The heading stays at the top while its topics scroll by.
+- **Search:** above the topics, on a grey ground. It looks in every subject, and what it finds is still listed under its headings.
 - **Print:** Pen Blue, with a second line that says what will print. With nothing to print it is Control Grey.
 - **Help, reporting and GitHub:** an icon and a few words on a grey ground, at the bottom of the list of topics. On a phone, Help is at the top and has the other two inside it. Reporting is also above the enlarged sheet.
 - **How to use:** a look around in a few steps, then a list for seeing one thing at a time. The control and the sheet stay lit and the rest is dimmed, so what a control does can be seen. The control works, and Next never waits for it.
-- **Go to a level:** 1 to 5 above the list of topics, on a phone only. Looking at another subject there does not change the sheet until a topic is chosen.
+- **Go to a heading:** the names in a row above the list of topics, on a phone only. The row slides sideways when they do not all fit. Looking at another subject there does not change the sheet until a topic is chosen.
 - **Changing one question:** on a phone, two rows in place of the bar, with arrows to the question before and after, as questions are small to tap.
 - **Light or dark:** a moon or a sun, beside the logo on a laptop and at the top right on a phone. Until it is tapped, the app follows the device.
 - **Share:** beside Print on a laptop, on a grey ground so Print stays the main action. On a phone it is at the top.

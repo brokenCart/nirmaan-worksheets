@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Volunteers with Nirmaan who teach Hindi and maths to small groups of children. Each child can be at a different level in each subject. Volunteers make sheets on phones and laptops about equally, sometimes outdoors in sunlight, and many are new to the app.
+Volunteers with Nirmaan who teach Hindi and maths to small groups of children. Children in one group can be at very different stages. Volunteers make sheets on phones and laptops about equally, sometimes outdoors in sunlight, and many are new to the app.
 
 ## Product Purpose
 
@@ -24,8 +24,8 @@ Used while preparing for a class, then printed or saved as a PDF. Works offline 
 
 ## Capabilities and Constraints
 
-- Two subjects, Hindi and maths, each with five named levels, and topics in teaching order.
-- One topic or several on a sheet, from any level and either subject.
+- Two subjects, Hindi and maths, each with topics under named headings, easiest first.
+- One topic or several on a sheet, from either subject.
 - Settings per topic: questions, pages, difficulty, number ranges, question types. Per sheet: solved example, numerals, answer key.
 - A sheet can be shared as a link, and a mistake reported by email.
 - No server, outside fonts, scripts or images, and no runtime dependencies.

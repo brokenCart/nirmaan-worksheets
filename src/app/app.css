@@ -75,10 +75,10 @@ button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentC
 .subjects [aria-pressed='true'] { font-weight: 600; color: var(--ink); background: var(--on); }
 /* How many chosen topics a subject has. */
 .subjects sup { margin-left: 6px; font-size: .875rem; line-height: 0; font-weight: 600; color: var(--deep); }
-/* A line and a heading set each level apart. The heading stays in view while its topics scroll by. */
+/* A line and a heading set each group of topics apart. The heading stays in view while its topics scroll by. */
 .list section + section { margin-top: 12px; border-top: 1px solid var(--split); }
 .list h3 { position: sticky; top: var(--stay); z-index: 1; margin: 0; padding: 12px 10px 4px; background: var(--raised); font-size: .9375rem; line-height: 1.5; font-weight: 400; color: var(--soft); }
-.list h3 b { margin-right: 3px; font-weight: 600; color: var(--ink); }
+.list h3 b { font-weight: 600; color: var(--ink); }
 .list small { display: block; font-weight: 400; color: var(--soft); }
 .seek { position: relative; }
 .seek label { display: block; }
@@ -101,12 +101,13 @@ button svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentC
 .several [aria-pressed='true']::before, .ticks [aria-pressed='true']::before { border-color: var(--pen); background: var(--pen) var(--tick) center / 14px no-repeat; }
 .howmany p { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 36px; margin: 0; padding: 0 10px; font-size: .9375rem; color: var(--soft); }
 .howmany p button { min-height: 36px; color: var(--pen); }
-/* Straight to a level, on a phone, where the list is long. */
-.rungs { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
-.rungs span { margin-right: 6px; color: var(--soft); }
-.rungs button { flex: 1; min-height: 40px; text-align: center; background: var(--fill); border-radius: var(--round); }
-.rungs [aria-current] { font-weight: 600; background: var(--on); }
-.seeking .rungs { display: none; }
+/* Straight to a heading, on a phone, where the list is long. The names slide sideways when they do not all fit. */
+.areas { position: relative; display: flex; gap: 6px; margin: 8px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.areas button { flex: 1 0 auto; min-height: 40px; padding: 0 12px; text-align: center; white-space: nowrap; background: var(--fill); border-radius: var(--round); }
+.areas [aria-current] { font-weight: 600; background: var(--on); }
+.seeking .areas { display: none; }
+/* Room below the last topics, so that every heading can be brought to the top. */
+.picker:not(.seeking) .list section:last-child { min-height: calc(100vh - 32px - var(--stay)); min-height: calc(100dvh - 32px - var(--stay)); }
 .foot { display: grid; gap: 6px; font-size: .9375rem; }
 
 /* News about the page itself: a new version, or a sheet from someone else. */
@@ -435,7 +436,7 @@ dialog header > .icon, dialog header > .icon:hover { flex: none; width: 40px; pa
   .news button:not(.icon) { min-height: 34px; }
   .send > div, .guide > div { padding: 10px 30px 24px; }
   /* What is at the foot of the guide is already below the list of topics. */
-  .rungs, .guide .foot { display: none; }
+  .areas, .guide .foot { display: none; }
   .guide li button { min-height: 42px; }
   .mast > .print { display: flex; flex: none; width: auto; min-height: 50px; }
 

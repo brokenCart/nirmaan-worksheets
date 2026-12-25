@@ -21,7 +21,7 @@ export function writeLink(paper: Paper, withKey: boolean): string {
   const taught: Sent[4] = {};
   const topics = paper.topics.map(({ spec }): Sent[3][number] => {
     const { pack, skill } = findSkill(spec.skill);
-    if (pack.taught) taught[tickKey(pack, skill.rung)] = spec.taught.join(' ');
+    if (skill.ticks) taught[tickKey(pack, skill.ticks)] = spec.taught.join(' ');
     // Only what differs from the starting point, to keep the link short.
     const start = fillValues(spec.skill, spec.level);
     return [spec.skill, spec.level === 'harder' ? 1 : 0, spec.picks, Object.fromEntries(Object.entries(spec.values).filter(([id, v]) => !sameValue(v, start[id])))];
@@ -39,8 +39,8 @@ export function readLink(hash: string): State | undefined {
     if (!codes.length || new Set(codes).size < codes.length || !codes.every((c) => skillCodes.includes(c))) return undefined;
     if (!isSeed(seed) || !Number.isInteger(pages) || pages < 1 || pages > 200 || !topics.every(([, , picks]) => isPicks(picks))) return undefined;
     const state: State = { ...freshState(), skill: codes[0], seed, devanagariDigits: Boolean(flags & 1), example: Boolean(flags & 2), withKey: Boolean(flags & 4) };
-    for (const pack of packs) for (const { rungs } of pack.taught?.ticks ?? []) {
-      const id = tickKey(pack, rungs[0]);
+    for (const pack of packs) for (const ticks of pack.taught?.ticks ?? []) {
+      const id = tickKey(pack, ticks.id);
       if (typeof taught[id] !== 'string') continue;
       const known = new Set(pack.taught!.sections.flatMap((s) => s.sets.flatMap((x) => x.tokens.map((t) => t.id))));
       state.taught[id] = [...new Set(taught[id].split(' '))].filter((t) => known.has(t));

@@ -28,7 +28,9 @@ function isRight(written: string): boolean {
   });
 }
 const settingsOf = called;
-const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around', 'order', 'biggest', 'compare', 'compareSums', 'grid', 'sticks', 'split', 'build', 'blocks', 'split3', 'build3', 'expand', 'check', 'firstSign', 'inOrder', 'orderCheck', 'addBrackets'];
+const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around', 'order', 'biggest', 'compare', 'compareSums', 'grid', 'sticks', 'split', 'build', 'blocks', 'split3', 'build3', 'expand', 'check', 'firstSign', 'inOrder', 'orderCheck', 'addBrackets',
+  // Checked in everyday.test.ts.
+  'split5', 'build5', 'expand5', 'worth5', 'commas', 'moneyCount', 'moneyPick', 'moneyMake', 'clockRead', 'clockDraw', 'howLong', 'fracName', 'fracShade', 'fracOf'];
 const sheets = [...everySheet('M', 40)].filter((s) => !s.stream.blocked);
 
 describe('maths answers', () => {
@@ -262,7 +264,7 @@ test('questions never repeat on a sheet', () => {
 });
 
 test('ordinary sheets avoid sums that need no thought', () => {
-  for (const s of everySheet('M', 20, {}, false)) if (s.skill.rung >= 3) for (const { item: { fact } } of itemsOf(s)) if (fact) expect(Math.min(...fact.nums), called(s)).toBeGreaterThan(1);
+  for (const s of everySheet('M', 20, {}, false)) if (s.skill.code > 'M11') for (const { item: { fact } } of itemsOf(s)) if (fact) expect(Math.min(...fact.nums), called(s)).toBeGreaterThan(1);
 });
 
 describe('word problems', () => {

@@ -47,9 +47,9 @@ export interface State {
   devanagariDigits: boolean;
   example: boolean;
   withKey: boolean;
-  /** The skill last used in each subject, e.g. "hindi", so switching back returns to it. Older versions also kept one for each level. */
+  /** The skill last used in each subject, e.g. "hindi", so switching back returns to it. */
   last: Record<string, string>;
-  /** Ticks by subject and the first of the levels that share them, e.g. "hindi:4". Never anything about a child. */
+  /** Ticks by subject and set, e.g. "hindi:4". Never anything about a child. */
   taught: Record<string, string[]>;
   /** The sheet with several topics. Kept while single sheets are made, and the other way round. */
   mix?: Mix;
@@ -83,8 +83,8 @@ export function loadState(): State {
     saved.last = keep(saved.last, (x) => skillCodes.includes(x));
     saved.taught = keep(saved.taught, (x) => Array.isArray(x));
     fromGroups(saved);
-    // A skill may have moved to another level since.
-    saved.last = keep(saved.last, (code, id) => { const { pack, skill } = findSkill(code); return id === pack.id || id === key(pack, skill.rung); });
+    // Older versions also kept one for each level.
+    saved.last = keep(saved.last, (code, id) => id === findSkill(code).pack.id);
     saved.kept = keep(saved.kept, (x, id) => skillCodes.includes(id) && isMap(x) && isSeed(x.seed) && isPicks(x.picks));
     const isSetup = (x: Pick<Setup, 'level' | 'values'>) => isMap(x) && isMap(x.values) && ['easier', 'harder'].includes(x.level);
     const isCount = (x: unknown) => x === undefined || (Number.isInteger(x) && Number(x) > 0);
@@ -104,11 +104,11 @@ export function loadState(): State {
   }
 }
 
-/** Phones used before there were levels kept ticks for Group B and Group C. */
+/** Phones used long ago kept ticks for Group B and Group C. */
 function fromGroups(s: State) {
-  for (const [group, rung] of [['C', 1], ['B', 4]] as const) {
+  for (const [group, id] of [['C', '1'], ['B', '4']]) {
     const ticks = s.taught[`hindi:${group}`];
-    if (ticks) s.taught[`hindi:${rung}`] ??= ticks;
+    if (ticks) s.taught[`hindi:${id}`] ??= ticks;
     delete s.taught[`hindi:${group}`];
   }
 }
@@ -119,29 +119,25 @@ export function saveState(s: State) {
   } catch { /* Private browsing: the app still works, it just forgets. */ }
 }
 
-const key = (pack: SubjectPack, rung: number) => `${pack.id}:${rung}`;
-/** Where the ticks a level uses are kept. */
-export const tickKey = (pack: SubjectPack, rung: number) => key(pack, ticksOf(pack, rung).rungs[0]);
+/** Where a set of ticks is kept. */
+export const tickKey = (pack: SubjectPack, ticks: string) => `${pack.id}:${ticks}`;
 /** Notes the skill as the one to return to in its subject. */
 export function remember(s: State, code: string) {
   s.last[findSkill(code).pack.id] = code;
 }
 
-/** The ticks a level uses, which it may share with others. */
-export const ticksOf = (pack: SubjectPack, rung: number) => pack.taught!.ticks.find((t) => t.rungs.includes(rung))!;
-export function taughtFor(s: State, pack: SubjectPack, rung: number): string[] {
-  if (!pack.taught) return [];
-  const { rungs, start } = ticksOf(pack, rung);
-  return s.taught[key(pack, rungs[0])] ?? start;
+export const ticksOf = (pack: SubjectPack, ticks: string) => pack.taught!.ticks.find((t) => t.id === ticks)!;
+/** What is ticked in a skill's set, or nothing if it has none. */
+export function taughtFor(s: State, pack: SubjectPack, ticks?: string): string[] {
+  return ticks ? s.taught[tickKey(pack, ticks)] ?? ticksOf(pack, ticks).start : [];
 }
 
-export function setTaught(s: State, pack: SubjectPack, rung: number, tokens: Iterable<string>) {
-  const { rungs } = ticksOf(pack, rung);
-  s.taught[key(pack, rungs[0])] = [...new Set(tokens)];
+export function setTaught(s: State, pack: SubjectPack, ticks: string, tokens: Iterable<string>) {
+  s.taught[tickKey(pack, ticks)] = [...new Set(tokens)];
   s.picks = undefined;
   // Other ticks line up other questions, so places kept in the old line mean nothing now.
-  for (const k of pack.skills) if (rungs.includes(k.rung)) delete s.kept[k.code];
-  for (const t of s.mix?.topics ?? []) if (pack.skills.includes(findSkill(t.skill).skill) && rungs.includes(findSkill(t.skill).skill.rung)) unsettle(t);
+  for (const k of pack.skills) if (k.ticks === ticks) delete s.kept[k.code];
+  for (const t of s.mix?.topics ?? []) if (pack.skills.includes(findSkill(t.skill).skill) && findSkill(t.skill).skill.ticks === ticks) unsettle(t);
 }
 
 export function startFrom(skill: string, level: Level): Setup {
@@ -186,7 +182,7 @@ export function specFor(s: State): SheetSpec {
   const { level, count, pages, full, values } = setupFor(s);
   const spec: SheetSpec = {
     skill: s.skill, level, values, picks: s.picks ?? [0], seed: s.seed, devanagariDigits: s.devanagariDigits, example: s.example,
-    taught: taughtFor(s, pack, skill.rung),
+    taught: taughtFor(s, pack, skill.ticks),
   };
   const kept = s.picks ? stillThere(spec) : [];
   const picks = kept.length ? kept : firstPicks({ ...spec, picks: [0] }, full ? MAX_QUESTIONS : count, pages);
@@ -201,7 +197,7 @@ export function specsFor(s: State): SheetSpec[] {
     const { pack, skill } = findSkill(t.skill);
     const spec: SheetSpec = {
       skill: t.skill, level: t.level, values: tidied(t.skill, t.level, t.values), picks: t.picks ?? [], seed, devanagariDigits: s.devanagariDigits,
-      example: s.example, taught: taughtFor(s, pack, skill.rung),
+      example: s.example, taught: taughtFor(s, pack, skill.ticks),
     };
     return t.picks ? { ...spec, picks: stillThere(spec) } : spec;
   });
@@ -257,4 +253,4 @@ export function startMix(s: State) {
   s.mix = { seed: s.seed, topics: [{ skill: s.skill, level, values, count, picks: s.picks, byHand: s.picks?.some((p, i) => p !== i) }], pages, full };
 }
 
-export const skillsFor = (pack: SubjectPack, rung: number) => pack.skills.filter((k) => k.rung === rung);
+export const skillsFor = (pack: SubjectPack, area: string) => pack.skills.filter((k) => k.area === area);

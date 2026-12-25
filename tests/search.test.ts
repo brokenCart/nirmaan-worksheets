@@ -10,14 +10,14 @@ describe('searching the topics', () => {
   });
   test.each([
     ['tables', ['M17']], ['jod', ['M03', 'M04', 'M07', 'M13']], ['take away', ['M05', 'M08', 'M14']], ['bodmas', ['M26']], ['matra i', ['H07']],
-    ['kahani', ['H27', 'H28']], ['2 letter', ['H04']], ['numbers bigger', ['M11', 'M13', 'M14', 'M20']], ['+', ['M03', 'M04', 'M07', 'M13']],
+    ['kahani', ['H27', 'H28']], ['2 letter', ['H04']], ['numbers bigger', ['M11', 'M13', 'M14', 'M20']], ['ghadi', ['M29', 'M30']], ['rupees', ['M25', 'M28']], ['aadha', ['M31']], ['+', ['M03', 'M04', 'M07', 'M13']],
   ])('%s', (typed, want) => expect(codes(typed).sort()).toEqual(want));
   test('half a word is enough, and starts matter', () => {
     expect(codes('multi')).toEqual(expect.arrayContaining(['M17', 'M20']));
     expect(codes('ddition')).toEqual([]);
   });
-  test('a level can be searched for when no topic has the word', () => {
-    expect(codes('maths level 3')).toEqual(['M12', 'M13', 'M14', 'M15', 'M16']);
+  test('a heading can be searched for when no topic has the word', () => {
+    expect(codes('money time')).toEqual(['M28', 'M29', 'M30', 'M25']);
   });
   test('nothing typed, or nonsense, finds nothing', () => { for (const t of ['', '  ', 'zzz', '(']) expect(codes(t)).toEqual([]); });
 });

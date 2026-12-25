@@ -20,7 +20,7 @@ const tap = () => (wide() ? 'Click' : 'Tap');
 
 const steps: Record<StepId, Step> = {
   topic: { at: '.dado [data-act="pick"], .topics .list', name: 'Choose a topic', title: 'Choose a topic',
-    text: () => (wide() ? 'Level 1 is the easiest. Click any topic to see its sheet.' : 'Tap Topic and pick any one. Level 1 is the easiest.') },
+    text: () => (wide() ? 'Click any topic to see its sheet. Under each heading, the easiest comes first.' : 'Tap Topic and pick any one. Under each heading, the easiest comes first.') },
   letters: { at: '.dado [data-act="letters"], .prop[data-act="letters"]', name: 'Tick the letters you have taught', title: 'Hindi: tick your letters',
     text: () => `Hindi sheets use only the letters you have taught. ${tap()} here to tick them. The app remembers.` },
   settings: { at: '.options .choice[aria-label="Questions"], .pop .choice[aria-label="Questions"]', name: 'Change the number of questions', title: 'Change the sheet',

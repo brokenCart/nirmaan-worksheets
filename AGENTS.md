@@ -29,9 +29,9 @@ Before saying a change is done, run `npm test` and `npm run build`. The tests do
 - **No real child's name or details,** in content, tests or examples.
 - **It has to work offline.** No server, no outside fonts, scripts or images, and no dependencies in the app itself: everything in `package.json` is for development.
 
-## Two words that look alike
+## Headings and levels
 
-`Level` in the code is `easier` or `harder`, where a sheet's settings start. The levels 1 to 5 that people see are `rung`.
+Topics are listed under headings, called `areas` in the code. There are no numbered levels. `Level` in the code is `easier` or `harder`, where a sheet's settings start.
 
 ## One topic or several
 

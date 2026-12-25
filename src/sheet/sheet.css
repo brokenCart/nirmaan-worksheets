@@ -276,6 +276,71 @@
 .page .share .sum { font-size: 9mm; }
 .page .share .sum .box { width: 13mm; height: 12mm; font-size: 9mm; }
 
+/* Numbers to 99,999 */
+.page .places { display: flex; align-items: center; font-size: 10mm; line-height: 1; }
+.page .places > b { font-weight: 400; min-width: 34mm; text-align: right; }
+.page .places .box.giant { width: 38mm; font-size: 9.5mm; }
+.page .placechart { border-collapse: collapse; text-align: center; line-height: 1; }
+.page .placechart th { font-size: 4.4mm; font-weight: 400; padding: 1.4mm 0 .6mm; }
+.page .placechart td { height: 13mm; font-size: 9.5mm; padding-top: 1mm; }
+.page .placechart th, .page .placechart td { width: 19mm; border: .35mm solid; }
+.page .sum.worths { font-size: 7.6mm; }
+.page .sum.worths .box { width: 12mm; height: 13mm; font-size: 7mm; }
+.page .sum.worths .box.wide { width: 16mm; }
+.page .sum.worths .box.huge { width: 21mm; }
+.page .sum.worths .box.giant { width: 26mm; }
+.page .sum.apart { justify-content: space-between; max-width: 78mm; }
+.page .sum u { text-decoration: none; border-bottom: .7mm solid; }
+
+/* Money */
+.page .money { display: flex; align-items: center; gap: 4mm; }
+.page .cash { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3mm; font-size: 6mm; font-weight: 600; line-height: 1; }
+.page .banknote, .page .coin { display: grid; place-items: center; height: 12.5mm; border: 1.2mm double; padding-top: .5mm; }
+.page .banknote { width: 23mm; }
+.page .coin { width: 12.5mm; border-radius: 50%; font-size: 5mm; }
+.page .paid { flex: none; font-size: 9mm; line-height: 1; }
+.page .paid .box { width: 24mm; margin-left: 1.5mm; }
+.page .target { flex: none; width: 21mm; font-size: 8.5mm; line-height: 1; }
+.page .purse { flex: 1; min-width: 0; height: 34mm; border: .3mm solid; padding: 2mm; display: flex; align-items: center; }
+.page .purse .cash { gap: 1.5mm; font-size: 5mm; }
+.page .purse .banknote { width: 18.5mm; height: 11mm; }
+.page .purse .coin { width: 11mm; height: 11mm; font-size: 4.4mm; }
+.page .cash .taken-out { outline: .7mm solid; outline-offset: .6mm; }
+.page .banknote.taken-out { border-radius: 1mm; }
+
+/* Clocks */
+.page .time { display: flex; align-items: center; gap: 4mm; }
+.page .clock { flex: none; width: 34mm; height: 34mm; stroke-width: 1.2; }
+.page .clock text { font-size: 11.5px; text-anchor: middle; fill: #000; stroke: none; }
+.page .clock .minute { stroke-width: .4; }
+.page .clock .hourhand { stroke-width: 4; }
+.page .clock .minutehand { stroke-width: 1.8; }
+.page .clock .pin { fill: #000; }
+.page .digital { display: flex; align-items: center; gap: 1.2mm; font-size: 9mm; line-height: 1; }
+.page .digital .box { width: 15mm; height: 14mm; font-size: 9mm; }
+.page .given { font-size: 11mm; font-weight: 400; line-height: 1; }
+.page .lasted { justify-content: space-between; }
+.page .lasted > b { min-width: 25mm; text-align: center; }
+.page .lasted > span { display: flex; align-items: center; }
+
+/* Fractions */
+.page .portion { display: flex; align-items: center; justify-content: space-between; gap: 4mm; }
+/* Beside its shape, even in an example as wide as the page. */
+.page .portion:not(:has(.things)) { max-width: 82mm; }
+.page .whole { flex: none; width: 51mm; height: 20mm; stroke-width: 1; }
+.page .whole.pie { width: 30mm; height: 30mm; margin: 0 10.5mm; }
+.page .pencil { stroke-width: .8; }
+.page .fraction { flex: none; display: inline-grid; justify-items: center; font-size: 9mm; line-height: 1; }
+.page .fraction > span { padding: 1.2mm 1.5mm .4mm; }
+.page .fraction > span + span { border-top: .5mm solid; }
+.page .fraction .box { width: 13mm; height: 12.5mm; font-size: 9mm; }
+.page .fraction > span + span:has(.box) { padding-top: 1.2mm; }
+.page .things { flex: 1; min-width: 0; max-width: 92mm; display: flex; flex-wrap: wrap; gap: .5mm; }
+.page .things span { width: 11mm; height: 11mm; display: grid; place-items: center; border: .5mm solid transparent; border-radius: 50%; }
+.page .things .taken-out { border-color: #000; }
+.page .things .pic { width: 7.8mm; height: 7.8mm; }
+.page .portion .sum { flex: none; }
+
 /* Word problems */
 .page .story { font-size: 6.3mm; line-height: 1.6; }
 .page .story s { position: relative; text-decoration: none; }

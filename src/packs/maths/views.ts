@@ -10,7 +10,7 @@ export const SIGN: Record<string, string> = { '+': '+', '-': '−', '*': '×', '
 const LEFT = 'बाकी';
 const work: Record<string, (a: number, b: number) => number> = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b };
 
-const op = (sign: string) => `<i class="op">${sign}</i>`;
+export const op = (sign: string) => `<i class="op">${sign}</i>`;
 const groups = (n: number, id: string, cls: string) => `<span class="${cls}">${pic(id).repeat(n)}</span>`;
 const objects = (n: number, id: string) => groups(n, id, n > 10 ? 'many' : 'some');
 /** 5 + 3 = 8, for keys. */
@@ -18,7 +18,7 @@ export const written = ({ op: o, nums, r, rem }: Fact, f: Fmt) =>
   `${nums.map((n) => f.n(n)).join(` ${SIGN[o]} `)} = ${f.n(r)}${rem ? `, ${LEFT} ${f.n(rem)}` : ''}`;
 
 /** Makes a view from one drawing function that knows whether to show the answers. */
-const view = <I>(draw: (i: I, f: Fmt, solved: boolean) => string, answer: (i: I, f: Fmt) => string) =>
+export const view = <I>(draw: (i: I, f: Fmt, solved: boolean) => string, answer: (i: I, f: Fmt) => string) =>
   ({ question: (i: I, f: Fmt) => draw(i, f, false), solved: (i: I, f: Fmt) => draw(i, f, true), answer }) as KindView;
 
 const sumLine = (i: FactItem, f: Fmt, solved: boolean) => {

@@ -20,7 +20,7 @@ const pack: SubjectPack = {
   id: 'hindi',
   order: 1,
   name: { en: 'Hindi', hi: 'हिंदी' },
-  levels: ['Letters', 'First words', 'Matras', 'More words', 'Reading'],
+  areas: [{ id: 'letters', name: 'Letters' }, { id: 'matras', name: 'Matras' }, { id: 'words', name: 'Words' }, { id: 'reading', name: 'Reading' }],
   skills,
   kinds: kinds as Record<string, KindSpec>,
   views,
@@ -29,9 +29,9 @@ const pack: SubjectPack = {
     title: letterData.title,
     sections: letterData.sections,
     ticks: [
-      { rungs: [1, 2, 3], start: [] },
+      { id: '1', name: 'letters, matras, and 2 and 3-letter words', start: [] },
       // From here on a child already reads. Signs and joined letters start unticked, as for everyone.
-      { rungs: [4, 5], start: [...everyLetter, ...everyMatra] },
+      { id: '4', name: 'longer words, word pairs, number names and reading', start: [...everyLetter, ...everyMatra] },
     ],
   },
 };

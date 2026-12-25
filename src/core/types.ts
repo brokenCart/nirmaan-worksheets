@@ -40,8 +40,10 @@ export interface KindView<I extends Item = any> {
 export interface Skill {
   /** Its name in what phones have saved, so never reuse or change it. */
   code: string;
-  /** The level it belongs to, counted from 1 in the pack's "levels". Not to be confused with Level, the easier or harder start. */
-  rung: number;
+  /** Which of the pack's "areas" it is listed under. */
+  area: string;
+  /** Which set of ticked letters it uses. Left out if the subject has none. */
+  ticks?: string;
   name: Bilingual;
   /** Other words people may search for it by. Never printed or shown. */
   also?: string;
@@ -62,8 +64,10 @@ export interface Token { id: string; show?: string }
 export interface TokenSet { label: string; tokens: Token[] }
 export interface TaughtSection { id: string; label: string; sets: TokenSet[] }
 
-/** Levels that share one set of ticks, and what is ticked to begin with. */
-export interface TickSet { rungs: number[]; start: string[] }
+/** One set of ticks, shared by every skill that names it, and what is ticked to begin with. Phones keep ticks under its id, so never change one. */
+export interface TickSet { id: string; name: string; start: string[] }
+/** Topics listed together under a heading, easiest first. */
+export interface Area { id: string; name: string }
 
 export interface Item {
   kind: string;
@@ -121,8 +125,8 @@ export interface SubjectPack {
   id: string;
   order: number;
   name: Bilingual;
-  /** What each level is about, easiest first. A child can be at different levels in different subjects. */
-  levels: string[];
+  /** The headings topics are listed under, in order. */
+  areas: Area[];
   skills: Skill[];
   kinds: Record<string, KindSpec>;
   views: Record<string, KindView>;

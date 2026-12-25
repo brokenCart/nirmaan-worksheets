@@ -10,7 +10,7 @@ import { allTokens, anyValues, hindi, LEVELS } from './helpers.ts';
 const paperOf = (s: State) => makePaper(specsFor(s).map(generateSheet));
 const start = (extra: Partial<State> = {}): State => {
   const s = { ...freshState(), seed: 77, ...extra };
-  for (const { rungs } of hindi.taught!.ticks) setTaught(s, hindi, rungs[0], allTokens);
+  for (const { id } of hindi.taught!.ticks) setTaught(s, hindi, id, allTokens);
   return s;
 };
 const same = (s: State) => {
@@ -34,7 +34,7 @@ describe('a sheet in a link', () => {
 
   test('a question that was swapped, and only some letters ticked, stay so', () => {
     const s = start({ skill: 'H04' });
-    setTaught(s, hindi, findSkill('H04').skill.rung, [...allTokens.slice(0, 30)].reverse());
+    setTaught(s, hindi, findSkill('H04').skill.ticks!, [...allTokens.slice(0, 30)].reverse());
     s.picks = withSwap(generateSheet(specsFor(s)[0]), 0)!;
     same(s);
   });

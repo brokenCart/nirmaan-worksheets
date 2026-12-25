@@ -32,7 +32,7 @@ Everything a sheet says is JSON in `src/packs/<subject>/`.
 
 | To change | Edit | Then run |
 |---|---|---|
-| Skills, their level and order, question types, settings and limits | `<subject>/skills.json` | `npm test` |
+| Skills, their heading and order, question types, settings and limits | `<subject>/skills.json` | `npm test` |
 | Instructions, and the space each question type takes | `<subject>/kinds.json` | `npm test`, `npm run pdfs:all` |
 | Words, number names, sentences, stories | `hindi/*.json` | `npm run tag`, `npm test` |
 | Opposites, masculine and feminine, one and many | `hindi/pairs.json` | `npm run tag`, `npm test` |
@@ -41,7 +41,7 @@ Everything a sheet says is JSON in `src/packs/<subject>/`.
 | Nouns with their usual prices, names | `maths/word-parts.json` | `npm test` |
 | Letters to tick, letter pictures | `hindi/letters.json` | `npm test` |
 
-Each subject has its own levels, easiest first, so a child can be at Level 4 in Hindi and Level 2 in maths. Their names are `levels` in the pack's `index.ts` (up to about 16 letters, to fit a small phone), and `rung` in `skills.json` says which one a skill belongs to. Skills are listed in teaching order. A skill can move to another level at any time, because its `code` says nothing about levels. A new skill takes the next free number in its subject (`H29`, `M27`), wherever it goes in the list. In Hindi, `taught.ticks` says which levels share their ticked letters.
+Topics are listed under headings such as Matras or Money and time. These are `areas` in the pack's `index.ts`, and `area` in `skills.json` says which one a skill is under. There can be as many as are needed. Under each heading, skills are listed easiest first. A skill can move to another heading at any time, because its `code` says nothing about headings. A new skill takes the next free number in its subject (`H29`, `M32`), wherever it goes in the list. In Hindi there are two sets of ticked letters, listed in `taught.ticks`, and `ticks` in `skills.json` says which one a skill uses. Phones save ticks under the set's `id`, so never change it.
 
 In `skills.json`, `also` has other words people may search for a skill by, such as "plus" and "jod" for adding. They are never shown. `kinds` lists the question types a skill offers, and `settings` lists its other settings: a `range` of numbers, `one` choice or `many`. `easier` and `harder` are only starting values. A range with `follows` (the answers to a sum) is worked out again, by a rule in the pack's `index.ts`, whenever the settings it follows change. All sums and answers are made by code from these settings.
 
@@ -56,7 +56,7 @@ In `pairs.json`, `notWith` lists words that could also pass as an answer, so the
 
 ## Sheets with several topics
 
-"Several topics on one sheet", above the list of topics (on a phone, tap Topic first), puts any number of skills on one sheet, from any level and either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
+"Several topics on one sheet", above the list of topics (on a phone, tap Topic first), puts any number of skills on one sheet, from either subject. Each topic has its own settings, and ordinary sheets are not changed by them.
 
 - Every topic can be taken off, one by one or with "Clear all". Print is then off until one is chosen.
 - Questions with the same instruction share one heading, so adding and subtracting can sit under one. A story or price list keeps its own questions below it.

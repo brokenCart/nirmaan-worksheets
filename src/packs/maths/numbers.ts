@@ -1,4 +1,4 @@
-// Counting, number order, tens and ones, comparing and sharing.
+// Counting, number order, place value, comparing and sharing.
 import { lineUp } from '../../core/stream.ts';
 import type { Rng } from '../../core/rng.ts';
 import type { Ctx, Item, Stream } from '../../core/types.ts';
@@ -6,13 +6,15 @@ import { COUNTABLE, range } from './facts.ts';
 
 export interface CountItem extends Item { n: number; pic: string; choices: number[]; other: number }
 export interface RowItem extends Item { row: number[]; gaps: number[] }
+/** "at" is the digit asked about, counted from the left. */
+export interface PlaceItem extends Item { n: number; at: number }
 export interface CompareItem extends Item { sides: [number[], number[]] }
 export interface ShareItem extends Item { total: number; plates: number; pic: string }
 
-const base = (kind: string, key: string): Item => ({ kind, key, reads: [], reviewed: true });
+export const base = (kind: string, key: string): Item => ({ kind, key, reads: [], reviewed: true });
 
 /** Goes round a shuffled list for ever, so nothing repeats until everything has been used. */
-function rounds<T>(rng: Rng, list: T[]): () => T {
+export function rounds<T>(rng: Rng, list: T[]): () => T {
   let left: T[] = [];
   return () => { if (!left.length) left = rng.shuffle(list); return left.pop()!; };
 }
@@ -90,6 +92,21 @@ export function tens(ctx: Ctx): Stream {
   const plain = range(lo, hi).filter((n) => n % (ctx.params.hundreds ? 100 : 10));
   const next = rounds(rng, plain.length ? plain : range(lo, hi));
   return lineUp(ctx, (kind): RowItem => { const n = next(); return { ...base(kind, `${n}`), row: [n], gaps: [], ...(kind === 'blocks' && { tall: blocksTall(n) }) }; });
+}
+
+/** Numbers in the thousands. There can be too many to list, so a wide range is drawn from at random. */
+export function places(ctx: Ctx): Stream {
+  const rng = ctx.rng('places');
+  const [lo, hi] = ctx.range('num');
+  const dull = (n: number) => n % 1000 === 0;
+  const few = hi - lo < 1000 ? range(lo, hi) : undefined;
+  const mixed = few?.filter((n) => !dull(n));
+  const next = few ? rounds(rng, mixed!.length ? mixed! : few) : () => { let n = rng.int(lo, hi); while (dull(n)) n = rng.int(lo, hi); return n; };
+  return lineUp(ctx, (kind): PlaceItem => {
+    const n = next();
+    // A 0 is worth nothing wherever it stands.
+    return { ...base(kind, `${n}`), n, at: rng.one([...String(n)].flatMap((d, at) => (d === '0' ? [] : [at]))) };
+  });
 }
 
 export function compare(ctx: Ctx): Stream {

@@ -81,10 +81,10 @@ describe('longer passages', () => {
     }
   });
   test('when letters are missing, one tap makes a sheet possible', () => {
-    const s = make('H28', { taught: ticksOf(hindi, 5).start });
+    const s = make('H28', { taught: ticksOf(hindi, '4').start });
     const tick = (s.stream.blocked ?? s.stream.notice)!.tick!;
     expect(tick.length).toBeGreaterThan(0);
-    expect(make('H28', { taught: [...ticksOf(hindi, 5).start, ...tick] }).stream.blocked).toBeUndefined();
+    expect(make('H28', { taught: [...ticksOf(hindi, '4').start, ...tick] }).stream.blocked).toBeUndefined();
   });
 });
 

@@ -115,8 +115,8 @@ describe('word pair questions', () => {
 });
 
 describe('a new sheet', () => {
-  const taught = hindi.taught!.ticks.find((t) => t.rungs.includes(4))!.start;
-  test('is full with only the letters Level 4 starts with, and repeats no pair', () => {
+  const taught = hindi.taught!.ticks.find((t) => t.id === '4')!.start;
+  test('is full with only the letters its set of ticks starts with, and repeats no pair', () => {
     for (const code of CODES) for (const level of LEVELS) for (let seed = 1; seed <= 25; seed++) {
       const s = make(code, { level, taught, seed });
       expect(s.spec.picks.length, `${code} ${level}`).toBeGreaterThanOrEqual(Math.min(make(code, { level, seed }).spec.picks.length, s.skill.count[level]) - 1);

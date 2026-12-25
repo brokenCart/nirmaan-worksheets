@@ -2,7 +2,7 @@ import './app.css';
 import '../sheet/sheet.css';
 import { alike, generateSheet, makePaper, MAX_QUESTIONS, mostPages, sharePages, withChosen, withCount, withOneMore, without, withPages, withSwap, type Paper, type Sheet } from '../core/generate.ts';
 import { change, findSkill, packs, sameValue, widest } from '../core/packs.ts';
-import type { Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/types.ts';
+import type { Area, Notice, Setting, Skill, SubjectPack, Token, Value } from '../core/types.ts';
 import { esc } from '../sheet/parts.ts';
 import { inOrder, keyPages, sheetPages } from '../sheet/render.ts';
 import { MARK, readLink, writeLink } from './link.ts';
@@ -73,13 +73,6 @@ const choice = (label: string, buttons: string, hint = '') =>
 /** A setting that is on or off. All of it can be tapped. */
 const toggle = (act: string, label: string, hint: string, on: boolean) =>
   `<button type="button" class="toggle" role="switch" data-act="${act}" data-v="" aria-checked="${on}"><span>${label}${hint && `<small>${hint}</small>`}</span><i></i></button>`;
-/** "Level 3, Matras" */
-const levelName = (pack: SubjectPack, rung: number) => `Level ${rung}, ${pack.levels[rung - 1]}`;
-/** The levels that share their ticks with this one, e.g. "Levels 1 to 3". */
-function sharing(pack: SubjectPack, rung: number) {
-  const { rungs } = ticksOf(pack, rung);
-  return rungs.length > 1 ? `Levels ${rungs[0]} to ${rungs[rungs.length - 1]}` : `Level ${rung}`;
-}
 const icon = {
   down: line('M5 9l7 7 7-7'),
   topics: line('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'),
@@ -199,7 +192,7 @@ function leftOut(): string[] {
   const waiting = new Map<unknown, Sheet[]>();
   for (const s of sheets) if (s.stream.blocked) {
     const { pack } = findSkill(s.skill.code);
-    const why = s.stream.blocked.tick?.length ? ticksOf(pack, s.skill.rung) : s;
+    const why = s.stream.blocked.tick?.length ? ticksOf(pack, s.skill.ticks!) : s;
     waiting.set(why, [...(waiting.get(why) ?? []), s]);
   }
   return [...waiting.values()].map((some) => {
@@ -394,17 +387,17 @@ function tally({ spec, skill }: Sheet) {
   return `${count(0) + rest} ticked`;
 }
 
-/** Every topic in the subject, level by level in teaching order. */
-const gallery = (pack: SubjectPack) => pack.levels.map((_, i) => shelfOf(pack, i + 1, skillsFor(pack, i + 1))).join('');
-const shelfOf = (pack: SubjectPack, rung: number, skills: Skill[], subject = '', inHindi = false) => `<section><h3>${subject}<b>Level ${rung}</b> ${pack.levels[rung - 1]}</h3>
+/** Every topic in the subject under its heading, easiest first. */
+const gallery = (pack: SubjectPack) => pack.areas.map((a) => areaHtml(a, skillsFor(pack, a.id))).join('');
+const areaHtml = (area: Area, skills: Skill[], subject = '', inHindi = false) => `<section><h3>${subject}<b>${area.name}</b></h3>
   <ul>${skills.map((k) => `<li>${button('skill', k.code, `${k.name.en}${inHindi ? `<small lang="hi">${k.name.hi}</small>` : ''}`, false, `title="${k.name.hi}"`)}</li>`).join('')}</ul></section>`;
 
-/** The topics that were searched for, from every subject, still level by level. */
+/** The topics that were searched for, from every subject, still under their headings. */
 function results(): { html: string; count: number } {
   const found = search(packs, query);
-  const html = packs.flatMap((pack) => pack.levels.map((_, i) => {
-    const mine = found.filter((x) => x.pack === pack && x.skill.rung === i + 1).map((x) => x.skill);
-    return mine.length ? shelfOf(pack, i + 1, mine, `${pack.name.en}, `, /[\u0900-\u097f]/.test(query)) : '';
+  const html = packs.flatMap((pack) => pack.areas.map((a) => {
+    const mine = found.filter((x) => x.pack === pack && x.skill.area === a.id).map((x) => x.skill);
+    return mine.length ? areaHtml(a, mine, `${pack.name.en}, `, /[\u0900-\u097f]/.test(query)) : '';
   })).join('');
   return { html, count: found.length };
 }
@@ -441,20 +434,20 @@ function renderList(list: HTMLElement) {
   if (!row) { box.scrollTop = 0; return; }
   const [t, b] = [row.getBoundingClientRect(), box.getBoundingClientRect()];
   const covered = list === box ? 0 : list.closest('dialog')!.querySelector<HTMLElement>('.stay')!.offsetHeight;
-  // The heading of the level stays at the top, so a topic can be behind that too.
+  // The heading stays at the top, so a topic can be behind that too.
   if (t.top < b.top + covered + 40 || t.bottom > b.bottom) box.scrollTop += t.top - b.top - covered - 48;
 }
 /** What scrolls the topics: the list itself on a laptop, and the whole dialog on a phone. */
 const scroller = (list: HTMLElement) => list.closest('dialog') ?? list;
 
-/** How many chosen topics are somewhere, so they can be found again among all the lists. */
-function mark(here: (pack: SubjectPack, rung: number) => boolean) {
+/** How many chosen topics a subject has, so they can be found again. */
+function mark(subject: SubjectPack) {
   if (!isMixed()) return '';
-  const n = chosen().map(findSkill).filter(({ pack, skill }) => here(pack, skill.rung)).length;
+  const n = chosen().map(findSkill).filter(({ pack }) => pack === subject).length;
   return n ? `<sup title="${plural(n, 'topic')} chosen">${n}</sup>` : '';
 }
 
-const subjects = (pack: SubjectPack) => `<div class="subjects" role="group" aria-label="Subject">${packs.map((p) => button('pack', p.id, `${p.name.en}${mark((x) => x === p)}`, p.id === pack.id)).join('')}</div>`;
+const subjects = (pack: SubjectPack) => `<div class="subjects" role="group" aria-label="Subject">${packs.map((p) => button('pack', p.id, `${p.name.en}${mark(p)}`, p.id === pack.id)).join('')}</div>`;
 
 /** One topic on the sheet, or several. */
 function howMany() {
@@ -470,7 +463,7 @@ function renderMast() {
   const on = sheets.map((s) => s.skill);
   const names = (lang: 'en' | 'hi') => on.map((k) => k.name[lang]).join(', ');
   const title = !on.length ? 'No topics chosen' : on.length > 1 ? `${on.length} topics` : names('en');
-  const under = !on.length ? 'Choose at least one' : on.length > 1 ? names('en') : `${levelName(current().pack, on[0].rung)} <span lang="hi">${names('hi')}</span>`;
+  const under = !on.length ? 'Choose at least one' : on.length > 1 ? names('en') : `${current().pack.areas.find((a) => a.id === on[0].area)!.name} <span lang="hi">${names('hi')}</span>`;
   $('.mast').innerHTML = `<div class="brand">${logo}<div class="help">${paper.topics.length ? button('share', '', `${icon.share}Share`, undefined, 'aria-label="Share this sheet"') : ''}${button('guide', '', `${icon.help}Help`, undefined, 'aria-haspopup="dialog"')}${themeButton}</div></div>
     <div class="title"><h1>${title}</h1><p>${under}</p></div>
     <button type="button" class="now" data-act="pick" data-v="" aria-haspopup="dialog"><b>${title}${icon.down}</b><span>${under}</span></button>
@@ -490,24 +483,32 @@ const shut = button('close', '', icon.close, undefined, 'class="icon" aria-label
 
 function renderPicker() {
   const several = isMixed();
-  $('.picker .ways').innerHTML = `<div class="stay"><header><h2>${several ? 'Choose topics' : 'Choose a topic'}</h2>${several ? button('close', '', 'Done') : shut}</header>${subjects(listed())}<div class="rungs" role="group" aria-label="Go to a level"><span>Level</span>${listed().levels.map((name, i) => button('rung', i, String(i + 1), undefined, `aria-label="Level ${i + 1}, ${name}"`)).join('')}</div></div>${howMany()}`;
+  $('.picker .ways').innerHTML = `<div class="stay"><header><h2>${several ? 'Choose topics' : 'Choose a topic'}</h2>${several ? button('close', '', 'Done') : shut}</header>${subjects(listed())}<div class="areas" role="group" aria-label="Go to">${listed().areas.map(({ name }, i) => button('area', i, name)).join('')}</div></div>${howMany()}`;
   renderPickerList();
 }
 function renderPickerList() {
   const picker = $('.picker');
-  // What is found comes from every subject and level, so there is no level to go to.
+  // What is found comes from every subject, so there is no heading to go to.
   picker.classList.toggle('seeking', Boolean(query.trim()));
   picker.style.setProperty('--stay', `${$('.stay').offsetHeight}px`);
   renderList($('.picker .list'));
-  markRung();
+  markArea();
 }
-/** Shows which level is at the top of the list. */
-function markRung() {
+/** Shows which heading is at the top of the list. */
+function markArea() {
   const line = $('.stay').getBoundingClientRect().bottom + 60;
   const at = [...document.querySelectorAll('.picker .list section')].filter((s) => s.getBoundingClientRect().top < line).length - 1;
-  document.querySelectorAll('.rungs button').forEach((b, i) => { if (i === Math.max(0, at)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  const row = $('.areas');
+  [...row.children].forEach((el, i) => {
+    const b = el as HTMLElement;
+    if (i !== Math.max(0, at)) { b.removeAttribute('aria-current'); return; }
+    if (b.hasAttribute('aria-current')) return;
+    b.setAttribute('aria-current', 'true');
+    // The names can be wider than a phone, so the row follows along.
+    row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
+  });
 }
-$('.picker').addEventListener('scroll', markRung);
+$('.picker').addEventListener('scroll', markArea);
 
 /** "How to use": the whole run, or one thing at a time. */
 function renderGuide() {
@@ -529,7 +530,7 @@ function renderLetters() {
   };
   $('.letters').innerHTML = `<div>
     <header><h2>${pack.taught!.title}</h2>${button('close', '', 'Done')}</header>
-    <p>Tick what your group has learnt. Sheets at ${sharing(pack, skill.rung)} use nothing else. Tap one, or slide across several.</p>
+    <p>Tick what your group has learnt, and sheets use nothing else. These ticks are for ${ticksOf(pack, skill.ticks!).name}. Tap one, or slide across several.</p>
     ${pack.taught!.sections.map((s) => `<section><header class="bar"><h3>${s.label}</h3>${both(s.id, s.label, s.sets.flatMap((x) => x.tokens))}</header>${s.sets.map((set, i) =>
       `<div class="set"><div class="bar">${both(`${s.id}:${i}`, set.label, set.tokens, `<span>${set.label}</span>`)}</div>
         <div class="keys" lang="hi">${set.tokens.map((t) => button('token', t.id, t.show ?? t.id, taught.has(t.id))).join('')}</div></div>`).join('')}</section>`).join('')}</div>`;
@@ -720,7 +721,7 @@ function practice(): State {
   const pack = packs.find((p) => p.taught)!;
   next.skill = pack.skills[0].code;
   const every = pack.taught!.sections.flatMap((s) => s.sets.flatMap((x) => x.tokens.map((t) => t.id)));
-  for (const { rungs } of pack.taught!.ticks) setTaught(next, pack, rungs[0], every);
+  for (const { id } of pack.taught!.ticks) setTaught(next, pack, id, every);
   return next;
 }
 function startTour(only?: tour.StepId) {
@@ -824,7 +825,7 @@ const actions: Record<string, (v: string) => void> = {
     useSkill(v);
     $<HTMLDialogElement>('.picker').close();
   },
-  rung(v) {
+  area(v) {
     const section = document.querySelectorAll('.picker .list section')[Number(v)];
     $('.picker').scrollTop += section.getBoundingClientRect().top - $('.stay').getBoundingClientRect().bottom;
   },
@@ -972,9 +973,9 @@ const markAll: Record<'token' | 'item', (ids: string[], on: boolean) => void> = 
 function changeTaught(change: (set: Set<string>) => void) {
   selected = undefined;
   const { pack, skill } = current();
-  const set = new Set(taughtFor(state, pack, skill.rung));
+  const set = new Set(taughtFor(state, pack, skill.ticks));
   change(set);
-  setTaught(state, pack, skill.rung, set);
+  setTaught(state, pack, skill.ticks!, set);
 }
 
 /**

@@ -1,7 +1,11 @@
 import type { Ctx, KindSpec, Stream, SubjectPack, Values } from '../../core/types.ts';
+import { clock } from './clock.ts';
+import { everydayViews } from './everyday-views.ts';
 import { factStream } from './facts.ts';
+import { fractions } from './fractions.ts';
 import kinds from './kinds.json';
-import { compare, count, numbers, share, tens } from './numbers.ts';
+import { money } from './money.ts';
+import { compare, count, numbers, places, share, tens } from './numbers.ts';
 import { order } from './order.ts';
 import skills from './skills.json';
 import { shop, stories } from './stories.ts';
@@ -20,10 +24,13 @@ const pack: SubjectPack = {
   id: 'maths',
   order: 2,
   name: { en: 'Maths', hi: 'गणित' },
-  levels: ['Numbers to 10', 'Numbers to 100', 'Bigger sums', 'Multiply and divide', 'Mixed problems'],
+  areas: [
+    { id: 'numbers', name: 'Numbers' }, { id: 'add', name: 'Add and subtract' }, { id: 'multiply', name: 'Multiply and divide' },
+    { id: 'fractions', name: 'Fractions' }, { id: 'daily', name: 'Money and time' }, { id: 'stories', name: 'Word problems' },
+  ],
   skills: skills as unknown as SubjectPack['skills'],
   kinds: kinds as Record<string, KindSpec>,
-  views,
+  views: { ...views, ...everydayViews },
   rules: {
     /** Every answer the chosen numbers can make. A third number comes from the same range as the second. */
     sum(v: Values) {
@@ -31,6 +38,6 @@ const pack: SubjectPack = {
       return [a[0] + more * b[0], a[1] + more * b[1]];
     },
   },
-  generators: { count, numbers: telling(numbers), tens, compare: telling(compare), share, add: telling(factStream('+')), sub: telling(factStream('-')), mul: telling(factStream('*')), div: telling(factStream('/')), stories, shop, order: telling(order) },
+  generators: { count, numbers: telling(numbers), tens, compare: telling(compare), share, add: telling(factStream('+')), sub: telling(factStream('-')), mul: telling(factStream('*')), div: telling(factStream('/')), stories, shop, order: telling(order), places, money: telling(money), clock, fractions: telling(fractions) },
 };
 export default pack;

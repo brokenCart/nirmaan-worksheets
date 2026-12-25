@@ -40,5 +40,19 @@
   "firstSign": {"label": "What comes first?", "instruction": {"hi": "जो चिह्न पहले हल करना है, उस पर गोला लगाओ।", "en": "Circle the sign to work out first. No need to find the answer."}, "cols": 2, "row": 20, "reviewed": false},
   "inOrder": {"label": "Work out in steps", "instruction": {"hi": "सही क्रम में हल करो।", "en": "Work out the brackets first, then ÷ and ×, then + and −. Go from left to right."}, "cols": 2, "row": 20, "reviewed": false},
   "orderCheck": {"label": "Right or wrong?", "instruction": {"hi": "सही या गलत पर गोला लगाओ।", "en": "Work out each one. Circle सही if it is right, गलत if it is wrong."}, "cols": 1, "row": 21, "reviewed": false},
-  "addBrackets": {"label": "Put in the brackets", "instruction": {"hi": "कोष्ठक ( ) लगाओ ताकि जवाब सही हो।", "en": "Put in one pair of brackets to make the answer right."}, "cols": 1, "row": 21, "reviewed": false}
+  "addBrackets": {"label": "Put in the brackets", "instruction": {"hi": "कोष्ठक ( ) लगाओ ताकि जवाब सही हो।", "en": "Put in one pair of brackets to make the answer right."}, "cols": 1, "row": 21, "reviewed": false},
+  "split5": {"label": "Split into places", "instruction": {"hi": "खाली डिब्बे भरो।", "en": "Fill in the empty boxes."}, "cols": 1, "row": 27, "reviewed": false},
+  "build5": {"label": "Put the places together", "instruction": {"hi": "खाली डिब्बे भरो।", "en": "Fill in the empty boxes."}, "cols": 1, "row": 27, "reviewed": false},
+  "expand5": {"label": "What every digit is worth", "instruction": {"hi": "खाली डिब्बे भरो।", "en": "Fill in the empty boxes."}, "cols": 1, "row": 23, "reviewed": false},
+  "worth5": {"label": "What one digit is worth", "instruction": {"hi": "जिस अंक के नीचे रेखा है, उसका स्थानीय मान लिखो।", "en": "Write what the underlined digit is worth."}, "cols": 2, "row": 23, "reviewed": false},
+  "commas": {"label": "Write with commas", "instruction": {"hi": "संख्या को अल्पविराम लगाकर फिर से लिखो।", "en": "Write the number again, with commas in the right places."}, "cols": 2, "row": 23, "reviewed": false},
+  "moneyCount": {"label": "Count the money", "instruction": {"hi": "कुल कितने रुपये हैं? गिनो और लिखो।", "en": "Count the notes and coins. Write how much there is."}, "cols": 1, "row": 30, "reviewed": false},
+  "moneyPick": {"label": "Circle the right notes", "instruction": {"hi": "जितने रुपये लिखे हैं, उतने नोट और सिक्कों पर गोला लगाओ।", "en": "Circle the notes and coins that make the amount."}, "cols": 1, "row": 31, "reviewed": false},
+  "moneyMake": {"label": "Make it two ways", "instruction": {"hi": "लिखे हुए रुपये दो अलग तरीकों से बनाओ।", "en": "Draw notes and coins to make the amount in two different ways."}, "cols": 1, "row": 40, "reviewed": false},
+  "clockRead": {"label": "Read the clock", "instruction": {"hi": "घड़ी देखो और समय लिखो।", "en": "Look at the clock and write the time."}, "cols": 2, "row": 36, "reviewed": false},
+  "clockDraw": {"label": "Draw the hands", "instruction": {"hi": "समय देखो और घड़ी में सुइयाँ बनाओ।", "en": "Draw the hands on the clock to show the time."}, "cols": 2, "row": 36, "reviewed": false},
+  "howLong": {"label": "How long did it take?", "instruction": {"hi": "कितना समय लगा? घंटे और मिनट लिखो।", "en": "Work out how much time passed. Write the hours and minutes."}, "cols": 1, "row": 23, "reviewed": false},
+  "fracName": {"label": "Name the shaded part", "instruction": {"hi": "कितना हिस्सा रंगा है? भिन्न लिखो।", "en": "Write the fraction that is shaded."}, "cols": 2, "row": 36, "reviewed": false},
+  "fracShade": {"label": "Shade the fraction", "instruction": {"hi": "जितनी भिन्न लिखी है, उतना हिस्सा रंगो।", "en": "Shade as much as the fraction says."}, "cols": 2, "row": 36, "reviewed": false},
+  "fracOf": {"label": "Part of a group", "instruction": {"hi": "जितनी भिन्न लिखी है, उतनी चीजों पर गोला लगाओ।", "en": "Circle that part of the group, then write how many it is."}, "cols": 1, "row": 40, "reviewed": false}
 }
