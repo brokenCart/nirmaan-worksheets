@@ -91,7 +91,7 @@ describe('no question is asked twice', () => {
     if (i.steps) return i.kind === 'shop' ? i.key : i.key.split(':')[0];
     return `${i.kind} ${i.key}`;
   };
-  test.each(['H', 'M0', 'M1', 'M2', 'M3'])('%s', (prefix) => {
+  test.each(['H', 'M0', 'M1', 'M2', 'M3', 'M4', 'M5'])('%s', (prefix) => {
     for (const s of everySheet(prefix, 12, { count: 60, pages: 4 })) {
       const all = itemsOf(s).map((x) => asks(x.item));
       expect(all.filter((x, i) => all.indexOf(x) !== i), called(s)).toEqual([]);

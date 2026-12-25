@@ -48,35 +48,15 @@ test('comparing fractions: the right sign, and only the sort of pair chosen', ()
   expect(signs.size).toBe(3);
 });
 
-test('adding and subtracting fractions: right answers, no more than a whole, and the simpler one in the key', () => {
-  const kinds = new Set<string>();
-  const keys = new Set<string>();
-  for (const { kind, asked, done, key, s } of printed('M34')) {
-    kinds.add(kind);
-    const [a, p, b, q, r, t, ...simple] = numbersIn(key);
-    const plus = text(key).includes('+');
-    keys.add(text(key));
-    expect(s.spec.values.ops, called(s)).toContain(plus ? '+' : '-');
-    expect([p, q, t]).toEqual([p, p, p]);
-    expect(r).toBe(plus ? a + b : a - b);
-    expect(r > 0 && r <= p, called(s)).toBe(true);
-    if (simple.length) expect(same([r, t], [simple[0], simple[1] ?? 1])).toBe(true);
-    expect(numbersIn(asked)).toEqual([a, p, b, p]);
-    expect(numbersIn(done)).toEqual([a, p, b, p, r, p]);
-    if (kind === 'addBars') { expect(bars(asked)).toEqual([[a, p, 0]]); expect(bars(done)).toEqual([plus ? [r, p, 0] : [a, p, b]]); }
-  }
-  seen(kinds, 'addBars', 'addNums');
-  expect([...keys].some((k) => / = (\d+)\/\1 or 1$/.test(k))).toBe(true);
-});
-
 test('each question type gets every sort of question', () => {
   for (let seed = 1; seed < 20; seed++) {
-    const sorts = (code: string, sortOf: (i: any) => string) => {
+    const sorts = (code: string, many: number, sortOf: (i: any) => string) => {
       const found = new Set(itemsOf(make(code, { level: 'harder', seed, count: 30, pages: 4 })).map((x) => `${x.kind} ${sortOf(x.item)}`));
-      expect(found.size, `${code} ${[...found]}`).toBe(4);
+      expect(found.size, `${code} ${[...found]}`).toBe(many);
     };
-    sorts('M34', (i) => i.sign);
-    sorts('M33', (i) => (i.a.parts === i.b.parts ? 'parts' : 'top'));
+    // + and −, and with three fractions all four pairs of them.
+    sorts('M34', 12, (i) => i.signs.join(''));
+    sorts('M33', 4, (i) => (i.a.parts === i.b.parts ? 'parts' : 'top'));
   }
 });
 

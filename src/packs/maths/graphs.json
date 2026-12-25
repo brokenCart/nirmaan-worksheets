@@ -1,0 +1,15 @@
+{
+  "boards": [
+    {"id": "fruits", "title": "किसे कौन-सा फल पसंद है?", "reviewed": false, "things": [{"id": "aam", "hi": "आम", "than": "आम"}, {"id": "seb", "hi": "सेब", "than": "सेब"}, {"id": "kela", "hi": "केला", "than": "केले"}, {"id": "anar", "hi": "अनार", "than": "अनार"}, {"id": "tarbooz", "hi": "तरबूज", "than": "तरबूज"}]},
+    {"id": "toys", "title": "किसे कौन-सा खिलौना पसंद है?", "reviewed": false, "things": [{"id": "gend", "hi": "गेंद", "than": "गेंद"}, {"id": "patang", "hi": "पतंग", "than": "पतंग"}, {"id": "lattu", "hi": "लट्टू", "than": "लट्टू"}, {"id": "gubbara", "hi": "गुब्बारा", "than": "गुब्बारे"}, {"id": "dhol", "hi": "ढोल", "than": "ढोल"}]},
+    {"id": "animals", "title": "किसे कौन-सा जानवर पसंद है?", "reviewed": false, "things": [{"id": "khargosh", "hi": "खरगोश", "than": "खरगोश"}, {"id": "machhli", "hi": "मछली", "than": "मछली"}, {"id": "titli", "hi": "तितली", "than": "तितली"}, {"id": "ullu", "hi": "उल्लू", "than": "उल्लू"}, {"id": "saanp", "hi": "साँप", "than": "साँप"}]}
+  ],
+  "asks": [
+    {"id": "one", "ask": "read", "find": "x", "text": "कितने बच्चों को {x} पसंद है?", "reviewed": false},
+    {"id": "most", "ask": "most", "find": "most", "text": "सबसे ज्यादा बच्चों को क्या पसंद है?", "reviewed": false},
+    {"id": "least", "ask": "most", "find": "least", "text": "सबसे कम बच्चों को क्या पसंद है?", "reviewed": false},
+    {"id": "gap", "ask": "gap", "find": "x-y", "text": "{than} से कितने ज्यादा बच्चों को {x} पसंद है?", "reviewed": false},
+    {"id": "both", "ask": "sum", "find": "x+y", "text": "{x} और {y} पसंद करने वाले कुल कितने बच्चे हैं?", "reviewed": false},
+    {"id": "all", "ask": "sum", "find": "all", "text": "सब मिलाकर कितने बच्चे हैं?", "reviewed": false}
+  ]
+}

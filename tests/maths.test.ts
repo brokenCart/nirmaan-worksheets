@@ -32,7 +32,13 @@ const NOT_SUMS = ['count', 'countPick', 'draw', 'more', 'trace', 'gaps', 'around
   // Checked in everyday.test.ts.
   'split5', 'build5', 'expand5', 'worth5', 'commas', 'moneyCount', 'moneyPick', 'moneyMake', 'clockRead', 'clockDraw', 'howLong', 'fracName', 'fracShade', 'fracOf',
   // Checked in patterns.test.ts.
-  'equalBars', 'equalNums', 'biggerBars', 'biggerNums', 'addBars', 'addNums', 'shapeNext', 'shapePick', 'shapeGap', 'numNext', 'numGap', 'numRule'];
+  'equalBars', 'equalNums', 'biggerBars', 'biggerNums', 'shapeNext', 'shapePick', 'shapeGap', 'numNext', 'numGap', 'numRule',
+  // Checked in measures.test.ts.
+  'rulerRead', 'rulerDraw', 'unitPick', 'unitDown', 'unitUp', 'unitMixed', 'unitSplit', 'unitBigger',
+  // Checked in fractions.test.ts.
+  'addBars', 'addNums', 'unlikeSteps', 'unlikeNums', 'decName', 'decWrite', 'decSplit', 'decBigger', 'decColumn', 'decSum', 'pctName', 'pctFrac', 'pctOf',
+  // Checked in factors.test.ts and shapes.test.ts.
+  'multiplesOf', 'factorsOf', 'multiplePick', 'primePick', 'hcf', 'lcm', 'nameShape', 'countSides', 'angleName', 'angleRead', 'angleDraw', 'rimSquares', 'rimSides', 'areaSquares', 'areaSides', 'graph'];
 const sheets = [...everySheet('M', 40)].filter((s) => !s.stream.blocked);
 
 describe('maths answers', () => {

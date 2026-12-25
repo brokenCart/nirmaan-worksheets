@@ -14,6 +14,11 @@ for (const [name, pack] of [['Hindi', 'hindi'], ['Maths', 'maths']]) {
 }
 add('Word problem templates', 'maths/templates.json', open(read('maths/templates')).map((t) => `${t.id}: ${t.text}`));
 add('Shop price list questions', 'maths/shop.json', open(read('maths/shop')).map((t) => `${t.id}: ${t.text}`));
+add('Things to choose a unit for', 'maths/measures.json', open(read('maths/measures')).map((m) => `${m.text}: ${m.unit} (wrong choices: ${m.wrong.join(', ')})`));
+add('Names of shapes and angles', 'maths/shapes.json', open(read('maths/shapes')).map((s) => `${s.hi} (${s.en})`));
+const graphs = read('maths/graphs');
+add('Graphs: titles, and names with how they are written before से', 'maths/graphs.json', open(graphs.boards).map((b) => `**${b.title}** ${b.things.map((t: any) => `${t.hi} (${t.than} से)`).join(', ')}`));
+add('Graphs: questions', 'maths/graphs.json', open(graphs.asks).map((a) => `${a.id}: ${a.text}`));
 add('Nouns in word problems (one, many, before के/में, one before के/में, gender)', 'maths/word-parts.json',
   open(Object.values(parts.things)).map((t) => `${t.sg}, ${t.pl}, ${t.ob}, ${t.os}, ${t.g === 'f' ? 'feminine' : 'masculine'} (${t.en})`));
 add('Names and family words in word problems', 'maths/word-parts.json',
@@ -41,7 +46,7 @@ add('Number names', 'hindi/numbers.json', open(read('hindi/numbers')).map((n) =>
 add('Pictures for letters', 'hindi/letters.json', open(letters.pictures).map((p) => `${p.letter}: ${p.hi} (${p.en})`));
 add('Words', 'hindi/words.json', open(read('hindi/words')).map((w) => `${w.hi} (${w.en})`));
 
-const COMPACT = ['Number names', 'Words', 'Pictures for letters', 'Names and family words in word problems', 'Opposites', 'Masculine and feminine pairs', 'One and many', 'Nouns with मेरा or मेरी'];
+const COMPACT = ['Names of shapes and angles', 'Number names', 'Words', 'Pictures for letters', 'Names and family words in word problems', 'Opposites', 'Masculine and feminine pairs', 'One and many', 'Nouns with मेरा or मेरी'];
 const total = sections.reduce((n, [, , l]) => n + l.length, 0);
 writeFileSync(new URL('../REVIEW.md', import.meta.url), `# Hindi to review
 

@@ -357,6 +357,94 @@
 .page .ruleline .seq { gap: 1mm; }
 .page .ruleline .wide { width: 30mm; height: 17mm; border-width: .7mm; }
 
+/* Measuring */
+.page .withruler { display: flex; align-items: center; justify-content: space-between; gap: 2mm; }
+.page .ruler { flex: none; width: 108mm; height: 28mm; stroke-width: .35; }
+.page .ruler text { font-size: 4.6px; text-anchor: middle; fill: #000; stroke: none; }
+.page .ruler .notches { stroke-width: .25; }
+.page .ruler .strip { stroke-width: .6; }
+.page .ruler .ends { stroke-dasharray: .1 1.1; }
+.page .ruler .drawnline { stroke-width: .9; }
+.page .withruler .sum .box { width: 13mm; height: 13.5mm; }
+.page .withruler .sum small { margin: 0 1mm; }
+.page .unitpick { display: flex; align-items: center; justify-content: space-between; font-size: 7.4mm; line-height: 1.3; }
+.page .unitsto { flex: none; display: flex; gap: 3mm; }
+.page .unitsto .pickme { width: 25mm; height: 12mm; padding: 0; }
+.page .inunits { font-size: 8.4mm; }
+.page .inunits .box { height: 13mm; font-size: 8mm; }
+.page .inunits .box.giant { width: 29mm; }
+.page .inunits small { margin: 0 1.2mm; }
+/* 2 kg 350 g: the second amount stands clear of the first. */
+.page .inunits small + b, .page .inunits small + .box, .page .withruler small + b, .page .withruler small + .box { margin-left: 1.8mm; }
+.page .inunits .mark { width: 12mm; height: 12mm; margin: 0 1mm; }
+
+/* Three fractions in one sum, side by side with another. */
+.page .trio { gap: 1.6mm; font-size: 8.4mm; }
+.page .trio .fraction, .page .trio .fraction .box { font-size: 7.6mm; }
+.page .trio .fraction > span { padding: 1mm .6mm .3mm; }
+.page .trio .fraction .box { width: 12.5mm; height: 12mm; }
+.page .trio .fraction > span + span:has(.box) { padding-top: 1mm; }
+.page .hatchlines { stroke-width: .7; }
+.page .hatched { stroke-width: .7; }
+
+/* Factors and multiples */
+.page .findall { display: flex; align-items: center; gap: 6mm; font-size: 9.5mm; line-height: 1; }
+.page .findall b { flex: none; font-weight: 400; min-width: 14mm; }
+.page .findall > span { flex: 1; display: flex; justify-content: space-between; }
+.page .findall .box { width: 24mm; height: 14mm; }
+.page .writehere { min-height: 12mm; border-bottom: .3mm solid; font-size: 7.4mm; line-height: 12mm; }
+
+/* Room for working under each. */
+.page .sharing { gap: 4mm; }
+
+/* Decimals and percentages */
+.page .hundred { flex: none; width: 31mm; height: 31mm; stroke-width: .9; }
+.page .portion:not(:has(.things)):has(.hundred) { max-width: 66mm; }
+.page .hundred .hatchlines { stroke-width: 1.1; }
+.page .fraction .box.wide { width: 18mm; }
+.page .pointed, .page .pointed .under { grid-template-columns: var(--tracks); }
+.page .sum.packed { font-size: 8.6mm; }
+.page .sum.packed .box.wide { width: 20mm; height: 14mm; font-size: 8.4mm; }
+
+/* Shapes */
+.page .naming { display: flex; align-items: center; gap: 8mm; }
+.page .outline { flex: none; width: 27mm; height: 27mm; stroke-width: 1.7; }
+.page .behind { stroke-dasharray: 1.5 3; }
+.page .namesto { flex: 1; display: flex; justify-content: space-between; font-size: 7mm; line-height: 1.3; white-space: nowrap; }
+.page .namesto .pickme { min-width: 32mm; height: 13mm; }
+.page .sidesof { display: grid; grid-template-columns: auto auto; align-items: center; gap: 1.5mm 3mm; font-size: 6.4mm; line-height: 1.3; }
+.page .sidesof .box { width: 13mm; height: 12.5mm; font-size: 8.5mm; }
+.page .corner { flex: none; width: 40mm; height: 32mm; stroke-width: 1.1; }
+.page .between { stroke-width: .6; }
+.page .measured { display: grid; justify-items: center; gap: 1.5mm; width: 74mm; }
+.page .measured .sum .box { height: 13.5mm; }
+.page .protractor { width: 74mm; height: 41mm; stroke-width: .35; }
+.page .protractor text { font-size: 3.4px; text-anchor: middle; fill: #000; stroke: #fff; stroke-width: 1; paint-order: stroke; }
+.page .protractor .inner { font-size: 2.8px; }
+.page .protractor .notches { stroke-width: .25; }
+.page .protractor .arms { stroke-width: 1; }
+.page .protractor circle { fill: #000; }
+.page .figureon { width: 74mm; height: 38mm; stroke-width: .9; }
+.page .figureon text { font-size: 5.6px; fill: #000; stroke: none; }
+.page .squares { stroke-width: .2; }
+.page .upright { stroke-width: .5; stroke-dasharray: 1.4 1.6; }
+
+/* Graphs */
+.page .graphbox { flex: none; height: 95mm; margin-top: 4mm; border: .5mm solid; padding: 2.5mm 4mm; display: flex; flex-direction: column; align-items: center; }
+.page .graphbox h2 { font-size: 6.6mm; font-weight: 600; line-height: 1.5; }
+.page .graph { width: 172mm; height: 78mm; stroke-width: .6; }
+.page .graph text { font-size: 6px; text-anchor: middle; fill: #000; stroke: none; }
+.page .graph .step { font-size: 5px; text-anchor: end; }
+.page .gridlines { stroke-width: .15; }
+.page .faces { flex: 1; align-self: stretch; display: grid; grid-template-columns: 30mm 1fr; align-items: center; font-size: 6.8mm; line-height: 1.4; }
+.page .faces span { display: flex; gap: 3.5mm; height: 100%; align-items: center; border-left: .5mm solid; padding-left: 4mm; }
+.page .face { flex: none; width: 11.5mm; height: 11.5mm; stroke-width: 1.4; }
+.page .faceis { display: flex; align-items: center; gap: 2mm; align-self: flex-end; font-size: 6.4mm; line-height: 1.4; }
+.page .faceis .face { width: 9mm; height: 9mm; }
+.page .askgraph { display: grid; grid-template-columns: 1fr 42mm; align-items: center; gap: 4mm; }
+.page .askgraph p { font-size: 6.4mm; line-height: 1.4; }
+.page .askgraph .writehere { text-align: center; }
+
 /* Word problems */
 .page .story { font-size: 6.3mm; line-height: 1.6; }
 .page .story s { position: relative; text-decoration: none; }

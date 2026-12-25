@@ -38,10 +38,12 @@ Everything a sheet says is JSON in `src/packs/<subject>/`.
 | Opposites, masculine and feminine, one and many | `hindi/pairs.json` | `npm run tag`, `npm test` |
 | Which words have a drawing | `hindi/word-pictures.json`, `src/sheet/drawings.ts` | `npm test` |
 | Word problems, price list questions | `maths/templates.json`, `maths/shop.json` | `npm test` |
+| Things to choose a unit for | `maths/measures.json` | `npm test` |
+| Names of shapes and angles, graphs and the questions about them | `maths/shapes.json`, `maths/graphs.json` | `npm test` |
 | Nouns with their usual prices, names | `maths/word-parts.json` | `npm test` |
 | Letters to tick, letter pictures | `hindi/letters.json` | `npm test` |
 
-Topics are listed under headings such as Matras or Money and time. These are `areas` in the pack's `index.ts`, and `area` in `skills.json` says which one a skill is under. There can be as many as are needed. Under each heading, skills are listed easiest first. A skill can move to another heading at any time, because its `code` says nothing about headings. A new skill takes the next free number in its subject (`H29`, `M37`), wherever it goes in the list. In Hindi there are two sets of ticked letters, listed in `taught.ticks`, and `ticks` in `skills.json` says which one a skill uses. Phones save ticks under the set's `id`, so never change it.
+Topics are listed under headings such as Matras or Money and time. These are `areas` in the pack's `index.ts`, and `area` in `skills.json` says which one a skill is under. There can be as many as are needed. Under each heading, skills are listed easiest first. A skill can move to another heading at any time, because its `code` says nothing about headings. A new skill takes the next free number in its subject (`H29`, `M51`), wherever it goes in the list. In Hindi there are two sets of ticked letters, listed in `taught.ticks`, and `ticks` in `skills.json` says which one a skill uses. Phones save ticks under the set's `id`, so never change it.
 
 In `skills.json`, `also` has other words people may search for a skill by, such as "plus" and "jod" for adding. They are never shown. `kinds` lists the question types a skill offers, and `settings` lists its other settings: a `range` of numbers, `one` choice or `many`. `easier` and `harder` are only starting values. A range with `follows` (the answers to a sum) is worked out again, by a rule in the pack's `index.ts`, whenever the settings it follows change. All sums and answers are made by code from these settings.
 

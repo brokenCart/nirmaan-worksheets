@@ -1,10 +1,20 @@
 import type { Ctx, KindSpec, Stream, SubjectPack, Values } from '../../core/types.ts';
 import { clock } from './clock.ts';
+import { decimalViews } from './decimal-views.ts';
+import { decimals, decimalSums, percents } from './decimals.ts';
 import { everydayViews } from './everyday-views.ts';
 import { factStream } from './facts.ts';
+import { factorViews } from './factor-views.ts';
+import { factors, sharedFactors } from './factors.ts';
 import { fractionViews } from './fraction-views.ts';
-import { addFractions, compareFractions, equalFractions, fractions } from './fractions.ts';
+import { addFractions, compareFractions, equalFractions, fractions, unlikeFractions } from './fractions.ts';
+import { geometryViews } from './geometry-views.ts';
+import { angles, figures, namedShapes } from './geometry.ts';
+import { graphViews } from './graph-views.ts';
+import { graph } from './graphs.ts';
 import kinds from './kinds.json';
+import { measureViews } from './measure-views.ts';
+import { changeUnits, chooseUnit, ruler } from './measures.ts';
 import { money } from './money.ts';
 import { compare, count, numbers, places, share, tens } from './numbers.ts';
 import { order } from './order.ts';
@@ -29,11 +39,12 @@ const pack: SubjectPack = {
   name: { en: 'Maths', hi: 'गणित' },
   areas: [
     { id: 'numbers', name: 'Numbers' }, { id: 'patterns', name: 'Patterns' }, { id: 'add', name: 'Add and subtract' }, { id: 'multiply', name: 'Multiply and divide' },
-    { id: 'fractions', name: 'Fractions' }, { id: 'daily', name: 'Money and time' }, { id: 'stories', name: 'Word problems' },
+    { id: 'fractions', name: 'Fractions and decimals' }, { id: 'daily', name: 'Money and time' }, { id: 'measuring', name: 'Measuring' },
+    { id: 'shapes', name: 'Shapes' }, { id: 'graphs', name: 'Graphs' }, { id: 'stories', name: 'Word problems' },
   ],
   skills: skills as unknown as SubjectPack['skills'],
   kinds: kinds as Record<string, KindSpec>,
-  views: { ...views, ...everydayViews, ...fractionViews, ...patternViews },
+  views: { ...views, ...everydayViews, ...fractionViews, ...patternViews, ...measureViews, ...factorViews, ...decimalViews, ...geometryViews, ...graphViews },
   rules: {
     /** Every answer the chosen numbers can make. A third number comes from the same range as the second. */
     sum(v: Values) {
@@ -42,6 +53,8 @@ const pack: SubjectPack = {
     },
   },
   generators: { count, numbers: telling(numbers), tens, compare: telling(compare), share, add: telling(factStream('+')), sub: telling(factStream('-')), mul: telling(factStream('*')), div: telling(factStream('/')), stories, shop, order: telling(order), places, money: telling(money), clock, fractions: telling(fractions),
-    equalFractions: telling(equalFractions), compareFractions: telling(compareFractions), addFractions: telling(addFractions), shapePatterns, numberPatterns: telling(numberPatterns) },
+    equalFractions: telling(equalFractions), compareFractions: telling(compareFractions), addFractions: telling(addFractions), shapePatterns, numberPatterns: telling(numberPatterns), ruler, chooseUnit, changeUnits,
+    unlikeFractions: telling(unlikeFractions), factors: telling(factors), sharedFactors: telling(sharedFactors), decimals: telling(decimals), decimalSums: telling(decimalSums), percents: telling(percents),
+    namedShapes: telling(namedShapes), angles, figures: telling(figures), graph },
 };
 export default pack;

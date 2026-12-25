@@ -2,6 +2,7 @@
 import { lineUp } from '../../core/stream.ts';
 import type { Ctx, Item, Stream } from '../../core/types.ts';
 import { COUNTABLE, range } from './facts.ts';
+import { hcf, lcm } from './factors.ts';
 import { base, rounds } from './numbers.ts';
 
 export type Shape = 'bar' | 'pie' | 'rows';
@@ -30,8 +31,8 @@ export function fractions(ctx: Ctx): Stream {
 }
 
 export interface Fraction { top: number; parts: number }
-/** Two fractions: equal ones, ones to compare, or ones to add or take away. */
-export interface TwoFractions extends Item { a: Fraction; b: Fraction; sign?: '+' | '-'; gap?: 'top' | 'parts' }
+/** Two fractions: equal ones, or ones to compare. */
+export interface TwoFractions extends Item { a: Fraction; b: Fraction; gap?: 'top' | 'parts' }
 
 /** More parts than this are too thin to shade. */
 const THINNEST = 12;
@@ -39,7 +40,7 @@ const below = (parts: number): Fraction[] => range(1, parts - 1).map((top) => ({
 const name = ({ top, parts }: Fraction) => `${top}/${parts}`;
 
 /** Takes from each list in turn. Each kind of question has turns of its own, or one kind could get all the adding and another all the taking away. */
-function inTurn<T>(lines: T[][]): (kind: string) => T | undefined {
+function inTurn<T>(lines: { pop(): T | undefined }[]): (kind: string) => T | undefined {
   const turns: Record<string, number> = {};
   return (kind) => {
     for (let tries = 0; tries < lines.length; tries++) {
@@ -84,15 +85,82 @@ export function compareFractions(ctx: Ctx): Stream {
   });
 }
 
-/** With the same number of parts, and never more than one whole. */
+export type Sign = '+' | '-';
+/** Two or three fractions. The first sign stands between the first two. */
+export interface FractionSum extends Item { terms: Fraction[]; signs: Sign[] }
+
+/** The answer, over the smallest bottom number they all go into. */
+export function sumOf({ terms, signs }: Pick<FractionSum, 'terms' | 'signs'>): Fraction {
+  const parts = lcm(terms.map((t) => t.parts));
+  return { top: terms.reduce((n, t, i) => n + (i && signs[i - 1] === '-' ? -1 : 1) * t.top * (parts / t.parts), 0), parts };
+}
+/** Never less than nothing on the way: a child who works from left to right must always be able to go on. */
+const workable = (terms: Fraction[], signs: Sign[]) => signs.every((_, i) => sumOf({ terms: terms.slice(0, i + 2), signs }).top > 0);
+const shaded = (terms: Fraction[], signs: Sign[]) => terms.reduce((n, t, i) => n + (i && signs[i - 1] === '-' ? 0 : t.top), 0);
+
+/** Every way to put the chosen signs between them. Two and three take turns when both are wanted. */
+function signTurns(ctx: Ctx): Sign[][] {
+  const ops = ctx.many('ops') as Sign[];
+  const two = ops.map((a) => [a]);
+  // A plus and a minus in one sum comes first, as that is what three fractions are most useful for.
+  const three = [...ops.flatMap((a) => ops.filter((b) => b !== a).map((b) => [a, b])), ...ops.map((a) => [a, a])];
+  const terms = ctx.one('terms');
+  return terms === '2' ? two : terms === '3' ? three : three.flatMap((t, i) => [two[i % two.length], t]);
+}
+/** The same for 1/5 + 2/5 and 2/5 + 1/5, and wherever the one taken away stands. */
+const sumKey = (terms: Fraction[], signs: Sign[]) => ['+', '-'].map((sign) => terms.filter((_, i) => (i ? signs[i - 1] : '+') === sign).map(name).sort()).join('-');
+
+/** All with the same number of parts. */
 export function addFractions(ctx: Ctx): Stream {
   const rng = ctx.rng('addFractions');
-  const pairs = ctx.many('parts').map(Number).flatMap((parts) => below(parts).flatMap((a) => below(parts).map((b) => ({ a, b }))));
-  const lines = ctx.many('ops').map((sign) => rng.shuffle(pairs.filter(({ a, b }) => (sign === '+' ? a.top + b.top <= a.parts : a.top > b.top)).map((f) => ({ ...f, sign: sign as '+' | '-' }))));
-  const next = inTurn(lines);
-  return lineUp(ctx, (kind): TwoFractions | undefined => {
-    const f = next(kind);
-    // 1/5 + 2/5 and 2/5 + 1/5 are the same question.
-    return f && { ...base(kind, `${f.sign}${f.a.parts}:${f.sign === '+' ? [f.a.top, f.b.top].sort((x, y) => x - y) : [f.a.top, f.b.top]}`), ...f };
+  const upToOne = ctx.one('most') === 'one';
+  const lists = new Map<string, FractionSum['terms'][]>();
+  const turnsFor = (bars: boolean) => inTurn(signTurns(ctx).map((signs) => {
+    const id = `${bars}${signs}`;
+    if (!lists.has(id)) {
+      lists.set(id, rng.shuffle(ctx.many('parts').map(Number).flatMap((parts) => {
+        const one = below(parts);
+        const sums = signs.reduce((all: Fraction[][], _) => all.flatMap((t) => one.map((f) => [...t, f])), one.map((f) => [f]));
+        // One bar is all there is to shade.
+        return sums.filter((terms) => workable(terms, signs) && (bars ? shaded(terms, signs) <= parts : !upToOne || sumOf({ terms, signs }).top <= parts));
+      })));
+    }
+    return { signs, left: lists.get(id)! };
+  }).map(({ signs, left }) => ({ pop: () => { const terms = left.pop(); return terms && { terms, signs }; } })));
+  const next: Record<string, (kind: string) => Pick<FractionSum, 'terms' | 'signs'> | undefined> = { addBars: turnsFor(true), addNums: turnsFor(false) };
+  return lineUp(ctx, (kind): FractionSum | undefined => {
+    const f = next[kind](kind);
+    return f && { ...base(kind, sumKey(f.terms, f.signs)), ...f };
+  });
+}
+
+/** More than this is too much for one line of a sheet. */
+const MOST_PARTS = 60;
+
+/** With bottom numbers that have to be made the same first. */
+export function unlikeFractions(ctx: Ctx): Stream {
+  const rng = ctx.rng('unlikeFractions');
+  const into = ctx.one('like') === 'into';
+  const upToOne = ctx.one('most') === 'one';
+  const simplest = range(...ctx.range('parts')).flatMap(below).filter((f) => hcf([f.top, f.parts]) === 1);
+  const turns = signTurns(ctx);
+  const at: Record<string, number> = {};
+  const find = (signs: Sign[]): Fraction[] | undefined => {
+    for (let tries = 0; tries < 150 && simplest.length; tries++) {
+      const terms = range(0, signs.length).map(() => rng.one(simplest));
+      const parts = terms.map((t) => t.parts);
+      const { top, parts: common } = sumOf({ terms, signs });
+      if (new Set(parts).size < 2 || common > MOST_PARTS || (into && common !== Math.max(...parts))) continue;
+      if (workable(terms, signs) && (!upToOne || top <= common)) return terms;
+    }
+    return undefined;
+  };
+  return lineUp(ctx, (kind): FractionSum | undefined => {
+    for (let tries = 0; tries < turns.length; tries++) {
+      const signs = turns[at[kind] = ((at[kind] ?? -1) + 1) % turns.length];
+      const terms = find(signs);
+      if (terms) return { ...base(kind, sumKey(terms, signs)), terms, signs };
+    }
+    return undefined;
   });
 }

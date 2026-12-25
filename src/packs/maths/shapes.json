@@ -1,0 +1,16 @@
+[
+  {"id": "circle", "what": "flat", "hi": "वृत्त", "en": "circle", "sides": 0, "reviewed": false},
+  {"id": "triangle", "what": "flat", "hi": "त्रिभुज", "en": "triangle", "sides": 3, "reviewed": false},
+  {"id": "square", "what": "flat", "hi": "वर्ग", "en": "square", "sides": 4, "reviewed": false},
+  {"id": "rectangle", "what": "flat", "hi": "आयत", "en": "rectangle", "sides": 4, "reviewed": false},
+  {"id": "pentagon", "what": "flat", "hi": "पंचभुज", "en": "pentagon", "sides": 5, "reviewed": false},
+  {"id": "hexagon", "what": "flat", "hi": "षट्भुज", "en": "hexagon", "sides": 6, "reviewed": false},
+  {"id": "cube", "what": "solid", "hi": "घन", "en": "cube", "sides": 0, "reviewed": false},
+  {"id": "cuboid", "what": "solid", "hi": "घनाभ", "en": "cuboid", "sides": 0, "reviewed": false},
+  {"id": "sphere", "what": "solid", "hi": "गोला", "en": "sphere", "sides": 0, "reviewed": false},
+  {"id": "cylinder", "what": "solid", "hi": "बेलन", "en": "cylinder", "sides": 0, "reviewed": false},
+  {"id": "cone", "what": "solid", "hi": "शंकु", "en": "cone", "sides": 0, "reviewed": false},
+  {"id": "acute", "what": "angle", "hi": "न्यून कोण", "en": "acute angle", "sides": 0, "reviewed": false},
+  {"id": "right", "what": "angle", "hi": "समकोण", "en": "right angle", "sides": 0, "reviewed": false},
+  {"id": "obtuse", "what": "angle", "hi": "अधिक कोण", "en": "obtuse angle", "sides": 0, "reviewed": false}
+]

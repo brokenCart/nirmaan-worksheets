@@ -27,7 +27,7 @@ const sumLine = (i: FactItem, f: Fmt, solved: boolean) => {
   return `<div class="sum">${nums.map(put).join(op(SIGN[o]))}${op('=')}${put(r, nums.length)}${rem !== undefined && i.kind === 'result' ? `<small>${LEFT}</small>${box(solved ? f.n(rem) : '')}` : ''}</div>`;
 };
 /** A wider box for a bigger answer, by hundreds only, so its size gives nothing away. */
-const size = (n: number) => (n >= 10000 ? 'giant' : n >= 1000 ? 'huge' : n >= 100 ? 'wide' : '');
+export const size = (n: number) => (n >= 10000 ? 'giant' : n >= 1000 ? 'huge' : n >= 100 ? 'wide' : '');
 const factAnswer = (i: FactItem, f: Fmt) => {
   // The sheet has a box for what is left over, so the key fills it in even when that is 0.
   const none = i.fact.rem === 0 && ['result', 'longDiv'].includes(i.kind) ? `, ${LEFT} ${f.n(0)}` : '';
