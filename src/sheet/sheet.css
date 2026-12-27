@@ -508,6 +508,76 @@
 .page .monthbox th { height: 8mm; font-size: 5.4mm; font-weight: 600; line-height: 1; }
 .page .monthbox td { height: 9mm; border: .25mm solid; font-size: 6.6mm; line-height: 1; padding: .5mm 0 0; }
 
+/* Questions in the short form of maths */
+.page .asked { display: grid; gap: 1.5mm; }
+.page .asked.beside { display: flex; align-items: center; gap: 5mm; }
+.page .asked.beside .askedof { flex: 1; min-width: 0; }
+.page .asked.beside .rings { column-gap: 1.5mm; }
+/* The lines are drawn after the number, where there is room for them. */
+.page [data-kind='tallyDraw'] .drawn { order: 1; }
+.page [data-kind='tallyDraw'] .asked.beside .askedof { flex: none; min-width: 14mm; }
+.page [data-kind='construct'] li { align-items: start; }
+.page .asked table { justify-self: start; }
+.page .askedof { display: grid; gap: 1mm; }
+.page .asked.row .askedof { display: flex; align-items: center; justify-content: space-between; gap: 5mm; }
+.page .saying { font-size: 6.6mm; line-height: 1.45; }
+.page .mathline { font-size: 8.4mm; line-height: 1.35; white-space: pre; }
+.page .mathline small { font-size: 5.8mm; }
+.page .mathline .box, .page .saying .box { width: 13mm; height: 12.5mm; font-size: 8mm; }
+.page .mathline .box.wide { width: 18mm; }
+.page .mathline .box.huge { width: 24mm; font-size: 7.6mm; }
+.page .mathline .box + .fraction { margin-left: 1mm; }
+.page .mathline .box.giant { width: 36mm; }
+.page .towrite { display: flex; align-items: center; }
+.page .towrite > span:first-child { flex: none; }
+.page .fillin { flex: 1; min-width: 0; height: 12mm; border-bottom: .3mm solid; line-height: 11.5mm; }
+.page .rings { display: flex; flex-wrap: wrap; align-items: center; gap: 1mm 3mm; font-size: 6.6mm; line-height: 1.2; }
+.page .rings .pickme { min-width: 11mm; height: 11mm; padding: 0 2.5mm; white-space: nowrap; }
+.page .asked.row .rings { flex: none; }
+.page sup { font-size: .62em; line-height: 0; vertical-align: baseline; position: relative; top: -.55em; }
+.page .mathline sup .box { width: 9mm; height: 8.5mm; font-size: 5.6mm; }
+.page .mathline sup .box.wide { width: 12mm; }
+.page .mathline .fraction { vertical-align: middle; font-size: .88em; }
+.page .mathline .fraction .box { width: 12mm; height: 11mm; font-size: 7.4mm; }
+.page .mathline .fraction .box.wide { width: 16mm; }
+.page .mathline .fraction .box.huge { width: 21mm; }
+.page .rings .fraction, .page .saying .fraction, .page .fillin .fraction { vertical-align: middle; font-size: .78em; }
+.page .fillin .fraction > span, .page .rings .fraction > span { padding: .8mm 1mm .2mm; }
+.page .mathline .mark { display: inline-grid; width: 12mm; height: 12mm; vertical-align: middle; margin: 0 1.5mm; }
+.page .root { position: relative; display: inline-block; padding: .06em .12em 0 .62em; }
+.page .root > span { display: inline-block; border-top: .45mm solid; padding: .06em .1em 0; }
+.page .root > svg { position: absolute; left: 0; top: .06em; width: .64em; height: calc(100% - .06em); }
+.page .root > svg path, .page .pi path { vector-effect: non-scaling-stroke; stroke-width: .45mm; }
+.page .rootof { margin-right: -.55em; z-index: 1; }
+.page .pi { width: .6em; height: .55em; }
+
+/* Drawings for geometry, solids and graphs. They are in mm. */
+.page .drawn { flex: none; display: block; max-width: 100%; stroke-width: .5; }
+.page .drawn text { font-size: 5px; fill: #000; stroke: none; }
+.page .drawn .thin { stroke-width: .3; }
+.page .drawn .dotted { stroke-width: .5; stroke-dasharray: 1.6 1.4; }
+.page .drawn .heavy { stroke-width: 1.1; }
+.page .drawn .inked { fill: #000; stroke: none; }
+.page .drawn .none { stroke: none; }
+.page .drawn .squares { stroke-width: .15; }
+.page .drawn.plane text { font-size: 4px; }
+.page .drawn.tree text { font-size: 6px; }
+.page .drawn.tally { stroke-width: .7; }
+.page .chartbox { height: 104mm; }
+.page .chartbox .drawn text { font-size: 4.6px; }
+.page .keyto { display: flex; align-items: center; justify-content: center; gap: 2mm; font-size: 5mm; line-height: 1.4; }
+.page .keyto > span { width: 8mm; height: 4.6mm; border: .4mm solid; }
+.page .keyto .drawn { margin-left: 6mm; }
+.page .under-chart { font-size: 5mm; line-height: 1.4; }
+.page .lostsum { display: grid; grid-template-columns: 9mm repeat(var(--w), 11.5mm); align-items: center; justify-items: center; gap: .8mm; width: max-content; font-size: 9mm; line-height: 1; }
+.page .lostsum i { font-style: normal; }
+.page .lostsum .box { width: 11mm; height: 11.5mm; font-size: 8.4mm; }
+.page .lostsum hr { grid-column: 1 / -1; width: 100%; margin: 0; border: 0; border-top: .5mm solid; }
+.page .magicsquare, .page .varytable, .page .tallytable { border-collapse: collapse; font-size: 7mm; line-height: 1; text-align: center; }
+.page .magicsquare td { width: 13.5mm; height: 13.5mm; border: .4mm solid; }
+.page .varytable td { width: 24mm; height: 11.5mm; border: .35mm solid; }
+.page .tallytable td { width: 22mm; height: 11.5mm; border: .35mm solid; }
+
 /* Word problems */
 .page .story { font-size: 6.3mm; line-height: 1.6; }
 .page .story s { position: relative; text-decoration: none; }

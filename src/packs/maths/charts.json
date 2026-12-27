@@ -1,0 +1,36 @@
+{
+  "lines": [
+    {"id": "heat", "title": "एक दिन का तापमान", "what": "तापमान", "unit": "डिग्री", "scale": 5, "at": ["सुबह 6", "सुबह 9", "दोपहर 12", "दोपहर 3", "शाम 6"], "reviewed": false},
+    {"id": "sales", "title": "एक दुकान की बिक्री", "what": "बिक्री", "unit": "रुपये", "scale": 100, "at": ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार"], "reviewed": false},
+    {"id": "rain", "title": "कुछ महीनों की बारिश", "what": "बारिश", "unit": "मिमी", "scale": 20, "at": ["जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर"], "reviewed": false}
+  ],
+  "groups": [
+    {"id": "marks", "title": "परीक्षा में बच्चों के अंक", "what": "अंक", "from": 0, "by": 10, "reviewed": false},
+    {"id": "heights", "title": "बच्चों की लंबाई, सेमी में", "what": "लंबाई", "from": 120, "by": 5, "reviewed": false},
+    {"id": "ages", "title": "एक गाँव के लोगों की उम्र", "what": "उम्र", "from": 0, "by": 15, "reviewed": false}
+  ],
+  "asks": [
+    {"look": "pie", "find": "count", "text": "कितने बच्चों को {x} पसंद है?", "reviewed": false},
+    {"look": "pie", "find": "most", "text": "सबसे ज्यादा बच्चों को क्या पसंद है?", "reviewed": false},
+    {"look": "pie", "find": "least", "text": "सबसे कम बच्चों को क्या पसंद है?", "reviewed": false},
+    {"look": "pie", "find": "angle", "text": "{x} वाले हिस्से का केंद्र पर कोण कितना है?", "reviewed": false},
+    {"look": "pie", "find": "gap", "text": "{than} से कितने ज्यादा बच्चों को {x} पसंद है?", "reviewed": false},
+    {"look": "pair", "find": "boys", "text": "कितने लड़कों को {x} पसंद है?", "reviewed": false},
+    {"look": "pair", "find": "girls", "text": "कितनी लड़कियों को {x} पसंद है?", "reviewed": false},
+    {"look": "pair", "find": "both", "text": "{x} कुल कितने बच्चों को पसंद है?", "reviewed": false},
+    {"look": "pair", "find": "who", "text": "{x} ज्यादा किसे पसंद है, लड़कों को या लड़कियों को?", "reviewed": false},
+    {"look": "pair", "find": "boysMost", "text": "सबसे ज्यादा लड़कों को क्या पसंद है?", "reviewed": false},
+    {"look": "pair", "find": "allBoys", "text": "कुल कितने लड़के हैं?", "reviewed": false},
+    {"look": "pair", "find": "allGirls", "text": "कुल कितनी लड़कियाँ हैं?", "reviewed": false},
+    {"look": "line", "find": "value", "text": "{x}: {what} = ?", "reviewed": false},
+    {"look": "line", "find": "highest", "text": "{what} सबसे ज्यादा कब?", "reviewed": false},
+    {"look": "line", "find": "lowest", "text": "{what} सबसे कम कब?", "reviewed": false},
+    {"look": "line", "find": "up", "text": "{a} से {b} तक {what} में कितनी बढ़त हुई?", "reviewed": false},
+    {"look": "line", "find": "down", "text": "{a} से {b} तक {what} में कितनी कमी हुई?", "reviewed": false},
+    {"look": "groups", "find": "group", "text": "{a} से {b} के समूह में कितने हैं?", "reviewed": false},
+    {"look": "groups", "find": "all", "text": "सब मिलाकर कितने हैं?", "reviewed": false},
+    {"look": "groups", "find": "biggest", "text": "सबसे ज्यादा किस समूह में हैं?", "reviewed": false},
+    {"look": "groups", "find": "over", "text": "{a} या उससे ज्यादा {what} वाले कितने हैं?", "reviewed": false},
+    {"look": "groups", "find": "under", "text": "{a} से कम {what} वाले कितने हैं?", "reviewed": false}
+  ]
+}

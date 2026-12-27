@@ -42,6 +42,8 @@ test('factors, multiples and prime numbers', () => {
 test('HCF and LCM', () => {
   const kinds = new Set<string>();
   for (const { kind, asked, done, key, s } of printed('M46')) {
+    // Checked in school.test.ts.
+    if (kind === 'problem') continue;
     kinds.add(kind);
     const say = `${called(s)} ${key}`;
     const [r, ...nums] = numbersIn(key);

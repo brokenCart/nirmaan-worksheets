@@ -19,7 +19,15 @@ add('Names of shapes and angles', 'maths/shapes.json', open(read('maths/shapes')
 const graphs = read('maths/graphs');
 add('Graphs: titles, and names with how they are written before से', 'maths/graphs.json', open(graphs.boards).map((b) => `**${b.title}** ${b.things.map((t: any) => `${t.hi} (${t.than} से)`).join(', ')}`));
 add('Graphs: questions', 'maths/graphs.json', open(graphs.asks).map((a) => `${a.id}: ${a.text}`));
-add('Word problems with fractions, units, rates and trade', 'maths/problems.json', open(read('maths/problems')).map((p) => `${p.id}: ${p.text}${p.unit ? ` (answer in ${p.unit})` : ''}`));
+const facts = read('maths/statements');
+add('Words to turn into expressions (# is the letter, A and B are numbers)', 'maths/statements.json', open(facts.expressions).map((e) => `${e.text}: ${e.sum}`));
+add('True or false: shapes', 'maths/statements.json', open(facts.shapes).map((e) => `${e.text} **${e.right ? 'सही' : 'गलत'}**`));
+add('Direct or inverse proportion', 'maths/statements.json', open(facts.varying).map((e) => `${e.text} **${e.way === 'direct' ? 'प्रत्यक्ष' : 'प्रतिलोम'}**`));
+add('How likely', 'maths/statements.json', open(facts.events).map((e) => `${e.text} **${e.is}**`));
+const charts = read('maths/charts');
+add('Line graphs and histograms: titles and names', 'maths/charts.json', open([...charts.lines, ...charts.groups]).map((c) => `**${c.title}** ${[c.what, c.unit, ...(c.at ?? [])].filter(Boolean).join(', ')}`));
+add('Charts: questions', 'maths/charts.json', open(charts.asks).map((a) => `${a.look} ${a.find}: ${a.text}`));
+add('Longer word problems: fractions, units, rates, trade, area, equations', 'maths/problems.json', open(read('maths/problems')).map((p) => `${p.id}: ${p.text}${p.unit ? ` (answer in ${p.unit})` : ''}`));
 const calendar = read('maths/calendar');
 if (!calendar.reviewed) add('Days and months', 'maths/calendar.json', [...calendar.days, ...calendar.daysShort, ...calendar.months]);
 add('Calendar questions', 'maths/calendar.json', open(calendar.asks).map((a) => `${a.id}: ${a.text}`));

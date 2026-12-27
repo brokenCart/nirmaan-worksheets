@@ -22,6 +22,9 @@ function some(seed: number): string[] {
   return rng.shuffle(skillCodes).slice(0, rng.int(2, 7));
 }
 
+/** Three to practise, unless its questions are so big that a whole page holds fewer. */
+const enough = ({ skill }: SheetSpec) => Math.min(3, findSkill(skill).skill.count.easier);
+
 describe('sheets with several topics', () => {
   test('it has one label, unless only one topic is left', () => {
     const paper = paperOf(mixed(['M13', 'H06']));
@@ -36,7 +39,7 @@ describe('sheets with several topics', () => {
     const paper = paperOf(mixed(skillCodes));
     expect(performance.now() - from).toBeLessThan(5000);
     expect(paper.topics.length).toBe(skillCodes.length);
-    for (const t of paper.topics) expect(t.spec.picks.length, t.skill.code).toBeGreaterThanOrEqual(3);
+    for (const t of paper.topics) expect(t.spec.picks.length, t.skill.code).toBeGreaterThanOrEqual(enough(t.spec));
     expect([...keyPages(paper).join('').matchAll(/<li>/g)].length).toBe(printed(paper).length);
   });
 
@@ -55,7 +58,7 @@ describe('sheets with several topics', () => {
   });
 
   test('a new sheet gives each topic enough to practise', () => {
-    for (let seed = 1; seed <= 40; seed++) for (const s of mixed(some(seed), { seed })) expect(s.picks.length, s.skill).toBeGreaterThanOrEqual(3);
+    for (let seed = 1; seed <= 40; seed++) for (const s of mixed(some(seed), { seed })) expect(s.picks.length, s.skill).toBeGreaterThanOrEqual(enough(s));
   });
 
   test('topics with the same instruction share its heading', () => {

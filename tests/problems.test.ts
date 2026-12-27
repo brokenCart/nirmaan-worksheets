@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import data from '../src/packs/maths/calendar.json';
 import list from '../src/packs/maths/problems.json';
-import { called, everySheet, itemsOf, make, text } from './helpers.ts';
+import { called, everySheet, itemsOf, make, SCHOOL_ASKS, text } from './helpers.ts';
 
 // Every check reads the printed page, without the generator's own functions.
 function* printed(code: string) {
@@ -54,7 +54,8 @@ test('every word problem is worked out rightly, from the numbers in it', () => {
     expect(text(done), say).toContain(answer);
     expect(key.startsWith(answer), say).toBe(true);
   }
-  expect([...told].sort()).toEqual(list.map((x) => x.id).sort());
+  // The rest are for class 6 and up, and are checked in school.test.ts.
+  expect([...told].sort()).toEqual(list.filter((x) => !SCHOOL_ASKS.includes(x.ask)).map((x) => x.id).sort());
 });
 
 test('word problems: profit is a profit, a loss is a loss, and more workers take less time', () => {

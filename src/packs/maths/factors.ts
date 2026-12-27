@@ -48,12 +48,14 @@ export function factors(ctx: Ctx): Stream {
 /** Bigger than this is a long sum for its own sake. */
 const BIGGEST_LCM = 240;
 
-export function sharedFactors(ctx: Ctx): Stream {
+/** "story" gives word problems, for those who ask for them. */
+export function sharedFactors(ctx: Ctx, story?: () => Item | undefined): Stream {
   const rng = ctx.rng('sharedFactors');
   const [lo, hi] = ctx.range('num');
   const many = Number(ctx.one('terms'));
   const pool = range(lo, hi);
-  return lineUp(ctx, (kind): SharedItem | undefined => {
+  return lineUp(ctx, (kind): SharedItem | Item | undefined => {
+    if (kind === 'problem') return story?.();
     for (let tries = 0; tries < 400 && pool.length >= many; tries++) {
       const nums = rng.shuffle(pool).slice(0, many).sort((a, b) => a - b);
       const r = (kind === 'hcf' ? hcf : lcm)(nums);

@@ -44,3 +44,5 @@ export const called = ({ spec: { skill, level, seed, values } }: Sheet) => `${sk
 /** Questions and examples, as printed. */
 export const itemsOf = (s: Sheet) => s.groups.flatMap((g) => g.parts.flatMap((p) => [...p.slots.map((x) => x.item), ...(p.example ? [p.example] : [])].map((item) => ({ item: item as any, view: p.view, kind: p.kind }))));
 export const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+/** What word problems from class 6 on are about. */
+export const SCHOOL_ASKS = ['hcf', 'lcm', 'share', 'discount', 'interest', 'compound', 'speed', 'pythagoras', 'rim', 'area', 'volume', 'equation'];

@@ -86,13 +86,23 @@ function audit(): string[] {
       li.querySelectorAll('.q *').forEach((el) => {
         if (el.getBoundingClientRect().right > cell.right + 1.5) problems.push(`page ${n + 1}: question ${i + 1} is too wide at <${el.getAttribute('class') ?? el.tagName}>`);
       });
-      const inner = [...li.querySelectorAll('.wordrow > *, .count > *, .skip > *, .tens > *, .addpics > *, .sum > *, .compare > *, .check > *, .truth > *, .samerow > *, .huntrow > *, .picrow > *, .seq > *, .order > *, .nameread > *, .biggest > *, .pairpick > *, .pairwrite > *, .meri > *, .joinup > *')];
+      const inner = [...li.querySelectorAll('.wordrow > *, .count > *, .skip > *, .tens > *, .addpics > *, .sum > *, .compare > *, .check > *, .truth > *, .samerow > *, .huntrow > *, .picrow > *, .seq > *, .order > *, .nameread > *, .biggest > *, .pairpick > *, .pairwrite > *, .meri > *, .joinup > *, .asked > *, .askedof > *, .rings > *, .towrite > *')];
       inner.forEach((el, k) => {
         const next = inner[k + 1];
         if (next && next.parentElement === el.parentElement && (el.getBoundingClientRect().right > next.getBoundingClientRect().left + 1 && el.getBoundingClientRect().bottom > next.getBoundingClientRect().top + 1 || el.scrollWidth > el.clientWidth + 1 && el.classList.contains('word'))) problems.push(`page ${n + 1}: question ${i + 1} overlaps at <${el.className}>`);
       });
     });
     page.querySelectorAll<HTMLElement>('.box').forEach((el) => { if (el.scrollWidth > el.clientWidth + 2) problems.push(`page ${n + 1}: "${el.textContent}" does not fit in its box`); });
+    // Letters and lengths in a drawing must not cover one another or be cut off at its edge.
+    page.querySelectorAll<SVGElement>('svg.drawn').forEach((svg) => {
+      const edge = svg.getBoundingClientRect();
+      const texts = [...svg.querySelectorAll('text')].filter((t) => t.textContent!.trim()).map((t) => ({ says: t.textContent, r: t.getBoundingClientRect() }));
+      texts.forEach(({ says, r }, k) => {
+        // The box round a letter is taller than its ink.
+        if (r.left < edge.left - 1 || r.right > edge.right + 1 || r.top + r.height * 0.25 < edge.top - 1 || r.bottom - r.height * 0.25 > edge.bottom + 1) problems.push(`page ${n + 1}: "${says}" is cut off at the edge of its drawing`);
+        for (const other of texts.slice(k + 1)) if (Math.min(r.right, other.r.right) - Math.max(r.left, other.r.left) > 1.5 && Math.min(r.bottom, other.r.bottom) - Math.max(r.top, other.r.top) > r.height * 0.5) problems.push(`page ${n + 1}: "${says}" and "${other.says}" overlap in a drawing`);
+      });
+    });
     // Every step of a word problem needs its own whole line to write on.
     page.querySelectorAll<HTMLElement>('.ruled').forEach((box) => {
       const bottom = box.getBoundingClientRect().bottom + 1;

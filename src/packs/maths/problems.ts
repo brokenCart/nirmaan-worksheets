@@ -10,14 +10,15 @@ import { sumOf, type Fraction, type Sign } from './fractions.ts';
 import { base, rounds } from './numbers.ts';
 import list from './problems.json';
 import { fill, textLines, things, type Cast } from './stories.ts';
+import { SCHOOL } from './school-problems.ts';
 import parts from './word-parts.json';
 import { view } from './views.ts';
 
 /** "work" has each step as it is written, and "answer" has its unit. */
 export interface ProblemItem extends Item { text: string; work: string[]; answer: string; lines: boolean }
 type Draw = [number, number, number?];
-interface Problem { id: string; ask: string; how: string; text: string; nums: Record<string, Draw | 'price'>; unit: string; times?: number; each?: number[]; gain?: boolean; things?: string[]; reviewed: boolean }
-interface Made { vars: Record<string, number | string>; work: string[]; answer: string }
+export interface Problem { id: string; ask: string; how: string; text: string; nums: Record<string, Draw | 'price'>; unit: string; times?: number; each?: number[]; gain?: boolean; things?: string[]; reviewed: boolean }
+export interface Made { vars: Record<string, number | string>; work: string[]; answer: string }
 
 const problems = list as unknown as Problem[];
 const name = ({ top, parts: p }: Fraction) => `${top}/${p}`;
@@ -36,8 +37,10 @@ const clock = (t: number) => `${Math.floor(t / 60) % 12 || 12}:${String(t % 60).
 /** What something cost: its real price, if the problem names it. */
 const cost = (rng: Rng, n: (id: string) => number, p: Problem) => (p.nums.c ? n('c') : 5 * rng.int(8, 80));
 
+export type How = (rng: Rng, n: (id: string) => number, p: Problem) => Made | undefined;
 /** Every way to make a problem. Nothing is returned when the numbers drawn do not suit it. */
-const HOW: Record<string, (rng: Rng, n: (id: string) => number, p: Problem) => Made | undefined> = {
+const HOW: Record<string, How> = {
+  ...SCHOOL,
   fracAdd(rng) {
     const [p, q] = rng.one([[4, 4], [5, 5], [6, 6], [8, 8], [10, 10], [2, 4], [2, 6], [2, 8], [3, 6], [4, 8], [5, 10], [2, 3], [2, 5], [3, 4]]);
     const [a, b] = [{ top: rng.int(1, p - 1), parts: p }, { top: rng.int(1, q - 1), parts: q }];
@@ -182,6 +185,11 @@ export function problemsFor(ctx: Ctx, asks = ctx.many('asks')): () => ProblemIte
     return undefined;
   };
 }
+/** An example shows its working even when the questions have no lines to write on, and needs room for it. */
+export const withWorking = (example: Item): Item => {
+  const { work, lines, tall = 0 } = example as ProblemItem;
+  return work && !lines ? { ...example, tall: tall + (work.length + 1) * 11 } : example;
+};
 export const problemStream = (ctx: Ctx, others: Record<string, () => Item | undefined> = {}): Stream => {
   const next = problemsFor(ctx);
   return lineUp(ctx, (kind) => (others[kind] ?? next)());

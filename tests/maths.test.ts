@@ -49,7 +49,8 @@ describe('maths answers', () => {
     const wrong: string[] = [];
     let checked = 0;
     for (const s of sheets) for (const { item, view, kind } of itemsOf(s)) {
-      if (NOT_SUMS.includes(kind)) continue;
+      // Topics from M64 on are checked in school.test.ts.
+      if (NOT_SUMS.includes(kind) || Number(s.skill.code.slice(1)) >= 64) continue;
       const line = text(view.answer(item, s.fmt));
       checked++;
       if (!isRight(line)) wrong.push(`${settingsOf(s)}: ${line}`);
@@ -115,7 +116,11 @@ describe('maths answers', () => {
   });
 
   test('questions never give the answer away', () => {
-    for (const s of sheets) for (const { item, view } of itemsOf(s)) expect(view.question(item, s.fmt), settingsOf(s)).not.toBe(view.solved(item, s.fmt));
+    for (const s of sheets) for (const { item, view, kind } of itemsOf(s)) {
+      // The key says what to measure on the child's own drawing, so there is nothing to fill in.
+      if (kind === 'construct') continue;
+      expect(view.question(item, s.fmt), settingsOf(s)).not.toBe(view.solved(item, s.fmt));
+    }
   });
 });
 
